@@ -1,0 +1,15 @@
+# Email campaigns
+
+## Audience and consent
+
+In OduCustomer → People, add a profile with a unique external ID and an email address. Turn on Email consent only for an opted-in recipient. Choose topics when applicable. For repeated CSV imports, map the same Odoo External ID on every import so Odoo updates the record. The profile's business identifier is also unique. The Consent history tab records changes to the email flag and selected topics.
+
+In Segments, choose manual members or a dynamic rule. Dynamic segments combine email suffix, event and additional profile conditions. Preview audience opens the current subscribed selection. A campaign with a topic also checks topic consent before delivery.
+
+## Prepare and schedule
+
+In Email templates, compose the subject and HTML body. Insert `{{name}}` to personalize them. Choose a test profile on Preview and select Send to Mailpit. The test generates a separate campaign with a delivery record.
+
+In Campaigns, choose an audience, start time and trigger. Current audience creates a one-time enrollment. Enter segment admits matching profiles on periodic checks. Profile event admits matching profiles when the named event arrives. Add ordered email and wait steps. Equal bounds give a fixed delay; different bounds give a random delay in minutes. Use Only after event on a step for conditional execution. Set Exit on event to end a journey when its goal occurs.
+
+Schedule publishes the revision. Open Participants to inspect the current step and deadline. Deliveries shows the outcome of each email. SMTP accepted means the capture server accepted it. Needs review identifies an uncertain handoff. Duplicate a scheduled campaign to prepare a new revision. Recipients change email and topic consent through the preferences link in a captured message.

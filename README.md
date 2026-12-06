@@ -1,9 +1,11 @@
-# Oduflow Client Addons for Odoo 19.0
+# Oduflow Client Addons
 
 Client addons for Odoo, maintained by Oduflow. Modules live in `addons/`; add this
 directory to Odoo's `addons_path`. Deployment resources live in each module’s `addons/<module>/deploy/` directory.
 
 ## Modules
+
+- [OduCustomer](addons/oducustomer/doc/user_guide.md) targets Odoo 20.0. It manages email audiences and campaigns with an [asynchronous delivery service](addons/oducustomer/deploy/README.md). The other modules in this checkout target Odoo 19.0.
 
 - [Odubook](addons/odubook/README.md) — multilingual documentation, change history, document shelf and PDF export.
 - [Oduscale](addons/oduscale/README.md) — employee VPN access through Headscale and Tailscale, device inventory and access revocation.
