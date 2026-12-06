@@ -147,3 +147,32 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual(len(campaign.journey_ids), 1)
         self.assertFalse(self.delivery.claim_batch())
         self.assertEqual(campaign.journey_ids.state, "exit")
+
+    def test_engagement_tracking(self):
+        from lxml import html
+
+        self.template.body = '<p><a href="https://example.test/a?x=1&amp;y=2">One</a> <a href="https://example.test/a?x=1&amp;y=2">Two</a> <a href="mailto:test@example.test">Mail</a></p>'
+        campaign = self.campaign()
+        campaign.action_schedule()
+        (job,) = self.delivery.claim_batch()
+        fragment = html.fromstring(job["body"])
+        urls = fragment.xpath("//a/@href")
+        self.assertEqual(urls[0], urls[1])
+        self.assertIn("/oducustomer/track/click/", urls[0])
+        self.assertEqual(urls[2], "mailto:test@example.test")
+        self.assertEqual(len(fragment.xpath("//img[@width='1']")), 1)
+        targets = campaign.delivery_ids.tracker_ids
+        self.assertEqual(len(targets), 2)
+        for target in targets:
+            target._record_hit()
+            target._record_hit()
+        self.assertEqual(targets.mapped("hits"), [2, 2])
+        self.assertEqual((campaign.opened_count, campaign.clicked_count), (1, 1))
+        self.assertEqual(campaign.delivery_ids._outgoing_body(), job["body"])
+
+    def test_tracking_disabled(self):
+        campaign = self.campaign(track_engagement=False)
+        campaign.action_schedule()
+        (job,) = self.delivery.claim_batch()
+        self.assertNotIn("/oducustomer/track/", job["body"])
+        self.assertFalse(campaign.delivery_ids.tracker_ids)

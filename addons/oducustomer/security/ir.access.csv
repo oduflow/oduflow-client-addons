@@ -9,3 +9,4 @@ access_journey,Customer journey,oducustomer.journey,oducustomer.group_marketer,r
 access_topic,Customer topic,oducustomer.topic,oducustomer.group_marketer,crud,
 access_event,Customer event,oducustomer.event,oducustomer.group_marketer,cr,
 access_consent,Customer consent history,oducustomer.consent,oducustomer.group_marketer,r,
+access_tracker,Customer engagement,oducustomer.tracker,oducustomer.group_marketer,r,

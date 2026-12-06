@@ -653,7 +653,7 @@ class Delivery(models.Model):
                     message_ref=record.message_ref,
                     name=profile.name,
                     subject=record.subject,
-                    body=record.body,
+                    body=record._outgoing_body(),
                     preferences=profile.get_base_url()
                     + "/oducustomer/preferences/"
                     + profile.preference_token,

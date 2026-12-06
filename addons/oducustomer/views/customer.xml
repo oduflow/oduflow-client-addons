@@ -10,6 +10,8 @@
                 <field name="state" />
                 <field name="participant_count" />
                 <field name="accepted_count" />
+                <field name="opened_count"/>
+                <field name="clicked_count"/>
             </list>
         </field>
     </record>
@@ -30,6 +32,7 @@
                     </div>
                     <group>
                         <group string="Audience">
+                                <field name="track_engagement" readonly="state != 'draft'"/>
                             <field name="segment_id" readonly="state != 'draft'" />
                             <field name="topic_id" readonly="state != 'draft'" />
                         </group>
@@ -286,6 +289,12 @@
                         </group>
                     </group>
                     <notebook>
+                        <page string="Engagement">
+                            <field name="tracker_ids" readonly="1"><list>
+                                <field name="kind"/><field name="destination"/><field name="hits"/>
+                                <field name="first_at"/><field name="last_at"/>
+                            </list></field>
+                        </page>
                         <page string="Scheduled message">
                             <field name="subject" />
                             <field name="body" />
