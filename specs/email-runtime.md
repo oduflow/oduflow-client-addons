@@ -18,10 +18,16 @@ Pending rows may be claimed. A claimed row has a five-minute lease and can safel
 
 ## Boundaries for this release
 
-Recipients use synthetic addresses at example.test and its subdomains. The only configured worker SMTP destination is the team's capture-only Mailpit. SMTP acceptance, counts and journey progress are available in Odoo. Odoo records public pixel requests and tracked link visits. Bounces and inbox delivery receipts require a provider integration. The workflow editor uses ordered steps and event conditions. A free-form branching canvas, an ESP transport, A/B experiments, and historical Customer.io migration are future email work. Other messaging channels are outside scope.
+Recipients use synthetic addresses at example.test and its subdomains. The only configured worker SMTP destination is the team's capture-only Mailpit. SMTP acceptance, counts and journey progress are available in Odoo. Odoo records public pixel requests and tracked link visits. Bounces and inbox delivery receipts require a provider integration. The workflow editor uses ordered steps and event conditions. A free-form branching canvas, an ESP transport and historical Customer.io migration are future email work. Other messaging channels are outside scope.
 
 ## Engagement and API contract
 
 Tracking targets are bound to a single delivery before handoff. Reclaiming a lease reuses the same tokens. Each eligible static destination has one target per delivery. An independent open token serves a 1×1 transparent GIF. GET increments the target atomically; HEAD leaves counts unchanged. Clicks return HTTP 302 to the stored destination, preserving query and fragment. Marketing users can inspect counts. The endpoint does not collect IP addresses or user agents in the engagement record. Web server access logs are separate.
 
 POST /json/2/oducustomer.send.request/send requires Customer Email API Sender. Use campaign_id and request_key, plus profile_external_id for an individual send. Publish an API request campaign with one email step for a single transactional message. Global and topic consent, synthetic-recipient restrictions and Mailpit routing apply to all sends. The request, enrollments and bus wake commit together. Replaying a request returns the same request_id and enrolled count. Reusing the key for another recipient or campaign raises a validation error.
+
+## Email experiments
+
+Publication creates two read-only variant records for each experimental email step and snapshots both subjects and bodies in the campaign revision. Variant assignment hashes the published step ID and the internal profile ID using SHA-256. The first eight bytes modulo 100 determine whether the profile receives B according to its configured share. The chosen variant belongs to the delivery, so retries reuse the same content and repeat API enrollment retains the same assignment. Revisions published before this feature use their original email.
+
+Variant reporting counts prepared and accepted deliveries. Open and click rates use distinct accepted deliveries with at least one corresponding tracking request divided by accepted deliveries in that arm. An empty arm reports zero counts and rates. These metrics describe observed requests. The operator chooses a winning template for subsequent campaigns.

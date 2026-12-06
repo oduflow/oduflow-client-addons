@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=fe018c21bf8a lang=pl -->
+<!-- i18n source=user_guide.md sha=024657490d92 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -20,3 +20,9 @@ Schedule publikuje wersję. W Participants sprawdź bieżący krok i termin. Del
 Przed zaplanowaniem włącz Track opens and clicks. Lista kampanii pokazuje liczbę odrębnych wiadomości z żądaniem obrazu lub odnośnika. W Delivery log otwórz wiadomość i wybierz Engagement, aby sprawdzić cel, liczbę żądań oraz czas pierwszego i ostatniego żądania. Pobranie obrazu i kliknięcie są liczone niezależnie. Blokowanie obrazów, serwery pośredniczące i automatyczne skanery odnośników wpływają na wyniki.
 
 Aby opublikować kampanię dla integracji, wybierz wyzwalacz API request. Wysyłka rozpoczyna się po otrzymaniu żądania. Karta API requests pokazuje klucz żądania, opcjonalnego indywidualnego odbiorcę i liczbę zapisanych uczestników.
+
+## Porównanie dwóch wiadomości
+
+W wersji roboczej kampanii włącz Track opens and clicks. W kroku wysyłki wybierz podstawowy szablon i inny szablon w polu Variant B. Ustaw udział B od 1 do 99 procent. Aby sprawdzić sam temat, pozostaw taką samą treść obu wiadomości. Uruchomienie kampanii utrwala obie wersje. Profil zachowuje wariant dla tego kroku również przy kolejnych żądaniach API. W małej grupie podział może być nierówny.
+
+Otwórz A/B results i porównaj dwa wiersze dla każdego kroku eksperymentu. Assigned oznacza przygotowane wiadomości, a Accepted wiadomości przyjęte przez SMTP. Open % oraz Click % oblicza się względem przyjętych wiadomości. Każda wiadomość jest liczona raz dla danego wskaźnika. Porównuj odsetki wraz z liczbą przyjętych wiadomości. Aby użyć wybranego szablonu w następnej kampanii, powiel kampanię i zmień krok w wersji roboczej.

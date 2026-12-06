@@ -12,4 +12,5 @@ The reference workspace review on 2026-12-06 included People, Segments, Data ind
 | Inspect results | Participant deadlines, message states, SMTP acceptance counts and Mailpit captures | Unique opened and clicked emails plus timestamped per-link requests are observable on this stack. |
 | Subscription center | Global consent, topic selection, tokenized public preferences and history | Change requests are POSTs protected by CSRF. |
 | Transactional and API-triggered sends | Published API campaigns, individual or audience scope, idempotent request keys | Same consent and Mailpit transport as scheduled sends. |
-| Experiments, advanced reports and design components | Subsequent email roadmap | Require separate acceptance criteria and provider integration before production. |
+| A/B email steps | Published A/B content, stable profile split and per-variant results | Operator selects the template for the next campaign. |
+| Advanced reports and design components | Subsequent email roadmap | Require separate acceptance criteria and provider integration before production. |

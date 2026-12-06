@@ -17,3 +17,7 @@ See the [technical contract](../specs/email-runtime.md), [deployment overview](.
 Send a template containing a static absolute link to an example.test profile. Read the resulting MIME HTML from the internal Mailpit API. Request the open pixel and the click URL twice. Confirm a GIF response and a 302 to the original destination. The Engagement tab should show two requests for each target, while the campaign list should show one opened and one clicked email. Verify that HEAD requests do not increment the counters.
 
 For API acceptance, publish an API request campaign targeting a synthetic segment. Call the JSON-2 send endpoint twice with the same request key, then once with a new key. Check that the first two responses share an ID and that Mailpit captures only two messages overall.
+
+## Verify email variants
+
+Create a synthetic-only segment and publish one email step with distinct A and B templates. Retrieve the messages from Mailpit, match each envelope to the assigned variant, and compare the captured subject, HTML and destination. Fetch the open pixel from each message and repeat clicks on one variant. Compare the campaign's A/B results with the number of distinct accepted emails for each variant.

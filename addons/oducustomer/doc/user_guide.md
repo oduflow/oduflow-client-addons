@@ -19,3 +19,9 @@ Schedule publishes the revision. Open Participants to inspect the current step a
 Enable Track opens and clicks before scheduling. The campaign list counts distinct emails with a pixel request or a link request. In Delivery log, open a message and select Engagement for the destination, total requests and first and latest timestamps. Loading the image records an open independently of clicking. Image blocking, privacy proxies and automated link checks affect these numbers.
 
 Choose API request as the trigger to publish a campaign for an integration. Publication waits for a send request. The API requests tab shows each request key, its optional individual recipient and the enrollment count.
+
+## Compare two emails
+
+In a draft campaign, enable Track opens and clicks. On an email step, choose the original template and a different template in Variant B. Enter a B share from 1 to 99 percent. For a test of the subject line alone, give both templates the same body. Schedule freezes both versions. Each profile keeps its assigned variant for that step, including later API requests. A small audience can split unevenly.
+
+Open A/B results to compare the two rows for each experimental step. Assigned counts prepared emails. Accepted counts SMTP handoffs. Open % and Click % use accepted emails as the denominator and count each email once per metric. Compare both the percentages and the number of accepted emails. To use the preferred template in a subsequent campaign, duplicate the campaign and edit the draft step.
