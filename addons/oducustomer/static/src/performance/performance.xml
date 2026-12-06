@@ -6,10 +6,10 @@
                 <div class="container-xl">
                     <form class="d-flex flex-wrap gap-3 align-items-end mb-4" t-on-submit="this.apply">
                         <label class="form-label mb-0">Send date from
-                            <input type="date" class="form-control mt-1" required="required" t-model="this.state.start" t-att-max="this.state.end"/>
+                            <input type="date" class="form-control mt-1" required="required" t-att-value="this.state.start" t-on-input="(ev) => this.state.start = ev.target.value" t-att-max="this.state.end"/>
                         </label>
                         <label class="form-label mb-0">Through
-                            <input type="date" class="form-control mt-1" required="required" t-model="this.state.end" t-att-min="this.state.start"/>
+                            <input type="date" class="form-control mt-1" required="required" t-att-value="this.state.end" t-on-input="(ev) => this.state.end = ev.target.value" t-att-min="this.state.start"/>
                         </label>
                         <button class="btn btn-primary" type="submit" t-att-disabled="this.state.loading">Apply dates</button>
                     </form>
