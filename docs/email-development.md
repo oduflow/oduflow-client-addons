@@ -21,3 +21,7 @@ For API acceptance, publish an API request campaign targeting a synthetic segmen
 ## Verify email variants
 
 Create a synthetic-only segment and publish one email step with distinct A and B templates. Retrieve the messages from Mailpit, match each envelope to the assigned variant, and compare the captured subject, HTML and destination. Fetch the open pixel from each message and repeat clicks on one variant. Compare the campaign's A/B results with the number of distinct accepted emails for each variant.
+
+## Verify the performance report
+
+Use the existing twelve-message A/B fixture. In Reports, apply the send date and compare the campaign's accepted count with the twelve synthetic Mailpit envelopes. Open the clicked count and confirm seven delivery rows. Compare the downloaded CSV with the displayed campaign row and weighted totals. An empty date range should show an empty state without sending additional email.

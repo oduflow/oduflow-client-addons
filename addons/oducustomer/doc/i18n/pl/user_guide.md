@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=024657490d92 lang=pl -->
+<!-- i18n source=user_guide.md sha=9d8d7af1f487 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -26,3 +26,9 @@ Aby opublikować kampanię dla integracji, wybierz wyzwalacz API request. Wysył
 W wersji roboczej kampanii włącz Track opens and clicks. W kroku wysyłki wybierz podstawowy szablon i inny szablon w polu Variant B. Ustaw udział B od 1 do 99 procent. Aby sprawdzić sam temat, pozostaw taką samą treść obu wiadomości. Uruchomienie kampanii utrwala obie wersje. Profil zachowuje wariant dla tego kroku również przy kolejnych żądaniach API. W małej grupie podział może być nierówny.
 
 Otwórz A/B results i porównaj dwa wiersze dla każdego kroku eksperymentu. Assigned oznacza przygotowane wiadomości, a Accepted wiadomości przyjęte przez SMTP. Open % oraz Click % oblicza się względem przyjętych wiadomości. Każda wiadomość jest liczona raz dla danego wskaźnika. Porównuj odsetki wraz z liczbą przyjętych wiadomości. Aby użyć wybranego szablonu w następnej kampanii, powiel kampanię i zmień krok w wersji roboczej.
+
+## Wyniki kampanii
+
+Otwórz Reports, wybierz pierwszą i ostatnią datę wysyłki i kliknij Apply dates. Początkowy okres obejmuje ostatnie 30 dni kalendarzowych w strefie czasowej użytkownika Odoo. Każdy wiersz odpowiada kampanii z co najmniej jedną wiadomością przyjętą przez SMTP, której wysyłka rozpoczęła się w wybranym okresie. Późniejsze otwarcia i kliknięcia aktualizują dane za okres wysyłki.
+
+Kliknij liczbę w kolumnie Accepted, Opened lub Clicked, aby otworzyć odpowiednie wiadomości. Wiele kliknięć w jednej wiadomości liczy się raz. Odsetki w wierszu sumy są obliczane względem wszystkich przyjętych wiadomości w okresie. Export CSV pobiera widoczną tabelę z identyfikatorami kampanii i wierszem podsumowania.

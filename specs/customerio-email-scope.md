@@ -13,4 +13,5 @@ The reference workspace review on 2026-12-06 included People, Segments, Data ind
 | Subscription center | Global consent, topic selection, tokenized public preferences and history | Change requests are POSTs protected by CSRF. |
 | Transactional and API-triggered sends | Published API campaigns, individual or audience scope, idempotent request keys | Same consent and Mailpit transport as scheduled sends. |
 | A/B email steps | Published A/B content, stable profile split and per-variant results | Operator selects the template for the next campaign. |
-| Advanced reports and design components | Subsequent email roadmap | Require separate acceptance criteria and provider integration before production. |
+| Campaign performance | Inclusive send-date range, unique engagement, weighted rates, drilldowns and CSV export | Engagement is attributed to the original send period. |
+| Saved reports and design components | Subsequent email roadmap | Require separate acceptance criteria and provider integration before production. |

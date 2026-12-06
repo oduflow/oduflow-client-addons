@@ -25,3 +25,9 @@ Choose API request as the trigger to publish a campaign for an integration. Publ
 In a draft campaign, enable Track opens and clicks. On an email step, choose the original template and a different template in Variant B. Enter a B share from 1 to 99 percent. For a test of the subject line alone, give both templates the same body. Schedule freezes both versions. Each profile keeps its assigned variant for that step, including later API requests. A small audience can split unevenly.
 
 Open A/B results to compare the two rows for each experimental step. Assigned counts prepared emails. Accepted counts SMTP handoffs. Open % and Click % use accepted emails as the denominator and count each email once per metric. Compare both the percentages and the number of accepted emails. To use the preferred template in a subsequent campaign, duplicate the campaign and edit the draft step.
+
+## Campaign performance
+
+Open Reports and choose the first and last send dates, then click Apply dates. The initial period covers the last 30 calendar days in your Odoo time zone. Each row represents a campaign with at least one SMTP-accepted email whose send attempt started during the period. Later tracking requests update the figures for that send period.
+
+Select an Accepted, Opened or Clicked count to open its matching emails. Each email counts once per metric, including emails with multiple clicked links. The total rates use all accepted emails in the period as the denominator. Export CSV downloads the displayed comparison with campaign IDs and the totals row.
