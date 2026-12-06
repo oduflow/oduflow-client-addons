@@ -78,6 +78,11 @@
                         <page string="Deliveries">
                             <field name="delivery_ids" readonly="1" />
                         </page>
+                        <page string="API requests" invisible="trigger != 'api'">
+                            <field name="send_request_ids" readonly="1"><list>
+                                <field name="request_key"/><field name="profile_id"/><field name="enrolled"/><field name="create_date"/>
+                            </list></field>
+                        </page>
                         <page string="Participants">
                             <field name="journey_ids" readonly="1">
                                 <list>

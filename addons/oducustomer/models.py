@@ -296,6 +296,7 @@ class Campaign(models.Model):
             ("audience", "Current audience"),
             ("event", "Profile event"),
             ("segment", "Enter segment"),
+            ("api", "API request"),
         ],
         default="audience",
         required=True,
@@ -333,18 +334,25 @@ class Campaign(models.Model):
             raise AccessError(self.env._("Use Schedule to publish a revision."))
         return super().write(values)
 
-    def _enroll(self, profile=None):
+    def _enroll(self, profile=None, request_id=None):
         audience = self.segment_id._audience(profile)
         if not audience:
-            return
+            return 0
         self.env.cr.execute(
             """
-            INSERT INTO oducustomer_journey (campaign_id,profile_id,position,due,state)
-            SELECT %s,id,0,%s,'waiting' FROM unnest(%s::int[]) AS id
-            ON CONFLICT (campaign_id,profile_id) DO NOTHING
+            INSERT INTO oducustomer_journey (campaign_id,profile_id,position,due,state,request_id)
+            SELECT %s,id,0,%s,'waiting',%s FROM unnest(%s::int[]) AS id
+            ON CONFLICT (campaign_id,profile_id,request_id) DO NOTHING
         """,
-            [self.id, max(self.starts_at, fields.Datetime.now()), audience.ids],
+            [
+                self.id,
+                max(self.starts_at, fields.Datetime.now()),
+                request_id,
+                audience.ids,
+            ],
         )
+
+        return self.env.cr.rowcount
 
     def action_schedule(self):
         self.ensure_one()
@@ -371,7 +379,7 @@ class Campaign(models.Model):
             for step in self.step_ids
         ]
         super(Campaign, self).write({"state": "running", "revision": revision})
-        if self.trigger != "event":
+        if self.trigger in ("audience", "segment"):
             self._enroll()
         self.env["oducustomer.delivery"]._wake()
 
@@ -462,7 +470,11 @@ class Journey(models.Model):
         required=True,
         index=True,
     )
-    _member = models.Constraint("UNIQUE(campaign_id,profile_id)", "Already enrolled.")
+    request_id = fields.Many2one("oducustomer.send.request", ondelete="restrict")
+    _member = models.Constraint(
+        "UNIQUE NULLS NOT DISTINCT (campaign_id,profile_id,request_id)",
+        "Already enrolled.",
+    )
 
     def _eligible(self):
         profile = self.profile_id
@@ -622,7 +634,7 @@ class Delivery(models.Model):
             WHERE d.state='pending' AND d.due <= %s
               AND NOT EXISTS (SELECT 1 FROM oducustomer_delivery prior
                                WHERE prior.campaign_id=d.campaign_id AND prior.profile_id=d.profile_id
-                                 AND prior.id < d.id AND prior.state IN ('pending','claimed','sending','unknown'))
+                                 AND prior.journey_id IS NOT DISTINCT FROM d.journey_id AND prior.id < d.id AND prior.state IN ('pending','claimed','sending','unknown'))
             ORDER BY d.due, d.id LIMIT 16 FOR UPDATE OF d SKIP LOCKED
         """,
             [now],

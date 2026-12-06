@@ -1,4 +1,5 @@
 <odoo>
     <record id="group_marketer" model="res.groups"><field name="name">Customer Marketing</field></record>
     <record id="group_worker" model="res.groups"><field name="name">Customer Delivery Service</field></record>
+    <record id="group_api_sender" model="res.groups"><field name="name">Customer Email API Sender</field></record>
 </odoo>

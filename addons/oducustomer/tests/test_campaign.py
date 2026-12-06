@@ -176,3 +176,25 @@ class TestEmailCampaign(TransactionCase):
         (job,) = self.delivery.claim_batch()
         self.assertNotIn("/oducustomer/track/", job["body"])
         self.assertFalse(campaign.delivery_ids.tracker_ids)
+
+    def test_api_send_idempotency(self):
+        from odoo.exceptions import ValidationError
+
+        campaign = self.campaign(trigger="api")
+        campaign.action_schedule()
+        self.assertFalse(campaign.journey_ids)
+        api = self.env["oducustomer.send.request"].with_user(self.user)
+        with self.assertRaises(AccessError):
+            api.send(campaign.id, "first", self.profile.external_id)
+        self.user.group_ids = [
+            Command.link(self.env.ref("oducustomer.group_api_sender").id)
+        ]
+        result = api.send(campaign.id, "first", self.profile.external_id)
+        self.assertEqual(result["enrolled"], 1)
+        self.assertEqual(
+            api.send(campaign.id, "first", self.profile.external_id), result
+        )
+        with self.assertRaises(ValidationError):
+            api.send(campaign.id, "first")
+        self.assertEqual(api.send(campaign.id, "broadcast")["enrolled"], 1)
+        self.assertEqual(len(campaign.journey_ids), 2)
