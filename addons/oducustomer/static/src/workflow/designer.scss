@@ -1,0 +1,28 @@
+.o_oc_designer {
+    background: var(--o-view-background-color, white);
+    .o_oc_tools, .o_oc_hint { padding: .8rem 1.5rem; display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+    .o_oc_tools { justify-content: space-between; border-bottom: 1px solid var(--border-color); }
+    .o_oc_hint { color: #485663; font-size: .94rem; }
+    .o_oc_scroll { overflow: auto; min-height: 65vh; background: #f6f7f9; border-top: 1px solid #dce1e6; }
+    .o_oc_canvas { position: relative; margin-inline: auto; }
+    .o_oc_edges { position: absolute; inset: 0; pointer-events: none; }
+    .o_oc_edges > path { fill: none; stroke: #82909b; stroke-width: 2; }
+    .o_oc_edges .edge-yes { stroke: #32846d; }
+    .o_oc_edges .edge-no { stroke: #a06e44; }
+    .o_oc_node { position: absolute; display: flex; flex-direction: column; border: 1px solid #bdc9d2; border-radius: 9px;
+        background: white; box-shadow: 0 2px 6px #24364e12; overflow: hidden; }
+    .kind-branch { border-color: #9281ac; }
+    .kind-finish { justify-content: center; border-style: dashed; background: #eef1f4; box-shadow: none; }
+    .o_oc_title { display: flex; flex: 1; min-height: 0; flex-direction: column; align-items: start; justify-content: center;
+        border: 0; background: transparent; padding: 5px 13px; text-align: left; color: #263345; }
+    .o_oc_title strong { max-width: 100%; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+    .o_oc_title:enabled:hover, .o_oc_ports button:enabled:hover { background: #eaf3f3; }
+    .o_oc_type { color: #526379; font-size: .83rem; }
+    .kind-finish .o_oc_title { align-items: center; }
+    .kind-branch .o_oc_type { color: #6a477e; }
+    .o_oc_ports { display: flex; border-top: 1px solid #e4e6eb; }
+    .o_oc_ports button { flex: 1; border: none; background: #f7f9fa; color: #435262; font-size: .88rem; line-height: 22px; }
+    .o_oc_ports button + button { border-left: 1px solid #e4e6eb; }
+    .o_oc_ports [data-port=yes] { color: #216650; }
+    .o_oc_ports [data-port=no] { color: #865335; }
+}

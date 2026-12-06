@@ -6,6 +6,11 @@
     "license": "LGPL-3",
     "depends": ["mail", "bus", "base_import"],
     "data": ["security/groups.xml", "security/ir.access.csv", "views/customer.xml"],
-    "assets": {"web.assets_backend": ["oducustomer/static/src/performance/*"]},
+    "assets": {
+        "web.assets_backend": [
+            "oducustomer/static/src/performance/*",
+            "oducustomer/static/src/workflow/*",
+        ]
+    },
     "application": True,
 }

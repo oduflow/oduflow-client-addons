@@ -399,3 +399,100 @@ class TestEmailCampaign(TransactionCase):
             campaign.revision[0]["experiment"]["body"],
             published.replace("Hi", "Alternate"),
         )
+
+    def test_event_routes_rejoin_and_copy(self):
+        other = self.profile.copy(
+            dict(name="Else", email="else@example.test", external_id="else")
+        )
+        self.segment.profile_ids = [Command.link(other.id)]
+        self.env["oducustomer.event"].track("alex-test", "route-1", "paid")
+        campaign = self.campaign(
+            [
+                dict(kind="branch", predicate="event", branch_event="paid"),
+                self.email(),
+                self.email(),
+                self.email(),
+            ]
+        )
+        branch, yes, no, common = campaign.step_ids
+        branch.write(dict(yes_id=yes.id, no_id=no.id))
+        yes.next_id = common
+        campaign.action_schedule()
+        draft = campaign.copy()
+        self.assertEqual(draft.step_ids[0].yes_id, draft.step_ids[1])
+        self.assertEqual(draft.step_ids[1].next_id, draft.step_ids[3])
+        jobs = self.delivery.claim_batch()
+        self.assertEqual(len(jobs), 2)
+        for job in jobs:
+            self.assertTrue(self.delivery.authorize_send(job["id"], job["claim"]))
+            self.delivery.finish(job["id"], job["claim"], "accepted")
+        self.env["oducustomer.event"].track("else", "route-late", "paid")
+        jobs = self.delivery.claim_batch()
+        self.assertEqual(len(jobs), 2)
+        for job in jobs:
+            self.assertTrue(self.delivery.authorize_send(job["id"], job["claim"]))
+            self.delivery.finish(job["id"], job["claim"], "accepted")
+        self.assertFalse(self.delivery.claim_batch())
+        for journey in campaign.journey_ids:
+            positive = journey.profile_id == self.profile
+            self.assertEqual(journey.state, "done")
+            self.assertEqual(
+                journey.visit_ids.mapped("position"), [1, 2 if positive else 3, 4]
+            )
+            self.assertEqual(journey.visit_ids[0].outcome, "yes" if positive else "no")
+
+    def test_previous_email_click_and_end(self):
+        campaign = self.campaign(
+            [
+                self.email(),
+                dict(kind="wait", min_minutes=20, max_minutes=20),
+                dict(kind="branch", predicate="click"),
+                self.email(),
+            ]
+        )
+        campaign.step_ids[2].yes_id = campaign.step_ids[3]
+        campaign.action_schedule()
+        (job,) = self.delivery.claim_batch()
+        self.assertTrue(self.delivery.authorize_send(job["id"], job["claim"]))
+        self.delivery.finish(job["id"], job["claim"], "accepted")
+        self.assertFalse(self.delivery.claim_batch())
+        journey = campaign.journey_ids
+        self.assertEqual(journey.position, 2)
+        target = self.env["oducustomer.tracker"].create(
+            dict(kind="click", delivery_id=job["id"], hits=1)
+        )
+        self.assertTrue(journey._branch_matches({"predicate": "click"}, set()))
+        self.assertFalse(journey._branch_matches({"predicate": "open"}, set()))
+        target.hits = 0
+        journey.due = fields.Datetime.now()
+        self.assertFalse(self.delivery.claim_batch())
+        self.assertEqual((journey.state, journey.visit_ids[-1].outcome), ("done", "no"))
+        target._record_hit()
+        self.assertFalse(self.delivery.claim_batch())
+        self.assertEqual(len(campaign.delivery_ids), 1)
+
+    def test_invalid_workflow(self):
+        from odoo.exceptions import ValidationError
+
+        campaign = self.campaign(
+            [dict(kind="branch", predicate="event"), self.email(), self.email()]
+        )
+        branch, yes, no = campaign.step_ids
+        with self.assertRaises(ValidationError):
+            campaign.action_schedule()
+        branch.write(dict(yes_id=yes.id, no_id=no.id))
+        with self.assertRaises(ValidationError):
+            campaign.action_schedule()
+        branch.branch_event = "paid"
+        no.next_id = branch
+        with self.assertRaises(ValidationError):
+            campaign.action_schedule()
+        no.next_id = False
+        yes.next_id = no
+        branch.no_id = False
+        yes.finish_here = True
+        with self.assertRaises(ValidationError):
+            campaign.action_schedule()
+        other = self.campaign()
+        with self.assertRaises(ValidationError):
+            branch.no_id = other.step_ids

@@ -1,0 +1,270 @@
+from odoo import api, fields, models
+from odoo.exceptions import UserError, ValidationError
+
+
+class Campaign(models.Model):
+    _inherit = "oducustomer.campaign"
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        if any(
+            v.get("revision") or v.get("state", "draft") != "draft" for v in vals_list
+        ):
+            raise ValidationError(self.env._("Use Schedule to publish a revision."))
+        return super().create(vals_list)
+
+    def copy(self, default=None):
+        copies = super().copy(default)
+        if "step_ids" not in (default or {}):
+            for source, draft in zip(self, copies):
+                mapping = dict(zip(source.step_ids.ids, draft.step_ids, strict=True))
+                for step in source.step_ids:
+                    links = {
+                        f: mapping[step[f].id].id for f in Step.LINK_FIELDS if step[f]
+                    }
+                    if links:
+                        mapping[step.id].write(links)
+        return copies
+
+    def _publish_workflow(self):
+        steps = self.step_ids
+        positions = {step.id: i for i, step in enumerate(steps)}
+        reachable = {0}
+        revision = []
+        traced = "branch" in steps.mapped("kind")
+        for i, step in enumerate(steps):
+            if i not in reachable:
+                raise ValidationError(
+                    self.env._(
+                        "Step %s is unreachable. Connect it or remove it.", i + 1
+                    )
+                )
+            edges = step._outputs(steps[i + 1 : i + 2])
+            if step.kind == "branch":
+                if step.yes_id == step.no_id:
+                    raise ValidationError(
+                        self.env._(
+                            "Choose distinct Yes and No destinations for step %s.",
+                            i + 1,
+                        )
+                    )
+                if step.predicate == "event" and not (step.branch_event or "").strip():
+                    raise ValidationError(
+                        self.env._("Enter a profile event for the branch.")
+                    )
+                if step.predicate in ("open", "click") and not self.track_engagement:
+                    raise ValidationError(
+                        self.env._("Enable tracking for engagement branches.")
+                    )
+            spec = step._publish(i + 1)
+            if traced:
+                spec["label"] = step.display_name
+            if step.kind == "branch":
+                spec.update(predicate=step.predicate, event=step.branch_event)
+            for port, target in edges:
+                dest = positions.get(target.id, -1) if target else len(steps)
+                if dest <= i:
+                    raise ValidationError(
+                        self.env._(
+                            "Step %s must connect to a later step in this campaign or to Finish.",
+                            i + 1,
+                        )
+                    )
+                spec[port] = dest
+                reachable.add(dest)
+            revision.append(spec)
+        return revision
+
+    def action_designer(self):
+        self.ensure_one()
+        self.check_access("read")
+        return dict(
+            type="ir.actions.client",
+            tag="oducustomer.workflow",
+            name=self.name,
+            params=dict(campaign_id=self.id),
+        )
+
+    def workflow_graph(self):
+        self.ensure_one()
+        self.check_access("read")
+        steps = self.step_ids
+        nodes = [
+            dict(
+                id=step.id,
+                kind=step.kind,
+                name=step.display_name,
+                sequence=step.sequence,
+                outputs={
+                    port: target.id
+                    for port, target in step._outputs(steps[i + 1 : i + 2])
+                },
+            )
+            for i, step in enumerate(steps)
+        ]
+        return dict(
+            name=self.name,
+            draft=self.state == "draft",
+            nodes=nodes,
+            view_id=self.env.ref("oducustomer.view_workflow_step_form").id,
+        )
+
+
+class Step(models.Model):
+    _inherit = "oducustomer.step"
+    LINK_FIELDS = ("next_id", "yes_id", "no_id")
+
+    label = fields.Char(string="Step name")
+    predicate = fields.Selection(
+        [
+            ("click", "Previous email was clicked"),
+            ("open", "Previous email was opened"),
+            ("event", "Profile has event"),
+        ],
+        required=True,
+        default="click",
+    )
+    branch_event = fields.Char(string="Event name")
+    next_id = fields.Many2one(
+        "oducustomer.step", string="Next step", copy=False, ondelete="restrict"
+    )
+    yes_id = fields.Many2one(
+        "oducustomer.step", string="Yes", copy=False, ondelete="restrict"
+    )
+    no_id = fields.Many2one(
+        "oducustomer.step", string="No", copy=False, ondelete="restrict"
+    )
+    finish_here = fields.Boolean(string="Finish after this step")
+
+    @api.depends(
+        "label",
+        "kind",
+        "predicate",
+        "branch_event",
+        "template_id.name",
+        "min_minutes",
+        "max_minutes",
+    )
+    def _compute_display_name(self):
+        labels = dict(self._fields["predicate"]._description_selection(self.env))
+        for step in self:
+            if step.label:
+                step.display_name = step.label
+            elif step.kind == "branch":
+                step.display_name = (
+                    step.branch_event
+                    if step.predicate == "event" and step.branch_event
+                    else labels.get(step.predicate)
+                )
+            else:
+                step.display_name = step.summary
+
+    def _outputs(self, following):
+        if self.kind == "branch":
+            return [("yes", self.yes_id), ("no", self.no_id)]
+        return [
+            (
+                "next",
+                self.env[self._name] if self.finish_here else self.next_id or following,
+            )
+        ]
+
+    @api.constrains("campaign_id", *LINK_FIELDS)
+    def _same_campaign(self):
+        for step in self:
+            for field in self.LINK_FIELDS:
+                target = step[field]
+                if target and (
+                    target == step or target.campaign_id != step.campaign_id
+                ):
+                    raise ValidationError(
+                        self.env._("Select another step in the same campaign.")
+                    )
+
+    def _lock_drafts(self, campaign_ids):
+        # A row version serializes graph edits with publication under repeatable read.
+        if not campaign_ids:
+            return
+        self.env.cr.execute(
+            """UPDATE oducustomer_campaign SET write_date=timezone('UTC', now())
+                               WHERE id = ANY(%s) AND state='draft' RETURNING id""",
+            [list(campaign_ids)],
+        )
+        if len(self.env.cr.fetchall()) != len(campaign_ids):
+            raise UserError(self.env._("Duplicate a scheduled campaign to revise it."))
+        self.env["oducustomer.campaign"].browse(campaign_ids).invalidate_recordset(
+            ["write_date"]
+        )
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        default_id = self.env.context.get("default_campaign_id")
+        self._lock_drafts(
+            {
+                v.get("campaign_id", default_id)
+                for v in vals_list
+                if v.get("campaign_id", default_id)
+            }
+        )
+        return super().create(vals_list)
+
+    def write(self, values):
+        if "campaign_id" in values and any(
+            s.campaign_id.id != values["campaign_id"] for s in self
+        ):
+            raise ValidationError(
+                self.env._("A workflow step belongs to its original campaign.")
+            )
+        self._lock_drafts(self.campaign_id.ids)
+        return super().write(values)
+
+    def unlink(self):
+        self._lock_drafts(self.campaign_id.ids)
+        return super().unlink()
+
+
+class Journey(models.Model):
+    _inherit = "oducustomer.journey"
+    visit_ids = fields.One2many(
+        "oducustomer.visit", "journey_id", string="Workflow path"
+    )
+
+    def _branch_matches(self, step, events):
+        if step["predicate"] == "event":
+            return step["event"] in events
+        previous = self.env["oducustomer.delivery"].search(
+            [("journey_id", "=", self.id), ("state", "=", "accepted")],
+            order="step_sequence desc, id desc",
+            limit=1,
+        )
+        return bool(
+            previous
+            and self.env["oducustomer.tracker"].search_count(
+                [
+                    ("delivery_id", "=", previous.id),
+                    ("kind", "=", step["predicate"]),
+                    ("hits", ">", 0),
+                ],
+                limit=1,
+            )
+        )
+
+
+class Visit(models.Model):
+    _name = "oducustomer.visit"
+    _description = "Workflow path entry"
+    _order = "position, id"
+
+    journey_id = fields.Many2one(
+        "oducustomer.journey", required=True, index=True, ondelete="cascade"
+    )
+    position = fields.Integer(string="Step", required=True)
+    label = fields.Char(string="Step name", required=True)
+    outcome = fields.Selection(
+        [("visited", "Visited"), ("skipped", "Skipped"), ("yes", "Yes"), ("no", "No")],
+        required=True,
+    )
+    destination = fields.Integer(string="Next step")
+    _one_visit = models.Constraint(
+        "UNIQUE(journey_id, position)", "This step has already been visited."
+    )

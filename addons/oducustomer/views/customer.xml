@@ -22,6 +22,7 @@
             <form>
                 <header>
                     <button name="action_schedule" type="object" string="Schedule" class="btn-primary" invisible="state != 'draft'" />
+                    <button name="action_designer" type="object" string="Workflow designer" class="btn-secondary"/>
                     <field name="state" widget="statusbar" />
                 </header>
                 <sheet>
@@ -70,6 +71,7 @@
                                             <div class="mt-2">
                                                 <field name="summary" />
                                             </div>
+                                            <small t-if="record.kind.raw_value == 'branch'">Yes · <field name="yes_id"/> / No · <field name="no_id"/></small>
                                             <small t-if="record.alternate_id.raw_value">Variant B · <field name="alternate_id"/> (<field name="b_share"/>%)</small>
                                             <small t-if="record.condition_event.raw_value">After <field name="condition_event" />
                                             </small>
@@ -97,7 +99,7 @@
                             <field name="journey_ids" readonly="1">
                                 <list>
                                     <field name="profile_id" />
-                                    <field name="position" />
+                                    <field name="position" optional="hide"/>
                                     <field name="due" />
                                     <field name="state" />
                                 </list>
@@ -107,6 +109,44 @@
                 </sheet>
             </form>
         </field>
+    </record>
+    <record id="view_workflow_step_form" model="ir.ui.view">
+        <field name="name">Workflow step</field><field name="model">oducustomer.step</field>
+        <field name="arch" type="xml">
+            <form><sheet>
+                <field name="campaign_id" invisible="1"/>
+                <div class="oe_title"><h1><field name="label" placeholder="Step name"/></h1></div>
+                <group><group string="Step"><field name="kind"/><field name="sequence" string="Sort order"/></group>
+                    <group string="Email" invisible="kind != 'email'">
+                        <field name="template_id" required="kind == 'email'"/><field name="alternate_id"/><field name="b_share" invisible="not alternate_id"/>
+                    </group>
+                    <group string="Wait duration" invisible="kind != 'wait'">
+                        <field name="min_minutes"/><field name="max_minutes"/>
+                    </group>
+                    <group string="Decision" invisible="kind != 'branch'">
+                        <field name="predicate" string="Condition"/><field name="branch_event" required="kind == 'branch' and predicate == 'event'" invisible="predicate != 'event'"/>
+                    </group>
+                </group>
+                <group string="Transitions">
+                    <field name="yes_id" placeholder="Finish" domain="[('campaign_id','=',campaign_id),('id','!=',id)]" options="{'no_create':True}" invisible="kind != 'branch'"/>
+                    <field name="no_id" placeholder="Finish" domain="[('campaign_id','=',campaign_id),('id','!=',id)]" options="{'no_create':True}" invisible="kind != 'branch'"/>
+                    <field name="condition_event" invisible="kind == 'branch'"/>
+                    <field name="finish_here" invisible="kind == 'branch'"/>
+                    <field name="next_id" placeholder="Following step in sort order" domain="[('campaign_id','=',campaign_id),('id','!=',id)]" options="{'no_create':True}" invisible="kind == 'branch' or finish_here"/>
+                </group>
+            </sheet></form>
+        </field>
+    </record>
+    <record id="view_journey_path_form" model="ir.ui.view">
+        <field name="name">Participant workflow path</field><field name="model">oducustomer.journey</field>
+        <field name="arch" type="xml"><form create="0" edit="0"><sheet>
+            <div class="oe_title"><h1><field name="profile_id"/></h1></div>
+            <group><group><field name="campaign_id"/></group><group><field name="state"/><field name="due"/></group></group>
+            <separator string="Workflow path"/>
+            <field name="visit_ids" nolabel="1"><list create="0" delete="0">
+                <field name="position"/><field name="label"/><field name="outcome" widget="badge"/><field name="create_date" string="Evaluated at"/>
+            </list></field>
+        </sheet></form></field>
     </record>
     <record id="action_campaign" model="ir.actions.act_window">
         <field name="name">Campaigns</field>

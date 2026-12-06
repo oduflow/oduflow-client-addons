@@ -18,7 +18,7 @@ Pending rows may be claimed. A claimed row has a five-minute lease and can safel
 
 ## Boundaries for this release
 
-Recipients use synthetic addresses at example.test and its subdomains. The only configured worker SMTP destination is the team's capture-only Mailpit. SMTP acceptance, counts and journey progress are available in Odoo. Odoo records public pixel requests and tracked link visits. Bounces and inbox delivery receipts require a provider integration. The workflow editor uses ordered steps and event conditions. A free-form branching canvas, an ESP transport and historical Customer.io migration are future email work. Other messaging channels are outside scope.
+Recipients use synthetic addresses at example.test and its subdomains. The only configured worker SMTP destination is the team's capture-only Mailpit. SMTP acceptance, counts and journey progress are available in Odoo. Odoo records public pixel requests and tracked link visits. Bounces and inbox delivery receipts require a provider integration. The visual workflow designer supports forward branches and shared continuations. An ESP transport remains future email work. Other messaging channels are outside scope.
 
 Authenticated event ingestion uses POST /json/2/oducustomer.event/track with profile_external_id, event_id and name. The API requires Customer Marketing permissions. The synthetic runtime uses a worker RPC key for bus_settings, refresh_segments, claim_batch, authorize_batch and finish_batch. Lease and status transitions are covered by the Odoo module tests.
 

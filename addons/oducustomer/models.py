@@ -416,9 +416,7 @@ class Campaign(models.Model):
             raise UserError(self.env._("Add an email step before scheduling."))
         if self.trigger == "event" and not self.trigger_event:
             raise ValidationError(self.env._("Choose a trigger event."))
-        revision = [
-            step._publish(position) for position, step in enumerate(self.step_ids, 1)
-        ]
+        revision = self._publish_workflow()
         super(Campaign, self).write({"state": "running", "revision": revision})
         if self.trigger in ("audience", "segment"):
             self._enroll()
@@ -435,7 +433,9 @@ class Step(models.Model):
         "oducustomer.campaign", required=True, ondelete="cascade"
     )
     kind = fields.Selection(
-        [("email", "Send email"), ("wait", "Wait")], required=True, default="email"
+        [("email", "Send email"), ("wait", "Wait"), ("branch", "Branch")],
+        required=True,
+        default="email",
     )
     template_id = fields.Many2one("oducustomer.template", ondelete="restrict")
     alternate_id = fields.Many2one(
@@ -493,11 +493,27 @@ class Step(models.Model):
     condition_event = fields.Char(string="Only after event")
     summary = fields.Char(compute="_summary")
 
-    @api.depends("kind", "min_minutes", "max_minutes", "template_id.name")
+    @api.depends(
+        "kind",
+        "min_minutes",
+        "max_minutes",
+        "template_id.name",
+        "label",
+        "predicate",
+        "branch_event",
+    )
     def _summary(self):
         for step in self:
             if step.kind == "email":
                 step.summary = step.template_id.name or self.env._("Choose a template")
+            elif step.kind == "branch":
+                step.summary = (
+                    step.label
+                    or step.branch_event
+                    or dict(
+                        self._fields["predicate"]._description_selection(self.env)
+                    ).get(step.predicate)
+                )
             elif step.min_minutes == step.max_minutes:
                 step.summary = self.env._("%s minutes", step.min_minutes)
             else:
@@ -550,7 +566,7 @@ class Journey(models.Model):
     campaign_id = fields.Many2one(
         "oducustomer.campaign", required=True, ondelete="restrict"
     )
-    position = fields.Integer(string="Completed steps")
+    position = fields.Integer(string="Workflow cursor")
     due = fields.Datetime(index=True, required=True)
     state = fields.Selection(
         [
@@ -599,18 +615,41 @@ class Journey(models.Model):
             self.state = "exit"
             return
         due = self.due
-        for offset in range(self.position, len(campaign.revision)):
-            step = campaign.revision[offset]
-            if step["condition"] and step["condition"] not in events:
-                continue
-            if step["kind"] == "wait":
+        revision = campaign.revision
+        offset = self.position
+        while offset < len(revision):
+            step = revision[offset]
+            kind = step["kind"]
+            following = step.get("next", offset + 1)
+            outcome = "visited"
+            if kind == "branch":
+                matched = self._branch_matches(step, events)
+                outcome = "yes" if matched else "no"
+                following = step[outcome]
+            elif step["condition"] and step["condition"] not in events:
+                outcome = "skipped"
+            if not offset < following <= len(revision):
+                raise ValidationError(
+                    self.env._("Invalid published workflow transition.")
+                )
+            if "label" in step:
+                self.env["oducustomer.visit"].create(
+                    dict(
+                        journey_id=self.id,
+                        position=offset + 1,
+                        label=step["label"],
+                        outcome=outcome,
+                        destination=following + 1 if following < len(revision) else 0,
+                    )
+                )
+            if outcome == "visited" and kind == "wait":
                 due += timedelta(
                     minutes=random.randint(step["minimum"], step["maximum"])
                 )
                 if due > now:
-                    self.write(dict(position=offset + 1, due=due))
+                    self.write(dict(position=following, due=due))
                     return
-            else:
+            elif outcome == "visited" and kind == "email":
                 self.env["oducustomer.delivery"].create(
                     dict(
                         campaign_id=campaign.id,
@@ -621,9 +660,10 @@ class Journey(models.Model):
                         due=due,
                     )
                 )
-                self.write(dict(position=offset + 1, state="sending"))
+                self.write(dict(position=following, state="sending"))
                 return
-        self.write(dict(position=len(campaign.revision), state="done"))
+            offset = following
+        self.write(dict(position=len(revision), state="done"))
 
 
 class Delivery(models.Model):
