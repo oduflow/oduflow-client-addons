@@ -368,15 +368,7 @@ class Campaign(models.Model):
         if self.trigger == "event" and not self.trigger_event:
             raise ValidationError(self.env._("Choose a trigger event."))
         revision = [
-            dict(
-                kind=step.kind,
-                subject=step.template_id.subject,
-                body=str(step.template_id.body or ""),
-                minimum=step.min_minutes,
-                maximum=step.max_minutes,
-                condition=step.condition_event,
-            )
-            for step in self.step_ids
+            step._publish(position) for position, step in enumerate(self.step_ids, 1)
         ]
         super(Campaign, self).write({"state": "running", "revision": revision})
         if self.trigger in ("audience", "segment"):
@@ -397,6 +389,58 @@ class Step(models.Model):
         [("email", "Send email"), ("wait", "Wait")], required=True, default="email"
     )
     template_id = fields.Many2one("oducustomer.template", ondelete="restrict")
+    alternate_id = fields.Many2one(
+        "oducustomer.template", string="Variant B", ondelete="restrict"
+    )
+    b_share = fields.Integer(string="B share (%)", default=50, required=True)
+    _valid_experiment = models.Constraint(
+        "CHECK(alternate_id IS NULL OR (kind='email' AND alternate_id != template_id AND b_share BETWEEN 1 AND 99))",
+        "Choose two different email templates and a B share between 1 and 99 percent.",
+    )
+
+    def _publish(self, position):
+        spec = dict(
+            kind=self.kind,
+            subject=self.template_id.subject,
+            body=str(self.template_id.body or ""),
+            minimum=self.min_minutes,
+            maximum=self.max_minutes,
+            condition=self.condition_event,
+        )
+        if self.alternate_id:
+            if not self.campaign_id.track_engagement:
+                raise ValidationError(
+                    self.env._("Enable engagement tracking to compare email variants.")
+                )
+            arms = (
+                self.env["oducustomer.arm"]
+                .sudo()
+                .create(
+                    [
+                        dict(
+                            campaign_id=self.campaign_id.id,
+                            position=position,
+                            variant=variant,
+                            name=template.name,
+                            share=share,
+                        )
+                        for variant, template, share in [
+                            ("A", self.template_id, 100 - self.b_share),
+                            ("B", self.alternate_id, self.b_share),
+                        ]
+                    ]
+                )
+            )
+            spec["experiment"] = dict(
+                seed=self.id,
+                b_share=self.b_share,
+                a=arms[0].id,
+                b=arms[1].id,
+                subject=self.alternate_id.subject,
+                body=str(self.alternate_id.body),
+            )
+        return spec
+
     condition_event = fields.Char(string="Only after event")
     summary = fields.Char(compute="_summary")
 
@@ -483,6 +527,22 @@ class Journey(models.Model):
             not campaign.topic_id or campaign.topic_id in profile.topic_ids
         )
 
+    def _email_values(self, step):
+        values = dict(subject=step["subject"], body=step["body"])
+        experiment = step.get("experiment")
+        if experiment:
+            key = f"{experiment['seed']}:{self.profile_id.id}".encode("ascii")
+            bucket = int.from_bytes(hashlib.sha256(key).digest()[:8], "big") % 100
+            if bucket < experiment["b_share"]:
+                values.update(
+                    subject=experiment["subject"],
+                    body=experiment["body"],
+                    arm_id=experiment["b"],
+                )
+            else:
+                values["arm_id"] = experiment["a"]
+        return values
+
     def _advance(self, now):
         campaign = self.campaign_id
         events = set(self.profile_id.event_ids.mapped("name"))
@@ -508,8 +568,7 @@ class Journey(models.Model):
                         profile_id=self.profile_id.id,
                         journey_id=self.id,
                         step_sequence=offset + 1,
-                        subject=step["subject"],
-                        body=step["body"],
+                        **self._email_values(step),
                         due=due,
                     )
                 )

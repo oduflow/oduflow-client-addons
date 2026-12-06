@@ -205,3 +205,50 @@ class TestEmailCampaign(TransactionCase):
         source = '<!-- header -->\n<div><a href="https://example.test/{{name}}">Hello {{name}}</a> &amp; <a href="#section">Section</a></div>'
         result = _EmailLinks(source, lambda kind, destination="": "/pixel").render()
         self.assertTrue(result.startswith(source))
+
+    def test_experiment_snapshot_and_assignment(self):
+        variant = self.template.copy({"name": "Alternative", "subject": "Version B"})
+        campaign = self.campaign(
+            [dict(self.email(), alternate_id=variant.id, b_share=35)], trigger="api"
+        )
+        campaign.action_schedule()
+        campaign.action_schedule()
+        self.assertEqual(len(campaign.arm_ids), 2)
+        variant.subject = "Changed after publication"
+        campaign._enroll(self.profile)
+        (job,) = self.delivery.claim_batch()
+        delivery = campaign.delivery_ids
+        expected = (
+            "Version B" if delivery.arm_id.variant == "B" else self.template.subject
+        )
+        self.assertEqual(job["subject"], expected)
+        self.assertEqual(
+            delivery.journey_id._email_values(campaign.revision[0])["arm_id"],
+            delivery.arm_id.id,
+        )
+        self.assertEqual(sum(campaign.arm_ids.mapped("share")), 100)
+        self.assertTrue(self.delivery.authorize_send(job["id"], job["claim"]))
+        self.delivery.finish(job["id"], job["claim"], "accepted")
+        pixel = delivery.tracker_ids.filtered(lambda t: t.kind == "open")
+        pixel._record_hit()
+        pixel._record_hit()
+        self.assertEqual(
+            (
+                delivery.arm_id.accepted,
+                delivery.arm_id.opened,
+                delivery.arm_id.open_rate,
+            ),
+            (1, 1, 100),
+        )
+        self.assertEqual(sum(campaign.arm_ids.mapped("assigned")), 1)
+
+    def test_experiment_requires_tracking(self):
+        from odoo.exceptions import ValidationError
+
+        campaign = self.campaign(
+            [dict(self.email(), alternate_id=self.template.copy().id)],
+            track_engagement=False,
+        )
+        with self.assertRaises(ValidationError):
+            campaign.action_schedule()
+        self.assertEqual(campaign.state, "draft")

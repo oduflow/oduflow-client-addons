@@ -50,6 +50,8 @@
                                     <field name="sequence" widget="handle" />
                                     <field name="kind" />
                                     <field name="template_id" readonly="kind != 'email'" required="kind == 'email'" />
+                                    <field name="alternate_id" readonly="kind != 'email'" />
+                                    <field name="b_share" string="B %" readonly="not alternate_id" optional="show"/>
                                     <field name="min_minutes" readonly="kind != 'wait'" string="Min (min)" />
                                     <field name="max_minutes" readonly="kind != 'wait'" string="Max (min)" />
                                     <field name="condition_event" optional="hide" />
@@ -68,6 +70,7 @@
                                             <div class="mt-2">
                                                 <field name="summary" />
                                             </div>
+                                            <small t-if="record.alternate_id.raw_value">Variant B · <field name="alternate_id"/> (<field name="b_share"/>%)</small>
                                             <small t-if="record.condition_event.raw_value">After <field name="condition_event" />
                                             </small>
                                         </t>
@@ -77,6 +80,13 @@
                         </page>
                         <page string="Deliveries">
                             <field name="delivery_ids" readonly="1" />
+                        </page>
+                        <page string="A/B results" invisible="not arm_ids">
+                            <field name="arm_ids" readonly="1"><list create="0" delete="0">
+                                <field name="position"/><field name="variant"/><field name="name"/><field name="share"/>
+                                <field name="assigned"/><field name="accepted"/><field name="opened"/><field name="clicked"/>
+                                <field name="open_rate"/><field name="click_rate"/>
+                            </list></field>
                         </page>
                         <page string="API requests" invisible="trigger != 'api'">
                             <field name="send_request_ids" readonly="1"><list>
@@ -291,6 +301,7 @@
                             <field name="due" />
                             <field name="state" widget="badge" decoration-success="state == 'accepted'" />
                             <field name="detail" />
+                            <field name="arm_id" invisible="not arm_id"/>
                         </group>
                     </group>
                     <notebook>
