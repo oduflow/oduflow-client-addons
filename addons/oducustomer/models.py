@@ -598,9 +598,12 @@ class Delivery(models.Model):
         deliveries.flush_model()
         self.env.cr.execute(
             """UPDATE oducustomer_delivery SET state='pending', claim=NULL
-                               WHERE state='claimed' AND claimed_at < %s""",
+                               WHERE state='claimed' AND claimed_at < %s RETURNING id""",
             [now - timedelta(minutes=5)],
         )
+        deliveries.browse(
+            [row[0] for row in self.env.cr.fetchall()]
+        ).invalidate_recordset(["state", "claim"], flush=False)
         stale = deliveries.search(
             [("state", "=", "sending"), ("claimed_at", "<", now - timedelta(minutes=5))]
         )
