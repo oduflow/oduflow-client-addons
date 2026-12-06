@@ -1,4 +1,5 @@
 import hashlib
+import secrets
 import random
 import uuid
 from datetime import timedelta
@@ -19,7 +20,47 @@ class Profile(models.Model):
     subscribed = fields.Boolean(string="Email consent", default=False)
     segment_ids = fields.Many2many("oducustomer.segment", string="Manual segments")
     delivery_ids = fields.One2many("oducustomer.delivery", "profile_id")
+    preference_token = fields.Char(default=lambda self: secrets.token_urlsafe(32), copy=False, index=True, groups="base.group_system")
+    event_ids = fields.One2many("oducustomer.event", "profile_id")
+    topic_ids = fields.Many2many("oducustomer.topic", string="Subscribed topics")
     _identity = models.Constraint("UNIQUE(external_id)", "External ID must be unique.")
+
+
+class Topic(models.Model):
+    _name = "oducustomer.topic"
+    _description = "Email subscription topic"
+
+    name = fields.Char(required=True)
+
+
+class Event(models.Model):
+    _name = "oducustomer.event"
+    _description = "Profile event"
+    _order = "id desc"
+
+    name = fields.Char(required=True, index=True)
+    external_id = fields.Char(required=True)
+    profile_id = fields.Many2one("oducustomer.profile", required=True, index=True, ondelete="cascade")
+    _identity = models.Constraint("UNIQUE(external_id)", "Event ID already recorded.")
+
+    @api.model
+    def track(self, profile_external_id, event_id, name):
+        self.check_access("create")
+        profile = self.env["oducustomer.profile"].search([("external_id", "=", profile_external_id)], limit=1)
+        if not profile or not event_id or not name:
+            raise ValidationError(self.env._("Supply an existing profile, event ID and name."))
+        self.env.cr.execute("""
+            INSERT INTO oducustomer_event (profile_id, external_id, name, create_date, create_uid)
+            VALUES (%s,%s,%s,now() AT TIME ZONE 'UTC',%s)
+            ON CONFLICT (external_id) DO NOTHING RETURNING id
+        """, [profile.id, event_id, name, self.env.uid])
+        if self.env.cr.fetchone():
+            for campaign in self.env["oducustomer.campaign"].search([
+                ("state", "=", "running"), ("trigger", "=", "event"), ("trigger_event", "=", name)
+            ]):
+                campaign._enroll(profile)
+            self.env["oducustomer.delivery"]._wake()
+        return True
 
 
 class Segment(models.Model):
@@ -31,11 +72,17 @@ class Segment(models.Model):
     email_suffix = fields.Char(string="Email ends with")
     profile_ids = fields.Many2many("oducustomer.profile", string="Manual members")
 
-    def _audience(self):
+    event_name = fields.Char(string="Has performed event")
+
+    def _audience(self, profile=None):
         self.ensure_one()
         if self.kind == "manual":
-            return self.profile_ids.filtered("subscribed")
+            return (self.profile_ids & profile if profile is not None else self.profile_ids).filtered("subscribed")
         domain = [("subscribed", "=", True)]
+        if profile is not None:
+            domain.append(("id", "=", profile.id))
+        if self.event_name:
+            domain.append(("event_ids.name", "=", self.event_name))
         if self.email_suffix:
             domain.append(("email", "=ilike", "%" + self.email_suffix))
         return self.env["oducustomer.profile"].search(domain)
@@ -61,6 +108,31 @@ class Campaign(models.Model):
     delivery_ids = fields.One2many("oducustomer.delivery", "campaign_id")
     state = fields.Selection([("draft", "Draft"), ("running", "Scheduled")], default="draft", readonly=True)
 
+    trigger = fields.Selection([("audience", "Current audience"), ("event", "Profile event"),
+                                ("segment", "Enter segment")], default="audience", required=True)
+    trigger_event = fields.Char()
+    goal_event = fields.Char(string="Exit on event")
+    topic_id = fields.Many2one("oducustomer.topic", ondelete="restrict")
+    revision = fields.Json(readonly=True, copy=False)
+    journey_ids = fields.One2many("oducustomer.journey", "campaign_id")
+
+    def write(self, values):
+        if any(c.state == "running" for c in self):
+            raise UserError(self.env._("Duplicate a scheduled campaign to revise it."))
+        if "revision" in values or "state" in values:
+            raise AccessError(self.env._("Use Schedule to publish a revision."))
+        return super().write(values)
+
+    def _enroll(self, profile=None):
+        audience = self.segment_id._audience(profile)
+        if not audience:
+            return
+        self.env.cr.execute("""
+            INSERT INTO oducustomer_journey (campaign_id,profile_id,position,due,state)
+            SELECT %s,id,0,%s,'waiting' FROM unnest(%s::int[]) AS id
+            ON CONFLICT (campaign_id,profile_id) DO NOTHING
+        """, [self.id, max(self.starts_at, fields.Datetime.now()), audience.ids])
+
     def action_schedule(self):
         self.ensure_one()
         self.check_access("write")
@@ -70,23 +142,15 @@ class Campaign(models.Model):
             return
         if not self.step_ids or not any(step.kind == "email" for step in self.step_ids):
             raise UserError(self.env._("Add an email step before scheduling."))
-        audience = self.segment_id._audience()
-        if not audience:
-            raise UserError(self.env._("The segment has no subscribed profiles."))
-        # Freeze content and due dates together with the recipient selection.
-        rows = []
-        for profile in audience:
-            due = self.starts_at
-            for step in self.step_ids:
-                if step.kind == "wait":
-                    due += timedelta(minutes=random.randint(step.min_minutes, step.max_minutes))
-                else:
-                    rows.append(dict(campaign_id=self.id, profile_id=profile.id, due=due,
-                                     subject=step.template_id.subject, body=step.template_id.body,
-                                     step_sequence=step.sequence))
-        self.env["oducustomer.delivery"].sudo().create(rows)
-        self.state = "running"
-        self.env["bus.bus"]._sendone(self.env["oducustomer.delivery"]._channel(), "oducustomer.wake", {})
+        if self.trigger == "event" and not self.trigger_event:
+            raise ValidationError(self.env._("Choose a trigger event."))
+        revision = [dict(kind=step.kind, subject=step.template_id.subject, body=str(step.template_id.body or ""),
+                         minimum=step.min_minutes, maximum=step.max_minutes, condition=step.condition_event)
+                    for step in self.step_ids]
+        super(Campaign, self).write({"state": "running", "revision": revision})
+        if self.trigger != "event":
+            self._enroll()
+        self.env["oducustomer.delivery"]._wake()
 
 
 class Step(models.Model):
@@ -98,11 +162,53 @@ class Step(models.Model):
     campaign_id = fields.Many2one("oducustomer.campaign", required=True, ondelete="cascade")
     kind = fields.Selection([("email", "Send email"), ("wait", "Wait")], required=True, default="email")
     template_id = fields.Many2one("oducustomer.template", ondelete="restrict")
+    condition_event = fields.Char(string="Only after event")
     min_minutes = fields.Integer()
     max_minutes = fields.Integer()
     _delay = models.Constraint("CHECK(min_minutes >= 0 AND max_minutes >= min_minutes)", "Check the delay bounds.")
     _template = models.Constraint("CHECK(kind != 'email' OR template_id IS NOT NULL)", "Choose an email template.")
 
+
+class Journey(models.Model):
+    _name = "oducustomer.journey"
+    _description = "Campaign participant"
+    _rec_name = "profile_id"
+
+    profile_id = fields.Many2one("oducustomer.profile", required=True, ondelete="restrict")
+    campaign_id = fields.Many2one("oducustomer.campaign", required=True, ondelete="restrict")
+    position = fields.Integer(string="Completed steps")
+    due = fields.Datetime(index=True, required=True)
+    state = fields.Selection([("waiting","Waiting"), ("sending","Sending"), ("done","Completed"),
+                              ("exit","Exited"), ("review","Needs review")], required=True, index=True)
+    _member = models.Constraint("UNIQUE(campaign_id,profile_id)", "Already enrolled.")
+
+    def _eligible(self):
+        profile = self.profile_id
+        campaign = self.campaign_id
+        return profile.subscribed and (not campaign.topic_id or campaign.topic_id in profile.topic_ids)
+
+    def _advance(self, now):
+        campaign = self.campaign_id
+        events = set(self.profile_id.event_ids.mapped("name"))
+        if not self._eligible() or campaign.goal_event in events:
+            self.state = "exit"
+            return
+        due = self.due
+        for offset in range(self.position, len(campaign.revision)):
+            step = campaign.revision[offset]
+            if step["condition"] and step["condition"] not in events:
+                continue
+            if step["kind"] == "wait":
+                due += timedelta(minutes=random.randint(step["minimum"], step["maximum"]))
+                if due > now:
+                    self.write(dict(position=offset+1, due=due))
+                    return
+            else:
+                self.env["oducustomer.delivery"].create(dict(campaign_id=campaign.id, profile_id=self.profile_id.id,
+                    journey_id=self.id, step_sequence=offset+1, subject=step["subject"], body=step["body"], due=due))
+                self.write(dict(position=offset+1, state="sending"))
+                return
+        self.write(dict(position=len(campaign.revision), state="done"))
 
 class Delivery(models.Model):
     _name = "oducustomer.delivery"
@@ -111,6 +217,7 @@ class Delivery(models.Model):
 
     campaign_id = fields.Many2one("oducustomer.campaign", required=True, ondelete="restrict")
     profile_id = fields.Many2one("oducustomer.profile", required=True, ondelete="restrict")
+    journey_id = fields.Many2one("oducustomer.journey", ondelete="restrict")
     step_sequence = fields.Integer()
     subject = fields.Char(required=True)
     body = fields.Html(required=True)
@@ -127,8 +234,19 @@ class Delivery(models.Model):
         if not self.env.user.has_group("oducustomer.group_worker"):
             raise AccessError(self.env._("Delivery service access required."))
 
+    def _wake(self):
+        self.env["bus.bus"]._sendone(self._channel(), "oducustomer.wake", {})
+
+    @api.model
+    def refresh_segments(self):
+        self._worker()
+        campaigns = self.env["oducustomer.campaign"].sudo().search([("state","=","running"),("trigger","=","segment")])
+        for campaign in campaigns:
+            campaign._enroll()
+        return True
+
     def _channel(self):
-        secret = self.env["ir.config_parameter"].sudo().get_param("database.secret")
+        secret = self.env["ir.config_parameter"].sudo().get_str("database.secret")
         return hashlib.sha256(("oducustomer.wake:" + secret).encode()).hexdigest()
 
     @api.model
@@ -141,6 +259,11 @@ class Delivery(models.Model):
         self._worker()
         now = fields.Datetime.now()
         deliveries = self.sudo()
+        self.env.cr.execute("""SELECT id FROM oducustomer_journey WHERE state='waiting' AND due<=%s
+                               ORDER BY due,id LIMIT 64 FOR UPDATE SKIP LOCKED""", [now])
+        for journey in self.env["oducustomer.journey"].sudo().browse([row[0] for row in self.env.cr.fetchall()]):
+            journey._advance(now)
+        deliveries.flush_model()
         stale = deliveries.search([("state", "=", "sending"), ("claimed_at", "<", now - timedelta(minutes=5))])
         if stale:
             self.env.cr.execute("""UPDATE oducustomer_delivery SET state='unknown'
@@ -156,13 +279,15 @@ class Delivery(models.Model):
         batch = []
         for record in deliveries.browse([row[0] for row in self.env.cr.fetchall()]):
             profile = record.profile_id
-            if not profile.subscribed:
+            if not profile.subscribed or (record.journey_id and not record.journey_id._eligible()):
                 record.state = "skipped"
+                record.journey_id.state = "exit"
                 continue
             token = uuid.uuid4().hex
             record.write({"state": "sending", "claim": token, "claimed_at": now})
             batch.append(dict(id=record.id, claim=token, email=profile.email,
-                              name=profile.name, subject=record.subject, body=record.body))
+                              name=profile.name, subject=record.subject, body=record.body,
+                              preferences=profile.get_base_url() + "/oducustomer/preferences/" + profile.preference_token))
         return batch
 
     @api.model
@@ -171,6 +296,11 @@ class Delivery(models.Model):
         if outcome not in ("accepted", "unknown", "failed", "skipped"):
             raise ValidationError(self.env._("Unsupported delivery status."))
         self.env.cr.execute("""UPDATE oducustomer_delivery SET state=%s, detail=%s
-                               WHERE id=%s AND claim=%s AND state IN ('sending','unknown')""",
+                               WHERE id=%s AND claim=%s AND state IN ('sending','unknown') RETURNING journey_id""",
                             [outcome, detail[:200], delivery_id, claim])
+        row = self.env.cr.fetchone()
+        if row and row[0]:
+            state = {"accepted":"waiting", "skipped":"exit", "unknown":"review", "failed":"review"}[outcome]
+            self.env["oducustomer.journey"].sudo().browse(row[0]).write(dict(state=state, due=fields.Datetime.now()))
+            self._wake()
         return True

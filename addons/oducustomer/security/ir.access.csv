@@ -5,3 +5,6 @@ access_segment,Customer segment,oducustomer.segment,oducustomer.group_marketer,c
 access_template,Customer template,oducustomer.template,oducustomer.group_marketer,crud,
 access_delivery,Customer delivery,oducustomer.delivery,oducustomer.group_marketer,r,
 access_step,Customer step,oducustomer.step,oducustomer.group_marketer,crud,
+access_journey,Customer journey,oducustomer.journey,oducustomer.group_marketer,r,
+access_topic,Customer topic,oducustomer.topic,oducustomer.group_marketer,crud,
+access_event,Customer event,oducustomer.event,oducustomer.group_marketer,cr,

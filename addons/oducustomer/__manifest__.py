@@ -1,5 +1,6 @@
 {
     "name": "OduCustomer",
+    "author": "Oduflow",
     "summary": "Email audiences, campaigns and asynchronous delivery",
     "version": "20.0.1.0.0",
     "license": "LGPL-3",

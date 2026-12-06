@@ -1,14 +1,13 @@
-<?xml version="1.0" ?>
 <odoo>
     <record id="view_campaign_list" model="ir.ui.view">
         <field name="name">Customer campaign list</field>
         <field name="model">oducustomer.campaign</field>
         <field name="arch" type="xml">
             <list>
-                <field name="name"/>
-                <field name="segment_id"/>
-                <field name="starts_at"/>
-                <field name="state"/>
+                <field name="name" />
+                <field name="segment_id" />
+                <field name="starts_at" />
+                <field name="state" />
             </list>
         </field>
     </record>
@@ -18,37 +17,52 @@
         <field name="arch" type="xml">
             <form>
                 <header>
-                    <button name="action_schedule" type="object" string="Schedule" class="btn-primary" invisible="state != 'draft'"/>
-                    <field name="state" widget="statusbar"/>
+                    <button name="action_schedule" type="object" string="Schedule" class="btn-primary" invisible="state != 'draft'" />
+                    <field name="state" widget="statusbar" />
                 </header>
                 <sheet>
                     <div class="oe_title">
                         <h1>
-                            <field name="name" readonly="state != 'draft'" placeholder="Campaign name"/>
+                            <field name="name" readonly="state != 'draft'" placeholder="Campaign name" />
                         </h1>
                     </div>
                     <group>
                         <group string="Audience">
-                            <field name="segment_id" readonly="state != 'draft'"/>
+                            <field name="segment_id" readonly="state != 'draft'" />
                         </group>
                         <group string="Schedule">
-                            <field name="starts_at" readonly="state != 'draft'"/>
+                            <field name="starts_at" readonly="state != 'draft'" />
+                            <field name="trigger" readonly="state != 'draft'" />
+                            <field name="trigger_event" readonly="state != 'draft'" invisible="trigger != 'event'" />
+                            <field name="goal_event" readonly="state != 'draft'" />
+                            <field name="topic_id" readonly="state != 'draft'" />
                         </group>
                     </group>
                     <notebook>
                         <page string="Workflow">
                             <field name="step_ids" readonly="state != 'draft'">
                                 <list editable="bottom">
-                                    <field name="sequence" widget="handle"/>
-                                    <field name="kind"/>
-                                    <field name="template_id" readonly="kind != 'email'" required="kind == 'email'"/>
-                                    <field name="min_minutes" readonly="kind != 'wait'"/>
-                                    <field name="max_minutes" readonly="kind != 'wait'"/>
+                                    <field name="sequence" widget="handle" />
+                                    <field name="kind" />
+                                    <field name="template_id" readonly="kind != 'email'" required="kind == 'email'" />
+                                    <field name="min_minutes" readonly="kind != 'wait'" />
+                                    <field name="max_minutes" readonly="kind != 'wait'" />
+                                    <field name="condition_event" optional="hide" />
                                 </list>
                             </field>
                         </page>
                         <page string="Deliveries">
-                            <field name="delivery_ids" readonly="1"/>
+                            <field name="delivery_ids" readonly="1" />
+                        </page>
+                        <page string="Participants">
+                            <field name="journey_ids" readonly="1">
+                                <list>
+                                    <field name="profile_id" />
+                                    <field name="position" />
+                                    <field name="due" />
+                                    <field name="state" />
+                                </list>
+                            </field>
                         </page>
                     </notebook>
                 </sheet>
@@ -65,10 +79,10 @@
         <field name="model">oducustomer.profile</field>
         <field name="arch" type="xml">
             <list>
-                <field name="name"/>
-                <field name="email"/>
-                <field name="external_id"/>
-                <field name="subscribed"/>
+                <field name="name" />
+                <field name="email" />
+                <field name="external_id" />
+                <field name="subscribed" />
             </list>
         </field>
     </record>
@@ -80,25 +94,35 @@
                 <sheet>
                     <div class="oe_title">
                         <h1>
-                            <field name="name" placeholder="Profile name"/>
+                            <field name="name" placeholder="Profile name" />
                         </h1>
                     </div>
                     <group>
                         <group string="Identity">
-                            <field name="external_id"/>
-                            <field name="partner_id"/>
+                            <field name="external_id" />
+                            <field name="partner_id" />
                         </group>
                         <group string="Email preferences">
-                            <field name="email"/>
-                            <field name="subscribed"/>
+                            <field name="email" />
+                            <field name="subscribed" />
+                            <field name="topic_ids" widget="many2many_tags" />
                         </group>
                     </group>
                     <notebook>
                         <page string="Audience">
-                            <field name="segment_ids" widget="many2many_tags"/>
+                            <field name="segment_ids" widget="many2many_tags" />
                         </page>
                         <page string="Deliveries">
-                            <field name="delivery_ids" readonly="1"/>
+                            <field name="delivery_ids" readonly="1" />
+                        </page>
+                        <page string="Events">
+                            <field name="event_ids" readonly="1">
+                                <list>
+                                    <field name="name" />
+                                    <field name="external_id" />
+                                    <field name="create_date" />
+                                </list>
+                            </field>
                         </page>
                     </notebook>
                 </sheet>
@@ -115,9 +139,9 @@
         <field name="model">oducustomer.segment</field>
         <field name="arch" type="xml">
             <list>
-                <field name="name"/>
-                <field name="kind"/>
-                <field name="email_suffix"/>
+                <field name="name" />
+                <field name="kind" />
+                <field name="email_suffix" />
             </list>
         </field>
     </record>
@@ -129,16 +153,17 @@
                 <sheet>
                     <div class="oe_title">
                         <h1>
-                            <field name="name" placeholder="Segment name"/>
+                            <field name="name" placeholder="Segment name" />
                         </h1>
                     </div>
                     <group string="Membership">
-                        <field name="kind"/>
-                        <field name="email_suffix" invisible="kind != 'domain'"/>
+                        <field name="kind" />
+                        <field name="email_suffix" invisible="kind != 'domain'" />
+                        <field name="event_name" invisible="kind != 'domain'" />
                     </group>
                     <notebook invisible="kind != 'manual'">
                         <page string="People">
-                            <field name="profile_ids" widget="many2many_tags"/>
+                            <field name="profile_ids" widget="many2many_tags" />
                         </page>
                     </notebook>
                 </sheet>
@@ -155,8 +180,8 @@
         <field name="model">oducustomer.template</field>
         <field name="arch" type="xml">
             <list>
-                <field name="name"/>
-                <field name="subject"/>
+                <field name="name" />
+                <field name="subject" />
             </list>
         </field>
     </record>
@@ -168,15 +193,15 @@
                 <sheet>
                     <div class="oe_title">
                         <h1>
-                            <field name="name" placeholder="Template name"/>
+                            <field name="name" placeholder="Template name" />
                         </h1>
                     </div>
                     <group string="Envelope">
-                        <field name="subject"/>
+                        <field name="subject" />
                     </group>
                     <notebook>
                         <page string="Message">
-                            <field name="body" widget="html"/>
+                            <field name="body" widget="html" />
                         </page>
                     </notebook>
                 </sheet>
@@ -193,11 +218,11 @@
         <field name="model">oducustomer.delivery</field>
         <field name="arch" type="xml">
             <list>
-                <field name="campaign_id"/>
-                <field name="profile_id"/>
-                <field name="due"/>
-                <field name="state"/>
-                <field name="detail"/>
+                <field name="campaign_id" />
+                <field name="profile_id" />
+                <field name="due" />
+                <field name="state" />
+                <field name="detail" />
             </list>
         </field>
     </record>
@@ -209,19 +234,19 @@
                 <sheet>
                     <group>
                         <group string="Recipient">
-                            <field name="profile_id"/>
-                            <field name="campaign_id"/>
+                            <field name="profile_id" />
+                            <field name="campaign_id" />
                         </group>
                         <group string="Delivery">
-                            <field name="due"/>
-                            <field name="state"/>
-                            <field name="detail"/>
+                            <field name="due" />
+                            <field name="state" />
+                            <field name="detail" />
                         </group>
                     </group>
                     <notebook>
                         <page string="Scheduled message">
-                            <field name="subject"/>
-                            <field name="body"/>
+                            <field name="subject" />
+                            <field name="body" />
                         </page>
                     </notebook>
                 </sheet>
@@ -233,10 +258,35 @@
         <field name="res_model">oducustomer.delivery</field>
         <field name="view_mode">list,form</field>
     </record>
-    <menuitem id="menu_customer" name="OduCustomer" groups="oducustomer.group_marketer" sequence="45"/>
-    <menuitem id="menu_campaign" name="Campaigns" parent="menu_customer" action="action_campaign" sequence="1"/>
-    <menuitem id="menu_profile" name="People" parent="menu_customer" action="action_profile" sequence="2"/>
-    <menuitem id="menu_segment" name="Segments" parent="menu_customer" action="action_segment" sequence="3"/>
-    <menuitem id="menu_template" name="Email templates" parent="menu_customer" action="action_template" sequence="4"/>
-    <menuitem id="menu_delivery" name="Delivery log" parent="menu_customer" action="action_delivery" sequence="5"/>
+    <menuitem id="menu_customer" name="OduCustomer" groups="oducustomer.group_marketer" sequence="45" />
+    <menuitem id="menu_campaign" name="Campaigns" parent="menu_customer" action="action_campaign" sequence="1" />
+    <menuitem id="menu_profile" name="People" parent="menu_customer" action="action_profile" sequence="2" />
+    <menuitem id="menu_segment" name="Segments" parent="menu_customer" action="action_segment" sequence="3" />
+    <menuitem id="menu_template" name="Email templates" parent="menu_customer" action="action_template" sequence="4" />
+    <menuitem id="menu_delivery" name="Delivery log" parent="menu_customer" action="action_delivery" sequence="5" />
+    <template id="preferences" name="Email preferences">
+        <t t-call="web.layout">
+            <main class="container py-5">
+                <h1>Email preferences</h1>
+                <p t-if="saved" role="status">Your preferences have been saved.</p>
+                <form method="post">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()" />
+                    <p>
+                        <label>
+                            <input type="checkbox" name="subscribed" t-att-checked="profile.subscribed" /> Receive email</label>
+                    </p>
+                    <fieldset>
+                        <legend>Topics</legend>
+                        <p t-foreach="topics" t-as="topic">
+                            <label>
+                                <input type="checkbox" t-att-name="'topic_%s' % topic.id" t-att-checked="topic in profile.topic_ids" />
+                                <t t-out="topic.name" />
+                            </label>
+                        </p>
+                    </fieldset>
+                    <button type="submit" class="btn btn-primary">Save preferences</button>
+                </form>
+            </main>
+        </t>
+    </template>
 </odoo>
