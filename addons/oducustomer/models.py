@@ -1,3 +1,5 @@
+from markupsafe import escape
+
 import hashlib
 import secrets
 import random
@@ -96,6 +98,30 @@ class Template(models.Model):
     subject = fields.Char(required=True)
     body = fields.Html(required=True, sanitize=True)
 
+    preview_profile_id = fields.Many2one("oducustomer.profile", string="Preview profile")
+    preview_body = fields.Html(compute="_preview")
+    preview_subject = fields.Char(compute="_preview")
+
+    @api.depends("preview_profile_id.name","subject","body")
+    def _preview(self):
+        for template in self:
+            name = template.preview_profile_id.name or ""
+            template.preview_subject = (template.subject or "").replace("{{name}}", name)
+            template.preview_body = str(template.body or "").replace("{{name}}", str(escape(name)))
+
+    def action_test(self):
+        self.ensure_one()
+        self.check_access("write")
+        profile = self.preview_profile_id
+        if not profile.subscribed or not (profile.email or "").lower().endswith("@example.test"):
+            raise UserError(self.env._("Select a subscribed test profile at example.test."))
+        segment = self.env["oducustomer.segment"].create(dict(name=self.env._("Preview · %s",profile.name),
+                                                              profile_ids=[(4,profile.id)]))
+        campaign = self.env["oducustomer.campaign"].create(dict(name=self.env._("Test · %s",self.name),
+            segment_id=segment.id, step_ids=[(0,0,dict(kind="email",template_id=self.id))]))
+        campaign.action_schedule()
+        return dict(type="ir.actions.act_window",res_model=campaign._name,res_id=campaign.id,views=[(False,"form")])
+
 
 class Campaign(models.Model):
     _name = "oducustomer.campaign"
@@ -115,6 +141,15 @@ class Campaign(models.Model):
     topic_id = fields.Many2one("oducustomer.topic", ondelete="restrict")
     revision = fields.Json(readonly=True, copy=False)
     journey_ids = fields.One2many("oducustomer.journey", "campaign_id")
+
+    participant_count = fields.Integer(compute="_counts")
+    accepted_count = fields.Integer(compute="_counts")
+
+    def _counts(self):
+        for campaign in self:
+            campaign.participant_count = self.env["oducustomer.journey"].search_count([("campaign_id","=",campaign.id)])
+            campaign.accepted_count = self.env["oducustomer.delivery"].search_count([
+                ("campaign_id","=",campaign.id), ("state","=","accepted")])
 
     def write(self, values):
         if any(c.state == "running" for c in self):
@@ -163,6 +198,17 @@ class Step(models.Model):
     kind = fields.Selection([("email", "Send email"), ("wait", "Wait")], required=True, default="email")
     template_id = fields.Many2one("oducustomer.template", ondelete="restrict")
     condition_event = fields.Char(string="Only after event")
+    summary = fields.Char(compute="_summary")
+    @api.depends("kind","min_minutes","max_minutes","template_id.name")
+    def _summary(self):
+        for step in self:
+            if step.kind == "email":
+                step.summary = step.template_id.name or self.env._("Choose a template")
+            elif step.min_minutes == step.max_minutes:
+                step.summary = self.env._("%s minutes", step.min_minutes)
+            else:
+                step.summary = self.env._("%s–%s minutes", step.min_minutes, step.max_minutes)
+
     min_minutes = fields.Integer()
     max_minutes = fields.Integer()
     _delay = models.Constraint("CHECK(min_minutes >= 0 AND max_minutes >= min_minutes)", "Check the delay bounds.")
@@ -213,6 +259,7 @@ class Journey(models.Model):
 class Delivery(models.Model):
     _name = "oducustomer.delivery"
     _description = "Scheduled email"
+    _rec_name = "subject"
     _order = "due, id"
 
     campaign_id = fields.Many2one("oducustomer.campaign", required=True, ondelete="restrict")
@@ -257,6 +304,7 @@ class Delivery(models.Model):
     @api.model
     def claim_batch(self):
         self._worker()
+        self.env.flush_all()
         now = fields.Datetime.now()
         deliveries = self.sudo()
         self.env.cr.execute("""SELECT id FROM oducustomer_journey WHERE state='waiting' AND due<=%s
@@ -296,6 +344,7 @@ class Delivery(models.Model):
     @api.model
     def authorize_send(self, delivery_id, claim):
         self._worker()
+        self.flush_model()
         self.env.cr.execute("""SELECT id FROM oducustomer_delivery WHERE id=%s AND claim=%s
                                AND state='claimed' FOR UPDATE""", [delivery_id, claim])
         if not self.env.cr.fetchone():
@@ -311,12 +360,14 @@ class Delivery(models.Model):
     @api.model
     def finish(self, delivery_id, claim, outcome, detail=""):
         self._worker()
+        self.flush_model()
         if outcome not in ("accepted", "unknown", "failed", "skipped"):
             raise ValidationError(self.env._("Unsupported delivery status."))
         self.env.cr.execute("""UPDATE oducustomer_delivery SET state=%s, detail=%s
                                WHERE id=%s AND claim=%s AND (state IN ('sending','unknown') OR (state='claimed' AND %s='skipped')) RETURNING journey_id""",
                             [outcome, detail[:200], delivery_id, claim, outcome])
         row = self.env.cr.fetchone()
+        self.browse(delivery_id).invalidate_recordset(["state", "detail"], flush=False)
         if row and row[0]:
             state = {"accepted":"waiting", "skipped":"exit", "unknown":"review", "failed":"review"}[outcome]
             self.env["oducustomer.journey"].sudo().browse(row[0]).write(dict(state=state, due=fields.Datetime.now()))

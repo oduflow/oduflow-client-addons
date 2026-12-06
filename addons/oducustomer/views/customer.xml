@@ -8,6 +8,8 @@
                 <field name="segment_id" />
                 <field name="starts_at" />
                 <field name="state" />
+                <field name="participant_count" />
+                <field name="accepted_count" />
             </list>
         </field>
     </record>
@@ -29,26 +31,45 @@
                     <group>
                         <group string="Audience">
                             <field name="segment_id" readonly="state != 'draft'" />
+                            <field name="topic_id" readonly="state != 'draft'" />
                         </group>
                         <group string="Schedule">
                             <field name="starts_at" readonly="state != 'draft'" />
                             <field name="trigger" readonly="state != 'draft'" />
                             <field name="trigger_event" readonly="state != 'draft'" invisible="trigger != 'event'" />
                             <field name="goal_event" readonly="state != 'draft'" />
-                            <field name="topic_id" readonly="state != 'draft'" />
                         </group>
                     </group>
                     <notebook>
                         <page string="Workflow">
-                            <field name="step_ids" readonly="state != 'draft'">
+                            <field name="step_ids" readonly="state != 'draft'" invisible="state != 'draft'">
                                 <list editable="bottom">
                                     <field name="sequence" widget="handle" />
                                     <field name="kind" />
                                     <field name="template_id" readonly="kind != 'email'" required="kind == 'email'" />
-                                    <field name="min_minutes" readonly="kind != 'wait'" />
-                                    <field name="max_minutes" readonly="kind != 'wait'" />
+                                    <field name="min_minutes" readonly="kind != 'wait'" string="Min (min)" />
+                                    <field name="max_minutes" readonly="kind != 'wait'" string="Max (min)" />
                                     <field name="condition_event" optional="hide" />
                                 </list>
+                            </field>
+                            <field name="step_ids" mode="kanban" readonly="1" invisible="state == 'draft'">
+                                <kanban create="0" edit="0" delete="0">
+                                    <templates>
+                                        <t t-name="card">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <i class="oi text-primary" t-att-data-icon="record.kind.raw_value == 'email' ? 'mail' : 'schedule'" />
+                                                <strong>
+                                                    <field name="kind" />
+                                                </strong>
+                                            </div>
+                                            <div class="mt-2">
+                                                <field name="summary" />
+                                            </div>
+                                            <small t-if="record.condition_event.raw_value">After <field name="condition_event" />
+                                            </small>
+                                        </t>
+                                    </templates>
+                                </kanban>
                             </field>
                         </page>
                         <page string="Deliveries">
@@ -81,7 +102,7 @@
             <list>
                 <field name="name" />
                 <field name="email" />
-                <field name="external_id" />
+                <field name="external_id" string="External ID" />
                 <field name="subscribed" />
             </list>
         </field>
@@ -99,7 +120,7 @@
                     </div>
                     <group>
                         <group string="Identity">
-                            <field name="external_id" />
+                            <field name="external_id" string="External ID" />
                             <field name="partner_id" />
                         </group>
                         <group string="Email preferences">
@@ -119,7 +140,7 @@
                             <field name="event_ids" readonly="1">
                                 <list>
                                     <field name="name" />
-                                    <field name="external_id" />
+                                    <field name="external_id" string="External ID" />
                                     <field name="create_date" />
                                 </list>
                             </field>
@@ -203,6 +224,14 @@
                         <page string="Message">
                             <field name="body" widget="html" />
                         </page>
+                        <page string="Preview">
+                            <group>
+                                <field name="preview_profile_id" />
+                                <field name="preview_subject" string="Subject" />
+                            </group>
+                            <field name="preview_body" readonly="1" />
+                            <button name="action_test" type="object" string="Send to Mailpit" class="btn-secondary" />
+                        </page>
                     </notebook>
                 </sheet>
             </form>
@@ -239,7 +268,7 @@
                         </group>
                         <group string="Delivery">
                             <field name="due" />
-                            <field name="state" />
+                            <field name="state" widget="badge" decoration-success="state == 'accepted'" />
                             <field name="detail" />
                         </group>
                     </group>
