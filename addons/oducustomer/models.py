@@ -117,7 +117,25 @@ class Event(models.Model):
                 ]
             ):
                 campaign._enroll(profile)
+            waiting = (
+                self.env["oducustomer.journey"]
+                .sudo()
+                .search(
+                    [
+                        ("profile_id", "=", profile.id),
+                        ("campaign_id.goal_event", "=", name),
+                        ("state", "=", "waiting"),
+                    ]
+                )
+            )
+            waiting.write({"state": "exit"})
             self.env["oducustomer.delivery"]._wake()
+        else:
+            previous = self.search([("external_id", "=", event_id)], limit=1)
+            if previous.profile_id != profile or previous.name != name:
+                raise ValidationError(
+                    self.env._("Event ID already belongs to a different event.")
+                )
         return True
 
 
@@ -292,13 +310,21 @@ class Campaign(models.Model):
     accepted_count = fields.Integer(compute="_counts")
 
     def _counts(self):
+        participants = dict(
+            self.env["oducustomer.journey"]._read_group(
+                [("campaign_id", "in", self.ids)], ["campaign_id"], ["__count"]
+            )
+        )
+        accepted = dict(
+            self.env["oducustomer.delivery"]._read_group(
+                [("campaign_id", "in", self.ids), ("state", "=", "accepted")],
+                ["campaign_id"],
+                ["__count"],
+            )
+        )
         for campaign in self:
-            campaign.participant_count = self.env["oducustomer.journey"].search_count(
-                [("campaign_id", "=", campaign.id)]
-            )
-            campaign.accepted_count = self.env["oducustomer.delivery"].search_count(
-                [("campaign_id", "=", campaign.id), ("state", "=", "accepted")]
-            )
+            campaign.participant_count = participants.get(campaign, 0)
+            campaign.accepted_count = accepted.get(campaign, 0)
 
     def write(self, values):
         if any(c.state == "running" for c in self):
@@ -377,6 +403,29 @@ class Step(models.Model):
                 step.summary = self.env._(
                     "%s–%s minutes", step.min_minutes, step.max_minutes
                 )
+
+    @api.constrains(
+        "campaign_id",
+        "sequence",
+        "kind",
+        "template_id",
+        "condition_event",
+        "min_minutes",
+        "max_minutes",
+    )
+    def _draft_steps(self):
+        if any(step.campaign_id.state != "draft" for step in self):
+            raise UserError(
+                self.env._("Scheduled steps belong to a published revision.")
+            )
+
+    @api.ondelete(at_uninstall=False)
+    def _unlink_draft_only(self):
+        self._draft_steps()
+
+    def write(self, values):
+        self._draft_steps()
+        return super().write(values)
 
     min_minutes = fields.Integer()
     max_minutes = fields.Integer()
@@ -491,6 +540,10 @@ class Delivery(models.Model):
         default="pending",
         index=True,
     )
+    recipient_email = fields.Char(readonly=True)
+    message_ref = fields.Char(
+        default=lambda self: uuid.uuid4().hex, readonly=True, copy=False
+    )
     claim = fields.Char(copy=False, groups="oducustomer.group_worker")
     claimed_at = fields.Datetime()
     detail = fields.Char()
@@ -581,12 +634,20 @@ class Delivery(models.Model):
                 record.journey_id.state = "exit"
                 continue
             token = uuid.uuid4().hex
-            record.write({"state": "claimed", "claim": token, "claimed_at": now})
+            record.write(
+                {
+                    "state": "claimed",
+                    "claim": token,
+                    "claimed_at": now,
+                    "recipient_email": profile.email,
+                }
+            )
             batch.append(
                 dict(
                     id=record.id,
                     claim=token,
                     email=profile.email,
+                    message_ref=record.message_ref,
                     name=profile.name,
                     subject=record.subject,
                     body=record.body,
@@ -609,13 +670,36 @@ class Delivery(models.Model):
         if not self.env.cr.fetchone():
             return False
         delivery = self.sudo().browse(delivery_id)
-        if not delivery.profile_id.subscribed or (
-            delivery.journey_id and not delivery.journey_id._eligible()
+        if (
+            delivery.recipient_email != delivery.profile_id.email
+            or not delivery.profile_id.subscribed
+            or (delivery.journey_id and not delivery.journey_id._eligible())
         ):
             delivery.state = "skipped"
             delivery.journey_id.state = "exit"
             return False
+        goal = delivery.campaign_id.goal_event
+        if goal and goal in delivery.profile_id.event_ids.mapped("name"):
+            delivery.state = "skipped"
+            delivery.journey_id.state = "exit"
+            return False
         delivery.write(dict(state="sending", claimed_at=fields.Datetime.now()))
+        return True
+
+    @api.model
+    def authorize_batch(self, claims):
+        self._worker()
+        return [
+            item["id"]
+            for item in claims
+            if self.authorize_send(item["id"], item["claim"])
+        ]
+
+    @api.model
+    def finish_batch(self, results):
+        self._worker()
+        for result in results:
+            self.finish(**result)
         return True
 
     @api.model

@@ -118,3 +118,32 @@ class TestEmailCampaign(TransactionCase):
             self.env["oducustomer.delivery"].with_user(
                 self.env.ref("base.public_user")
             ).claim_batch()
+
+    def test_expired_leases(self):
+        campaign = self.campaign()
+        campaign.action_schedule()
+        (old,) = self.delivery.claim_batch()
+        campaign.delivery_ids.claimed_at = fields.Datetime.now() - timedelta(minutes=6)
+        (replacement,) = self.delivery.claim_batch()
+        self.assertNotEqual(replacement["claim"], old["claim"])
+        self.assertFalse(self.delivery.authorize_send(old["id"], old["claim"]))
+        self.assertTrue(
+            self.delivery.authorize_send(replacement["id"], replacement["claim"])
+        )
+        campaign.delivery_ids.claimed_at = fields.Datetime.now() - timedelta(minutes=6)
+        self.assertFalse(self.delivery.claim_batch())
+        campaign.delivery_ids.invalidate_recordset()
+        self.assertEqual(campaign.delivery_ids.state, "unknown")
+        self.assertEqual(campaign.journey_ids.state, "review")
+
+    def test_topic_and_dynamic_segment(self):
+        topic = self.env["oducustomer.topic"].create({"name": "News"})
+        self.segment.write(
+            dict(kind="domain", rule="[('external_id', '=', 'alex-test')]")
+        )
+        campaign = self.campaign(topic_id=topic.id, trigger="segment")
+        campaign.action_schedule()
+        self.delivery.refresh_segments()
+        self.assertEqual(len(campaign.journey_ids), 1)
+        self.assertFalse(self.delivery.claim_batch())
+        self.assertEqual(campaign.journey_ids.state, "exit")

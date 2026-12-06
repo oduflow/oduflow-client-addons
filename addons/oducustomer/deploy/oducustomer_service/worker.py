@@ -22,7 +22,7 @@ def message_for(job):
     msg = EmailMessage()
     msg["From"] = "campaigns@example.test"
     msg["To"] = address
-    msg["Message-ID"] = f"<oducustomer-{job['claim']}@example.test>"
+    msg["Message-ID"] = f"<oducustomer-{job['message_ref']}@example.test>"
     msg["Subject"] = job["subject"].replace("{{name}}", job["name"])
     content = job["body"].replace("{{name}}", html.escape(job["name"]))
     url = html.escape(job["preferences"], quote=True)
@@ -72,10 +72,6 @@ async def run():
             except ValueError:
                 outcome, detail = "skipped", "Invalid synthetic envelope or header"
             else:
-                if not await rpc(
-                    "authorize_send", dict(delivery_id=job["id"], claim=job["claim"])
-                ):
-                    return
                 try:
                     await asyncio.wait_for(
                         aiosmtplib.send(
@@ -90,14 +86,11 @@ async def run():
                     outcome, detail = "accepted", ""
                 except (aiosmtplib.SMTPException, OSError, TimeoutError) as exc:
                     outcome, detail = "unknown", type(exc).__name__
-            await rpc(
-                "finish",
-                dict(
-                    delivery_id=job["id"],
-                    claim=job["claim"],
-                    outcome=outcome,
-                    detail=detail,
-                ),
+            return dict(
+                delivery_id=job["id"],
+                claim=job["claim"],
+                outcome=outcome,
+                detail=detail,
             )
 
         async def listen():
@@ -137,12 +130,16 @@ async def run():
                         refresh_at = loop.time() + 60
                     jobs = await rpc("claim_batch", {})
                     last_contact = loop.time()
-                    results = await asyncio.gather(
-                        *(deliver(job) for job in jobs), return_exceptions=True
-                    )
-                    if any(isinstance(result, Exception) for result in results):
-                        LOG.warning("Some delivery results could not be recorded")
                     if jobs:
+                        claims = [
+                            dict(id=job["id"], claim=job["claim"]) for job in jobs
+                        ]
+                        allowed = set(await rpc("authorize_batch", dict(claims=claims)))
+                        results = await asyncio.gather(
+                            *(deliver(job) for job in jobs if job["id"] in allowed)
+                        )
+                        if results:
+                            await rpc("finish_batch", dict(results=results))
                         continue
                 except (aiohttp.ClientError, OSError, TimeoutError):
                     LOG.warning("Odoo unavailable during claim")
