@@ -4,7 +4,7 @@
     "summary": "Email audiences, campaigns and asynchronous delivery",
     "version": "20.0.1.0.0",
     "license": "LGPL-3",
-    "depends": ["mail", "bus"],
+    "depends": ["mail", "bus", "base_import"],
     "data": ["security/groups.xml", "security/ir.access.csv", "views/customer.xml"],
     "application": True,
 }

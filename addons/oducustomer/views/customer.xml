@@ -145,6 +145,15 @@
                                 </list>
                             </field>
                         </page>
+                        <page string="Consent history">
+                            <field name="consent_ids" readonly="1">
+                                <list>
+                                    <field name="create_date" />
+                                    <field name="subscribed" />
+                                    <field name="topics" />
+                                </list>
+                            </field>
+                        </page>
                     </notebook>
                 </sheet>
             </form>
@@ -171,6 +180,9 @@
         <field name="model">oducustomer.segment</field>
         <field name="arch" type="xml">
             <form>
+                <header>
+                    <button name="action_members" type="object" string="Preview audience" class="btn-primary" />
+                </header>
                 <sheet>
                     <div class="oe_title">
                         <h1>
@@ -181,6 +193,7 @@
                         <field name="kind" />
                         <field name="email_suffix" invisible="kind != 'domain'" />
                         <field name="event_name" invisible="kind != 'domain'" />
+                        <field name="rule" widget="domain" options="{'model':'oducustomer.profile'}" invisible="kind != 'domain'" />
                     </group>
                     <notebook invisible="kind != 'manual'">
                         <page string="People">

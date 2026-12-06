@@ -1,5 +1,7 @@
 from markupsafe import escape
 
+from ast import literal_eval
+
 import hashlib
 import secrets
 import random
@@ -22,10 +24,51 @@ class Profile(models.Model):
     subscribed = fields.Boolean(string="Email consent", default=False)
     segment_ids = fields.Many2many("oducustomer.segment", string="Manual segments")
     delivery_ids = fields.One2many("oducustomer.delivery", "profile_id")
-    preference_token = fields.Char(default=lambda self: secrets.token_urlsafe(32), copy=False, index=True, groups="base.group_system")
+    preference_token = fields.Char(
+        default=lambda self: secrets.token_urlsafe(32),
+        copy=False,
+        index=True,
+        groups="base.group_system",
+    )
     event_ids = fields.One2many("oducustomer.event", "profile_id")
+    attributes = fields.Json(default=dict)
+    consent_ids = fields.One2many("oducustomer.consent", "profile_id")
     topic_ids = fields.Many2many("oducustomer.topic", string="Subscribed topics")
     _identity = models.Constraint("UNIQUE(external_id)", "External ID must be unique.")
+
+    def _log_consent(self):
+        for profile in self:
+            self.env["oducustomer.consent"].sudo().create(
+                dict(
+                    profile_id=profile.id,
+                    subscribed=profile.subscribed,
+                    topics=", ".join(sorted(profile.topic_ids.mapped("name"))),
+                )
+            )
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        records = super().create(vals_list)
+        records._log_consent()
+        return records
+
+    def write(self, values):
+        result = super().write(values)
+        if {"subscribed", "topic_ids"} & values.keys():
+            self._log_consent()
+        return result
+
+
+class Consent(models.Model):
+    _name = "oducustomer.consent"
+    _description = "Email consent history"
+    _order = "id desc"
+
+    profile_id = fields.Many2one(
+        "oducustomer.profile", required=True, ondelete="cascade"
+    )
+    subscribed = fields.Boolean()
+    topics = fields.Char()
 
 
 class Topic(models.Model):
@@ -42,24 +85,37 @@ class Event(models.Model):
 
     name = fields.Char(required=True, index=True)
     external_id = fields.Char(required=True)
-    profile_id = fields.Many2one("oducustomer.profile", required=True, index=True, ondelete="cascade")
+    profile_id = fields.Many2one(
+        "oducustomer.profile", required=True, index=True, ondelete="cascade"
+    )
     _identity = models.Constraint("UNIQUE(external_id)", "Event ID already recorded.")
 
     @api.model
     def track(self, profile_external_id, event_id, name):
         self.check_access("create")
-        profile = self.env["oducustomer.profile"].search([("external_id", "=", profile_external_id)], limit=1)
+        profile = self.env["oducustomer.profile"].search(
+            [("external_id", "=", profile_external_id)], limit=1
+        )
         if not profile or not event_id or not name:
-            raise ValidationError(self.env._("Supply an existing profile, event ID and name."))
-        self.env.cr.execute("""
+            raise ValidationError(
+                self.env._("Supply an existing profile, event ID and name.")
+            )
+        self.env.cr.execute(
+            """
             INSERT INTO oducustomer_event (profile_id, external_id, name, create_date, create_uid)
             VALUES (%s,%s,%s,now() AT TIME ZONE 'UTC',%s)
             ON CONFLICT (external_id) DO NOTHING RETURNING id
-        """, [profile.id, event_id, name, self.env.uid])
+        """,
+            [profile.id, event_id, name, self.env.uid],
+        )
         if self.env.cr.fetchone():
-            for campaign in self.env["oducustomer.campaign"].search([
-                ("state", "=", "running"), ("trigger", "=", "event"), ("trigger_event", "=", name)
-            ]):
+            for campaign in self.env["oducustomer.campaign"].search(
+                [
+                    ("state", "=", "running"),
+                    ("trigger", "=", "event"),
+                    ("trigger_event", "=", name),
+                ]
+            ):
                 campaign._enroll(profile)
             self.env["oducustomer.delivery"]._wake()
         return True
@@ -70,16 +126,66 @@ class Segment(models.Model):
     _description = "Audience segment"
 
     name = fields.Char(required=True)
-    kind = fields.Selection([("manual", "Manual"), ("domain", "Dynamic")], required=True, default="manual")
+    kind = fields.Selection(
+        [("manual", "Manual"), ("domain", "Dynamic")], required=True, default="manual"
+    )
     email_suffix = fields.Char(string="Email ends with")
     profile_ids = fields.Many2many("oducustomer.profile", string="Manual members")
 
     event_name = fields.Char(string="Has performed event")
 
+    rule = fields.Char(string="Additional conditions", default="[]")
+
+    @api.constrains("rule")
+    def _validate_rule(self):
+        for segment in self:
+            segment._rule_domain()
+
+    def _rule_domain(self):
+        try:
+            conditions = literal_eval(self.rule or "[]")
+            allowed = {
+                "name",
+                "external_id",
+                "email",
+                "subscribed",
+                "partner_id",
+                "segment_ids",
+                "topic_ids",
+                "event_ids.name",
+            }
+            for term in conditions:
+                if isinstance(term, str) and term in ("&", "|", "!"):
+                    continue
+                if (
+                    not isinstance(term, (tuple, list))
+                    or len(term) != 3
+                    or term[0] not in allowed
+                ):
+                    raise ValueError()
+            return fields.Domain(conditions)
+        except (ValueError, SyntaxError, TypeError, KeyError) as exc:
+            raise ValidationError(
+                self.env._("Choose profile, event, topic or segment fields.")
+            ) from exc
+
+    def action_members(self):
+        self.ensure_one()
+        self.check_access("read")
+        return dict(
+            type="ir.actions.act_window",
+            name=self.name,
+            res_model="oducustomer.profile",
+            views=[(False, "list"), (False, "form")],
+            domain=[("id", "in", self._audience().ids)],
+        )
+
     def _audience(self, profile=None):
         self.ensure_one()
         if self.kind == "manual":
-            return (self.profile_ids & profile if profile is not None else self.profile_ids).filtered("subscribed")
+            return (
+                self.profile_ids & profile if profile is not None else self.profile_ids
+            ).filtered("subscribed")
         domain = [("subscribed", "=", True)]
         if profile is not None:
             domain.append(("id", "=", profile.id))
@@ -87,7 +193,9 @@ class Segment(models.Model):
             domain.append(("event_ids.name", "=", self.event_name))
         if self.email_suffix:
             domain.append(("email", "=ilike", "%" + self.email_suffix))
-        return self.env["oducustomer.profile"].search(domain)
+        return self.env["oducustomer.profile"].search(
+            fields.Domain(domain) & self._rule_domain()
+        )
 
 
 class Template(models.Model):
@@ -98,29 +206,53 @@ class Template(models.Model):
     subject = fields.Char(required=True)
     body = fields.Html(required=True, sanitize=True)
 
-    preview_profile_id = fields.Many2one("oducustomer.profile", string="Preview profile")
+    preview_profile_id = fields.Many2one(
+        "oducustomer.profile", string="Preview profile"
+    )
     preview_body = fields.Html(compute="_preview")
     preview_subject = fields.Char(compute="_preview")
 
-    @api.depends("preview_profile_id.name","subject","body")
+    @api.depends("preview_profile_id.name", "subject", "body")
     def _preview(self):
         for template in self:
             name = template.preview_profile_id.name or ""
-            template.preview_subject = (template.subject or "").replace("{{name}}", name)
-            template.preview_body = str(template.body or "").replace("{{name}}", str(escape(name)))
+            template.preview_subject = (template.subject or "").replace(
+                "{{name}}", name
+            )
+            template.preview_body = str(template.body or "").replace(
+                "{{name}}", str(escape(name))
+            )
 
     def action_test(self):
         self.ensure_one()
         self.check_access("write")
         profile = self.preview_profile_id
-        if not profile.subscribed or not (profile.email or "").lower().endswith("@example.test"):
-            raise UserError(self.env._("Select a subscribed test profile at example.test."))
-        segment = self.env["oducustomer.segment"].create(dict(name=self.env._("Preview · %s",profile.name),
-                                                              profile_ids=[(4,profile.id)]))
-        campaign = self.env["oducustomer.campaign"].create(dict(name=self.env._("Test · %s",self.name),
-            segment_id=segment.id, step_ids=[(0,0,dict(kind="email",template_id=self.id))]))
+        if not profile.subscribed or not (profile.email or "").lower().endswith(
+            "@example.test"
+        ):
+            raise UserError(
+                self.env._("Select a subscribed test profile at example.test.")
+            )
+        segment = self.env["oducustomer.segment"].create(
+            dict(
+                name=self.env._("Preview · %s", profile.name),
+                profile_ids=[(4, profile.id)],
+            )
+        )
+        campaign = self.env["oducustomer.campaign"].create(
+            dict(
+                name=self.env._("Test · %s", self.name),
+                segment_id=segment.id,
+                step_ids=[(0, 0, dict(kind="email", template_id=self.id))],
+            )
+        )
         campaign.action_schedule()
-        return dict(type="ir.actions.act_window",res_model=campaign._name,res_id=campaign.id,views=[(False,"form")])
+        return dict(
+            type="ir.actions.act_window",
+            res_model=campaign._name,
+            res_id=campaign.id,
+            views=[(False, "form")],
+        )
 
 
 class Campaign(models.Model):
@@ -128,14 +260,28 @@ class Campaign(models.Model):
     _description = "Email campaign"
 
     name = fields.Char(required=True)
-    segment_id = fields.Many2one("oducustomer.segment", required=True, ondelete="restrict")
+    segment_id = fields.Many2one(
+        "oducustomer.segment", required=True, ondelete="restrict"
+    )
     starts_at = fields.Datetime(required=True, default=fields.Datetime.now)
     step_ids = fields.One2many("oducustomer.step", "campaign_id", copy=True)
     delivery_ids = fields.One2many("oducustomer.delivery", "campaign_id")
-    state = fields.Selection([("draft", "Draft"), ("running", "Scheduled")], default="draft", readonly=True, copy=False)
+    state = fields.Selection(
+        [("draft", "Draft"), ("running", "Scheduled")],
+        default="draft",
+        readonly=True,
+        copy=False,
+    )
 
-    trigger = fields.Selection([("audience", "Current audience"), ("event", "Profile event"),
-                                ("segment", "Enter segment")], default="audience", required=True)
+    trigger = fields.Selection(
+        [
+            ("audience", "Current audience"),
+            ("event", "Profile event"),
+            ("segment", "Enter segment"),
+        ],
+        default="audience",
+        required=True,
+    )
     trigger_event = fields.Char()
     goal_event = fields.Char(string="Exit on event")
     topic_id = fields.Many2one("oducustomer.topic", ondelete="restrict")
@@ -147,9 +293,12 @@ class Campaign(models.Model):
 
     def _counts(self):
         for campaign in self:
-            campaign.participant_count = self.env["oducustomer.journey"].search_count([("campaign_id","=",campaign.id)])
-            campaign.accepted_count = self.env["oducustomer.delivery"].search_count([
-                ("campaign_id","=",campaign.id), ("state","=","accepted")])
+            campaign.participant_count = self.env["oducustomer.journey"].search_count(
+                [("campaign_id", "=", campaign.id)]
+            )
+            campaign.accepted_count = self.env["oducustomer.delivery"].search_count(
+                [("campaign_id", "=", campaign.id), ("state", "=", "accepted")]
+            )
 
     def write(self, values):
         if any(c.state == "running" for c in self):
@@ -162,16 +311,21 @@ class Campaign(models.Model):
         audience = self.segment_id._audience(profile)
         if not audience:
             return
-        self.env.cr.execute("""
+        self.env.cr.execute(
+            """
             INSERT INTO oducustomer_journey (campaign_id,profile_id,position,due,state)
             SELECT %s,id,0,%s,'waiting' FROM unnest(%s::int[]) AS id
             ON CONFLICT (campaign_id,profile_id) DO NOTHING
-        """, [self.id, max(self.starts_at, fields.Datetime.now()), audience.ids])
+        """,
+            [self.id, max(self.starts_at, fields.Datetime.now()), audience.ids],
+        )
 
     def action_schedule(self):
         self.ensure_one()
         self.check_access("write")
-        self.env.cr.execute("SELECT id FROM oducustomer_campaign WHERE id=%s FOR UPDATE", [self.id])
+        self.env.cr.execute(
+            "SELECT id FROM oducustomer_campaign WHERE id=%s FOR UPDATE", [self.id]
+        )
         self.invalidate_recordset()
         if self.state != "draft":
             return
@@ -179,9 +333,17 @@ class Campaign(models.Model):
             raise UserError(self.env._("Add an email step before scheduling."))
         if self.trigger == "event" and not self.trigger_event:
             raise ValidationError(self.env._("Choose a trigger event."))
-        revision = [dict(kind=step.kind, subject=step.template_id.subject, body=str(step.template_id.body or ""),
-                         minimum=step.min_minutes, maximum=step.max_minutes, condition=step.condition_event)
-                    for step in self.step_ids]
+        revision = [
+            dict(
+                kind=step.kind,
+                subject=step.template_id.subject,
+                body=str(step.template_id.body or ""),
+                minimum=step.min_minutes,
+                maximum=step.max_minutes,
+                condition=step.condition_event,
+            )
+            for step in self.step_ids
+        ]
         super(Campaign, self).write({"state": "running", "revision": revision})
         if self.trigger != "event":
             self._enroll()
@@ -194,12 +356,17 @@ class Step(models.Model):
     _order = "sequence, id"
 
     sequence = fields.Integer(default=10)
-    campaign_id = fields.Many2one("oducustomer.campaign", required=True, ondelete="cascade")
-    kind = fields.Selection([("email", "Send email"), ("wait", "Wait")], required=True, default="email")
+    campaign_id = fields.Many2one(
+        "oducustomer.campaign", required=True, ondelete="cascade"
+    )
+    kind = fields.Selection(
+        [("email", "Send email"), ("wait", "Wait")], required=True, default="email"
+    )
     template_id = fields.Many2one("oducustomer.template", ondelete="restrict")
     condition_event = fields.Char(string="Only after event")
     summary = fields.Char(compute="_summary")
-    @api.depends("kind","min_minutes","max_minutes","template_id.name")
+
+    @api.depends("kind", "min_minutes", "max_minutes", "template_id.name")
     def _summary(self):
         for step in self:
             if step.kind == "email":
@@ -207,12 +374,19 @@ class Step(models.Model):
             elif step.min_minutes == step.max_minutes:
                 step.summary = self.env._("%s minutes", step.min_minutes)
             else:
-                step.summary = self.env._("%s–%s minutes", step.min_minutes, step.max_minutes)
+                step.summary = self.env._(
+                    "%s–%s minutes", step.min_minutes, step.max_minutes
+                )
 
     min_minutes = fields.Integer()
     max_minutes = fields.Integer()
-    _delay = models.Constraint("CHECK(min_minutes >= 0 AND max_minutes >= min_minutes)", "Check the delay bounds.")
-    _template = models.Constraint("CHECK(kind != 'email' OR template_id IS NOT NULL)", "Choose an email template.")
+    _delay = models.Constraint(
+        "CHECK(min_minutes >= 0 AND max_minutes >= min_minutes)",
+        "Check the delay bounds.",
+    )
+    _template = models.Constraint(
+        "CHECK(kind != 'email' OR template_id IS NOT NULL)", "Choose an email template."
+    )
 
 
 class Journey(models.Model):
@@ -220,18 +394,33 @@ class Journey(models.Model):
     _description = "Campaign participant"
     _rec_name = "profile_id"
 
-    profile_id = fields.Many2one("oducustomer.profile", required=True, ondelete="restrict")
-    campaign_id = fields.Many2one("oducustomer.campaign", required=True, ondelete="restrict")
+    profile_id = fields.Many2one(
+        "oducustomer.profile", required=True, ondelete="restrict"
+    )
+    campaign_id = fields.Many2one(
+        "oducustomer.campaign", required=True, ondelete="restrict"
+    )
     position = fields.Integer(string="Completed steps")
     due = fields.Datetime(index=True, required=True)
-    state = fields.Selection([("waiting","Waiting"), ("sending","Sending"), ("done","Completed"),
-                              ("exit","Exited"), ("review","Needs review")], required=True, index=True)
+    state = fields.Selection(
+        [
+            ("waiting", "Waiting"),
+            ("sending", "Sending"),
+            ("done", "Completed"),
+            ("exit", "Exited"),
+            ("review", "Needs review"),
+        ],
+        required=True,
+        index=True,
+    )
     _member = models.Constraint("UNIQUE(campaign_id,profile_id)", "Already enrolled.")
 
     def _eligible(self):
         profile = self.profile_id
         campaign = self.campaign_id
-        return profile.subscribed and (not campaign.topic_id or campaign.topic_id in profile.topic_ids)
+        return profile.subscribed and (
+            not campaign.topic_id or campaign.topic_id in profile.topic_ids
+        )
 
     def _advance(self, now):
         campaign = self.campaign_id
@@ -245,16 +434,28 @@ class Journey(models.Model):
             if step["condition"] and step["condition"] not in events:
                 continue
             if step["kind"] == "wait":
-                due += timedelta(minutes=random.randint(step["minimum"], step["maximum"]))
+                due += timedelta(
+                    minutes=random.randint(step["minimum"], step["maximum"])
+                )
                 if due > now:
-                    self.write(dict(position=offset+1, due=due))
+                    self.write(dict(position=offset + 1, due=due))
                     return
             else:
-                self.env["oducustomer.delivery"].create(dict(campaign_id=campaign.id, profile_id=self.profile_id.id,
-                    journey_id=self.id, step_sequence=offset+1, subject=step["subject"], body=step["body"], due=due))
-                self.write(dict(position=offset+1, state="sending"))
+                self.env["oducustomer.delivery"].create(
+                    dict(
+                        campaign_id=campaign.id,
+                        profile_id=self.profile_id.id,
+                        journey_id=self.id,
+                        step_sequence=offset + 1,
+                        subject=step["subject"],
+                        body=step["body"],
+                        due=due,
+                    )
+                )
+                self.write(dict(position=offset + 1, state="sending"))
                 return
         self.write(dict(position=len(campaign.revision), state="done"))
+
 
 class Delivery(models.Model):
     _name = "oducustomer.delivery"
@@ -262,17 +463,34 @@ class Delivery(models.Model):
     _rec_name = "subject"
     _order = "due, id"
 
-    campaign_id = fields.Many2one("oducustomer.campaign", required=True, ondelete="restrict")
-    profile_id = fields.Many2one("oducustomer.profile", required=True, ondelete="restrict")
+    campaign_id = fields.Many2one(
+        "oducustomer.campaign", required=True, ondelete="restrict"
+    )
+    profile_id = fields.Many2one(
+        "oducustomer.profile", required=True, ondelete="restrict"
+    )
     journey_id = fields.Many2one("oducustomer.journey", ondelete="restrict")
     step_sequence = fields.Integer()
     subject = fields.Char(required=True)
     body = fields.Html(required=True)
     due = fields.Datetime(required=True, index=True)
-    state = fields.Selection([(key, label) for key, label in [
-        ("pending", "Pending"), ("claimed", "Claimed"), ("sending", "Sending"), ("accepted", "SMTP accepted"),
-        ("skipped", "Skipped"), ("failed", "Failed"), ("unknown", "Unconfirmed")]],
-        required=True, default="pending", index=True)
+    state = fields.Selection(
+        [
+            (key, label)
+            for key, label in [
+                ("pending", "Pending"),
+                ("claimed", "Claimed"),
+                ("sending", "Sending"),
+                ("accepted", "SMTP accepted"),
+                ("skipped", "Skipped"),
+                ("failed", "Failed"),
+                ("unknown", "Unconfirmed"),
+            ]
+        ],
+        required=True,
+        default="pending",
+        index=True,
+    )
     claim = fields.Char(copy=False, groups="oducustomer.group_worker")
     claimed_at = fields.Datetime()
     detail = fields.Char()
@@ -287,7 +505,11 @@ class Delivery(models.Model):
     @api.model
     def refresh_segments(self):
         self._worker()
-        campaigns = self.env["oducustomer.campaign"].sudo().search([("state","=","running"),("trigger","=","segment")])
+        campaigns = (
+            self.env["oducustomer.campaign"]
+            .sudo()
+            .search([("state", "=", "running"), ("trigger", "=", "segment")])
+        )
         for campaign in campaigns:
             campaign._enroll()
         return True
@@ -299,7 +521,9 @@ class Delivery(models.Model):
     @api.model
     def bus_settings(self):
         self._worker()
-        return dict(version=WebsocketConnectionHandler._VERSION, channel=self._channel())
+        return dict(
+            version=WebsocketConnectionHandler._VERSION, channel=self._channel()
+        )
 
     @api.model
     def claim_batch(self):
@@ -307,50 +531,87 @@ class Delivery(models.Model):
         self.env.flush_all()
         now = fields.Datetime.now()
         deliveries = self.sudo()
-        self.env.cr.execute("""SELECT id FROM oducustomer_journey WHERE state='waiting' AND due<=%s
-                               ORDER BY due,id LIMIT 64 FOR UPDATE SKIP LOCKED""", [now])
-        for journey in self.env["oducustomer.journey"].sudo().browse([row[0] for row in self.env.cr.fetchall()]):
+        self.env.cr.execute(
+            """SELECT id FROM oducustomer_journey WHERE state='waiting' AND due<=%s
+                               ORDER BY due,id LIMIT 64 FOR UPDATE SKIP LOCKED""",
+            [now],
+        )
+        for journey in (
+            self.env["oducustomer.journey"]
+            .sudo()
+            .browse([row[0] for row in self.env.cr.fetchall()])
+        ):
             journey._advance(now)
         deliveries.flush_model()
-        self.env.cr.execute("""UPDATE oducustomer_delivery SET state='pending', claim=NULL
-                               WHERE state='claimed' AND claimed_at < %s""", [now - timedelta(minutes=5)])
-        stale = deliveries.search([("state", "=", "sending"), ("claimed_at", "<", now - timedelta(minutes=5))])
+        self.env.cr.execute(
+            """UPDATE oducustomer_delivery SET state='pending', claim=NULL
+                               WHERE state='claimed' AND claimed_at < %s""",
+            [now - timedelta(minutes=5)],
+        )
+        stale = deliveries.search(
+            [("state", "=", "sending"), ("claimed_at", "<", now - timedelta(minutes=5))]
+        )
         if stale:
-            self.env.cr.execute("""UPDATE oducustomer_delivery SET state='unknown'
-                                   WHERE id = ANY(%s) AND state='sending' RETURNING journey_id""", [stale.ids])
-            self.env["oducustomer.journey"].sudo().browse([r[0] for r in self.env.cr.fetchall() if r[0]]).write({"state":"review"})
-        self.env.cr.execute("""
+            self.env.cr.execute(
+                """UPDATE oducustomer_delivery SET state='unknown'
+                                   WHERE id = ANY(%s) AND state='sending' RETURNING journey_id""",
+                [stale.ids],
+            )
+            self.env["oducustomer.journey"].sudo().browse(
+                [r[0] for r in self.env.cr.fetchall() if r[0]]
+            ).write({"state": "review"})
+        self.env.cr.execute(
+            """
             SELECT d.id FROM oducustomer_delivery d
             WHERE d.state='pending' AND d.due <= %s
               AND NOT EXISTS (SELECT 1 FROM oducustomer_delivery prior
                                WHERE prior.campaign_id=d.campaign_id AND prior.profile_id=d.profile_id
                                  AND prior.id < d.id AND prior.state IN ('pending','claimed','sending','unknown'))
             ORDER BY d.due, d.id LIMIT 16 FOR UPDATE OF d SKIP LOCKED
-        """, [now])
+        """,
+            [now],
+        )
         batch = []
         for record in deliveries.browse([row[0] for row in self.env.cr.fetchall()]):
             profile = record.profile_id
-            if not profile.subscribed or (record.journey_id and not record.journey_id._eligible()):
+            if not profile.subscribed or (
+                record.journey_id and not record.journey_id._eligible()
+            ):
                 record.state = "skipped"
                 record.journey_id.state = "exit"
                 continue
             token = uuid.uuid4().hex
             record.write({"state": "claimed", "claim": token, "claimed_at": now})
-            batch.append(dict(id=record.id, claim=token, email=profile.email,
-                              name=profile.name, subject=record.subject, body=record.body,
-                              preferences=profile.get_base_url() + "/oducustomer/preferences/" + profile.preference_token))
+            batch.append(
+                dict(
+                    id=record.id,
+                    claim=token,
+                    email=profile.email,
+                    name=profile.name,
+                    subject=record.subject,
+                    body=record.body,
+                    preferences=profile.get_base_url()
+                    + "/oducustomer/preferences/"
+                    + profile.preference_token,
+                )
+            )
         return batch
 
     @api.model
     def authorize_send(self, delivery_id, claim):
         self._worker()
         self.flush_model()
-        self.env.cr.execute("""SELECT id FROM oducustomer_delivery WHERE id=%s AND claim=%s
-                               AND state='claimed' FOR UPDATE""", [delivery_id, claim])
+        self.env.cr.execute(
+            """SELECT id FROM oducustomer_delivery WHERE id=%s AND claim=%s
+                               AND state='claimed' FOR UPDATE""",
+            [delivery_id, claim],
+        )
         if not self.env.cr.fetchone():
             return False
         delivery = self.sudo().browse(delivery_id)
-        if not delivery.profile_id.subscribed or (delivery.journey_id and not delivery.journey_id._eligible()):
+        if not delivery.profile_id.subscribed or (
+            delivery.journey_id and not delivery.journey_id._eligible()
+        ):
             delivery.state = "skipped"
             delivery.journey_id.state = "exit"
             return False
@@ -363,13 +624,22 @@ class Delivery(models.Model):
         self.flush_model()
         if outcome not in ("accepted", "unknown", "failed", "skipped"):
             raise ValidationError(self.env._("Unsupported delivery status."))
-        self.env.cr.execute("""UPDATE oducustomer_delivery SET state=%s, detail=%s
+        self.env.cr.execute(
+            """UPDATE oducustomer_delivery SET state=%s, detail=%s
                                WHERE id=%s AND claim=%s AND (state IN ('sending','unknown') OR (state='claimed' AND %s='skipped')) RETURNING journey_id""",
-                            [outcome, detail[:200], delivery_id, claim, outcome])
+            [outcome, detail[:200], delivery_id, claim, outcome],
+        )
         row = self.env.cr.fetchone()
         self.browse(delivery_id).invalidate_recordset(["state", "detail"], flush=False)
         if row and row[0]:
-            state = {"accepted":"waiting", "skipped":"exit", "unknown":"review", "failed":"review"}[outcome]
-            self.env["oducustomer.journey"].sudo().browse(row[0]).write(dict(state=state, due=fields.Datetime.now()))
+            state = {
+                "accepted": "waiting",
+                "skipped": "exit",
+                "unknown": "review",
+                "failed": "review",
+            }[outcome]
+            self.env["oducustomer.journey"].sudo().browse(row[0]).write(
+                dict(state=state, due=fields.Datetime.now())
+            )
             self._wake()
         return True
