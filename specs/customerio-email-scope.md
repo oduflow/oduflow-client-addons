@@ -14,4 +14,5 @@ The reference workspace review on 2026-12-06 included People, Segments, Data ind
 | Transactional and API-triggered sends | Published API campaigns, individual or audience scope, idempotent request keys | Same consent and Mailpit transport as scheduled sends. |
 | A/B email steps | Published A/B content, stable profile split and per-variant results | Operator selects the template for the next campaign. |
 | Campaign performance | Inclusive send-date range, unique engagement, weighted rates, drilldowns and CSV export | Engagement is attributed to the original send period. |
-| Saved reports and design components | Subsequent email roadmap | Require separate acceptance criteria and provider integration before production. |
+| Saved reports | Private named periods, reopen with live metrics and delete with confirmation | Fixed inclusive dates per marketer. |
+| Design Studio components | Shared HTML blocks, ordered placements, personalized preview and publication snapshots | Blocks appear before or after the editable message body. |

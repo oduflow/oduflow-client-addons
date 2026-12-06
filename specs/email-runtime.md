@@ -35,3 +35,9 @@ Variant reporting counts prepared and accepted deliveries. Open and click rates 
 ## Campaign performance
 
 The report groups accepted delivery records by campaign. The period applies to claimed_at, which is refreshed at send authorization. Inclusive local calendar dates become a half-open UTC interval using the user's time zone. Engagement is cumulative for that cohort. Opened and clicked are separate existence predicates on tracking targets with positive hits. All percentages use accepted email counts. Aggregate percentages use pooled counts across campaigns. The detail action uses the same domains and Odoo read permissions as the summary. CSV exports the applied client snapshot, includes campaign IDs and quotes spreadsheet-sensitive names.
+
+Saved report records persist the name and two inclusive calendar dates. Marketing access is scoped to the creator for all four CRUD operations. The database enforces name uniqueness per creator, a trimmed name of 1–100 characters and an ordered period with a representable exclusive upper bound. Reopening runs the performance query in the current user's time zone with current delivery data.
+
+## Reusable email content
+
+A design block contains a shared, sanitized HTML fragment. An ordered template placement references a block with deletion restricted and specifies before or after the message body. Each placement group follows sequence order, with record ID breaking ties for stored rows. A template copy retains placements referencing the same blocks. Archived blocks remain available to existing placements. Preview composes the block fragments with the template body before personalizing the result. Publication snapshots the composed HTML independently for the primary and alternate templates. Delivery uses those snapshots with the existing personalization, tracking and preference-link pipeline.

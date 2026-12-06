@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=9d8d7af1f487 lang=pl -->
+<!-- i18n source=user_guide.md sha=6cb0a4eee9fc lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -32,3 +32,11 @@ Otwórz A/B results i porównaj dwa wiersze dla każdego kroku eksperymentu. Ass
 Otwórz Reports, wybierz pierwszą i ostatnią datę wysyłki i kliknij Apply dates. Początkowy okres obejmuje ostatnie 30 dni kalendarzowych w strefie czasowej użytkownika Odoo. Każdy wiersz odpowiada kampanii z co najmniej jedną wiadomością przyjętą przez SMTP, której wysyłka rozpoczęła się w wybranym okresie. Późniejsze otwarcia i kliknięcia aktualizują dane za okres wysyłki.
 
 Kliknij liczbę w kolumnie Accepted, Opened lub Clicked, aby otworzyć odpowiednie wiadomości. Wiele kliknięć w jednej wiadomości liczy się raz. Odsetki w wierszu sumy są obliczane względem wszystkich przyjętych wiadomości w okresie. Export CSV pobiera widoczną tabelę z identyfikatorami kampanii i wierszem podsumowania.
+
+Aby wrócić do danego okresu, zastosuj daty, kliknij Save period, wpisz nazwę i kliknij Save report. Wybierz nazwę w My saved reports, aby przeliczyć wyniki dla tych samych dat. Każdy marketer ma prywatną listę i może używać tej samej nazwy co inna osoba. Przycisk Delete saved report usuwa wybraną pozycję po potwierdzeniu.
+
+## Bloki wielokrotnego użytku
+
+Otwórz Design blocks i utwórz nazwany fragment wiadomości, na przykład powitanie lub podpis. W bloku możesz użyć {{name}}. W Email templates otwórz kartę Design blocks, dodaj wiersz i wybierz blok oraz jego położenie przed treścią wiadomości lub po niej. Przeciągaj wiersze, aby zmienić kolejność bloków w danym położeniu.
+
+Na karcie Preview wybierz profil testowy, aby zobaczyć kompletną wiadomość. Send to Mailpit wysyła kopię do skrzynki testowej na adres profilu z aktywną subskrypcją. Zmiana wspólnego bloku aktualizuje podgląd i przyszłe publikacje wszystkich szablonów, które go używają. Zaplanowane kampanie zachowują opublikowaną treść. Archiwizacja ukrywa blok na liście wyboru i zachowuje go w szablonach, w których już go umieszczono.

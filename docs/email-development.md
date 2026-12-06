@@ -25,3 +25,9 @@ Create a synthetic-only segment and publish one email step with distinct A and B
 ## Verify the performance report
 
 Use the existing twelve-message A/B fixture. In Reports, apply the send date and compare the campaign's accepted count with the twelve synthetic Mailpit envelopes. Open the clicked count and confirm seven delivery rows. Compare the downloaded CSV with the displayed campaign row and weighted totals. An empty date range should show an empty state without sending additional email.
+
+Save the applied period under a test marketer, reopen it in a fresh session and compare the dates. A second marketing account should see its own list. Delete the test preset and verify that the displayed metrics remain available.
+
+## Verify shared design blocks
+
+Create a greeting containing {{name}} and a signature, then place them before and after the message body. Compare the personalized Preview tab with the HTML captured by Mailpit for a single subscribed example.test profile. After publication, edit a block and compare the updated draft preview with the original published revision. Exercise both variants when testing an A/B step.

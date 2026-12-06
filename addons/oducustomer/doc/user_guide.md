@@ -31,3 +31,11 @@ Open A/B results to compare the two rows for each experimental step. Assigned co
 Open Reports and choose the first and last send dates, then click Apply dates. The initial period covers the last 30 calendar days in your Odoo time zone. Each row represents a campaign with at least one SMTP-accepted email whose send attempt started during the period. Later tracking requests update the figures for that send period.
 
 Select an Accepted, Opened or Clicked count to open its matching emails. Each email counts once per metric, including emails with multiple clicked links. The total rates use all accepted emails in the period as the denominator. Export CSV downloads the displayed comparison with campaign IDs and the totals row.
+
+To revisit a period, apply the dates, click Save period, enter a name and click Save report. Select the name under My saved reports to recalculate results for the same dates. Each marketer has a private list and can reuse a name chosen by a colleague. Delete saved report removes the selected entry after you confirm.
+
+## Reusable design blocks
+
+Open Design blocks and create a named piece of email content, such as a greeting or signature. You can use {{name}} in a block. In Email templates, open the Design blocks tab, add a row and select the block and its position before or after the message. Drag rows to set the order within each position.
+
+Select a test profile in Preview to see the assembled email. Send to Mailpit captures a copy for a subscribed test address. Editing a shared block updates previews and future publications for every template that uses it. Scheduled campaigns keep their published content. Archiving a block hides it from new selections and preserves its existing placements.
