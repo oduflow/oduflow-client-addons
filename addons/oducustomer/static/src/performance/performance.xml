@@ -1,0 +1,49 @@
+<templates>
+    <t t-name="oducustomer.EmailPerformance">
+        <div class="o_action">
+            <ControlPanel/>
+            <main class="o_content overflow-auto bg-light p-3 p-lg-4">
+                <div class="container-xl">
+                    <form class="d-flex flex-wrap gap-3 align-items-end mb-4" t-on-submit="this.apply">
+                        <label class="form-label mb-0">Send date from
+                            <input type="date" class="form-control mt-1" required="required" t-model="this.state.start" t-att-max="this.state.end"/>
+                        </label>
+                        <label class="form-label mb-0">Through
+                            <input type="date" class="form-control mt-1" required="required" t-model="this.state.end" t-att-min="this.state.start"/>
+                        </label>
+                        <button class="btn btn-primary" type="submit" t-att-disabled="this.state.loading">Apply dates</button>
+                    </form>
+                    <t t-set="report" t-value="this.state.report"/>
+                    <div class="card">
+                        <div class="card-body">
+                            <h2 class="h4">Campaign performance</h2>
+                            <p class="text-muted mb-3">Opens and clicks count distinct accepted emails sent during the selected period.</p>
+                            <div class="table-responsive" t-if="report.campaigns.length">
+                                <table class="table align-middle mb-0">
+                                    <thead><tr><th>Campaign</th><th class="text-end">Accepted</th><th class="text-end">Opened</th><th class="text-end">Clicked</th><th class="text-end">Open rate</th><th class="text-end">Click rate</th></tr></thead>
+                                    <tbody>
+                                        <tr t-foreach="report.campaigns" t-as="row" t-key="row.id">
+                                            <th scope="row" class="fw-normal"><t t-out="row.name"/></th>
+                                            <t t-call="oducustomer.PerformanceMeasures"/>
+                                        </tr>
+                                    </tbody>
+                                    <tfoot><tr class="table-light"><th scope="row">All campaigns</th><t t-set="row" t-value="report.totals"/><t t-call="oducustomer.PerformanceMeasures"/></tr></tfoot>
+                                </table>
+                            </div>
+                            <p t-else="" class="mb-1">No SMTP-accepted emails in this period.</p>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </t>
+    <t t-name="oducustomer.PerformanceMeasures">
+        <td t-foreach="['accepted','opened','clicked']" t-as="metric" t-key="metric" class="text-end">
+            <button type="button" class="btn btn-link p-0" t-on-click="() => this.open(metric, row.id)" t-att-aria-label="metric + ' · ' + (row.name || 'All campaigns')">
+                <t t-out="row[metric]"/>
+            </button>
+        </td>
+        <td class="text-end"><t t-out="this.rate(row.opened,row.accepted)"/></td>
+        <td class="text-end"><t t-out="this.rate(row.clicked,row.accepted)"/></td>
+    </t>
+</templates>

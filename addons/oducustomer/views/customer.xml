@@ -331,6 +331,11 @@
     <menuitem id="menu_segment" name="Segments" parent="menu_customer" action="action_segment" sequence="3" />
     <menuitem id="menu_template" name="Email templates" parent="menu_customer" action="action_template" sequence="4" />
     <menuitem id="menu_delivery" name="Delivery log" parent="menu_customer" action="action_delivery" sequence="5" />
+    <record id="action_performance" model="ir.actions.client">
+        <field name="name">Email performance</field>
+        <field name="tag">oducustomer.performance</field>
+    </record>
+    <menuitem id="menu_performance" name="Reports" parent="menu_customer" action="action_performance" sequence="6"/>
     <template id="preferences" name="Email preferences">
         <t t-call="web.layout">
             <main class="container py-5">

@@ -252,3 +252,57 @@ class TestEmailCampaign(TransactionCase):
         with self.assertRaises(ValidationError):
             campaign.action_schedule()
         self.assertEqual(campaign.state, "draft")
+
+    def test_performance_period_and_drilldown(self):
+        from datetime import datetime
+
+        campaign = self.campaign()
+        report = self.env["oducustomer.delivery"].with_context(tz="America/New_York")
+
+        def delivery(at):
+            return report.create(
+                dict(
+                    profile_id=self.profile.id,
+                    campaign_id=campaign.id,
+                    subject="QA",
+                    body="<p>QA</p>",
+                    state="accepted",
+                    due=at,
+                    claimed_at=at,
+                )
+            )
+
+        # The local spring-forward day spans 05:00 UTC to 04:00 UTC next day.
+        first = delivery(datetime(2024, 3, 10, 5))
+        last = delivery(datetime(2024, 3, 11, 3, 59, 59))
+        delivery(datetime(2024, 3, 11, 4))
+        for kind in ("open", "click", "click"):
+            self.env["oducustomer.tracker"].create(
+                dict(delivery_id=first.id, kind=kind, hits=3)
+            )
+        self.env["oducustomer.tracker"].create(
+            dict(delivery_id=last.id, kind="open", hits=0)
+        )
+        result = report.performance("2024-03-10", "2024-03-10")
+        self.assertEqual(result["totals"], dict(accepted=2, opened=1, clicked=1))
+        for metric, expected in (
+            ("opened", first),
+            ("clicked", first),
+            ("accepted", first | last),
+        ):
+            action = report.performance_deliveries(
+                result["start"], result["end"], metric, campaign.id
+            )
+            self.assertEqual(
+                set(report.search(action["domain"]).ids), set(expected.ids)
+            )
+        self.assertFalse(report.performance("2024-02-01", "2024-02-01")["campaigns"])
+
+    def test_performance_permissions_and_dates(self):
+        from odoo.exceptions import ValidationError
+
+        report = self.env["oducustomer.delivery"]
+        with self.assertRaises(AccessError):
+            report.with_user(self.env.ref("base.public_user")).performance()
+        with self.assertRaises(ValidationError):
+            report.performance("2024-03-02", "2024-03-01")
