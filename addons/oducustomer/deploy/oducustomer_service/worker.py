@@ -59,6 +59,8 @@ async def run():
             except ValueError:
                 outcome, detail = "skipped", "Invalid synthetic envelope or header"
             else:
+                if not await rpc("authorize_send", dict(delivery_id=job["id"], claim=job["claim"])):
+                    return
                 try:
                     await asyncio.wait_for(aiosmtplib.send(message, hostname=MAILPIT, port=1025,
                                                           start_tls=False, timeout=15), timeout=30)
@@ -72,7 +74,7 @@ async def run():
                 try:
                     settings = await rpc("bus_settings", {})
                     async with client.ws_connect(base + "/websocket", params={"version": settings["version"]},
-                                                 heartbeat=30) as ws:
+                                                 origin=base, heartbeat=30) as ws:
                         await ws.send_json({"event_name": "subscribe",
                                             "data": {"channels": [settings["channel"]], "last": 0}})
                         async for event in ws:

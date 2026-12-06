@@ -1,0 +1,76 @@
+from datetime import timedelta
+
+from odoo import Command, fields
+from odoo.exceptions import AccessError
+from odoo.tests import TransactionCase, tagged
+
+
+@tagged("post_install", "-at_install")
+class TestEmailCampaign(TransactionCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.user = cls.env["res.users"].with_context(no_reset_password=True).create(dict(
+            login="customer-worker-test", name="Worker",
+            group_ids=[Command.set([cls.env.ref("base.group_user").id, cls.env.ref("oducustomer.group_worker").id])]))
+        cls.delivery = cls.env["oducustomer.delivery"].with_user(cls.user)
+        cls.profile = cls.env["oducustomer.profile"].create(dict(
+            name="Alex", email="alex@example.test", external_id="alex-test", subscribed=True))
+        cls.segment = cls.env["oducustomer.segment"].create(dict(name="Preview", profile_ids=[Command.link(cls.profile.id)]))
+        cls.template = cls.env["oducustomer.template"].create(dict(name="Preview", subject="Hello {{name}}", body="<p>Hi</p>"))
+
+    def campaign(self, steps=None, **values):
+        return self.env["oducustomer.campaign"].create(dict(name="QA", segment_id=self.segment.id,
+            step_ids=[Command.create(dict(step, sequence=n)) for n, step in enumerate(steps or [self.email()])], **values))
+
+    def email(self):
+        return dict(kind="email", template_id=self.template.id)
+
+    def test_journey_and_long_wait(self):
+        steps = [dict(kind="wait", min_minutes=1, max_minutes=600), self.email(),
+                 dict(kind="wait", min_minutes=10080, max_minutes=10080), self.email(),
+                 dict(kind="wait", min_minutes=1, max_minutes=600), dict(kind="wait", min_minutes=1438560, max_minutes=1438560)]
+        campaign = self.campaign(steps)
+        campaign.action_schedule()
+        campaign.action_schedule()
+        journey = campaign.journey_ids
+        self.assertEqual(len(journey), 1)
+        for _ in range(10):
+            jobs = self.delivery.claim_batch()
+            for job in jobs:
+                self.assertTrue(self.delivery.authorize_send(job["id"], job["claim"]))
+                self.assertFalse(self.delivery.authorize_send(job["id"], job["claim"]))
+                self.delivery.finish(job["id"], job["claim"], "accepted")
+            if journey.position == 6:
+                break
+            journey.due = fields.Datetime.now()
+            journey.flush_recordset()
+        self.assertEqual(journey.state, "waiting")
+        self.assertGreater(journey.due, fields.Datetime.now() + timedelta(days=998))
+        self.assertEqual(len(campaign.delivery_ids), 2)
+
+    def test_consent_after_claim(self):
+        c = self.campaign()
+        c.action_schedule()
+        job, = self.delivery.claim_batch()
+        self.profile.subscribed = False
+        self.assertFalse(self.delivery.authorize_send(job["id"], job["claim"]))
+        self.assertEqual(c.delivery_ids.state, "skipped")
+
+    def test_duplicate_event_and_conditional_step(self):
+        campaign = self.campaign([dict(self.email(), condition_event="paid"), self.email()],
+                                 trigger="event", trigger_event="signup")
+        campaign.action_schedule()
+        for _ in range(2):
+            self.env["oducustomer.event"].track("alex-test", "request-1", "signup")
+        self.assertEqual(len(self.profile.event_ids), 1)
+        job, = self.delivery.claim_batch()
+        self.assertEqual(campaign.delivery_ids.step_sequence, 2)
+        self.assertTrue(self.delivery.authorize_send(job["id"], job["claim"]))
+        self.delivery.finish(job["id"], job["claim"], "unknown")
+        self.assertFalse(self.delivery.claim_batch())
+        self.assertEqual(campaign.journey_ids.state, "review")
+
+    def test_permissions(self):
+        with self.assertRaises(AccessError):
+            self.env["oducustomer.delivery"].with_user(self.env.ref("base.public_user")).claim_batch()

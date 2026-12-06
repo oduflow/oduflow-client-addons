@@ -106,7 +106,7 @@ class Campaign(models.Model):
     starts_at = fields.Datetime(required=True, default=fields.Datetime.now)
     step_ids = fields.One2many("oducustomer.step", "campaign_id", copy=True)
     delivery_ids = fields.One2many("oducustomer.delivery", "campaign_id")
-    state = fields.Selection([("draft", "Draft"), ("running", "Scheduled")], default="draft", readonly=True)
+    state = fields.Selection([("draft", "Draft"), ("running", "Scheduled")], default="draft", readonly=True, copy=False)
 
     trigger = fields.Selection([("audience", "Current audience"), ("event", "Profile event"),
                                 ("segment", "Enter segment")], default="audience", required=True)
@@ -223,7 +223,7 @@ class Delivery(models.Model):
     body = fields.Html(required=True)
     due = fields.Datetime(required=True, index=True)
     state = fields.Selection([(key, label) for key, label in [
-        ("pending", "Pending"), ("sending", "Sending"), ("accepted", "SMTP accepted"),
+        ("pending", "Pending"), ("claimed", "Claimed"), ("sending", "Sending"), ("accepted", "SMTP accepted"),
         ("skipped", "Skipped"), ("failed", "Failed"), ("unknown", "Unconfirmed")]],
         required=True, default="pending", index=True)
     claim = fields.Char(copy=False, groups="oducustomer.group_worker")
@@ -264,16 +264,19 @@ class Delivery(models.Model):
         for journey in self.env["oducustomer.journey"].sudo().browse([row[0] for row in self.env.cr.fetchall()]):
             journey._advance(now)
         deliveries.flush_model()
+        self.env.cr.execute("""UPDATE oducustomer_delivery SET state='pending', claim=NULL
+                               WHERE state='claimed' AND claimed_at < %s""", [now - timedelta(minutes=5)])
         stale = deliveries.search([("state", "=", "sending"), ("claimed_at", "<", now - timedelta(minutes=5))])
         if stale:
             self.env.cr.execute("""UPDATE oducustomer_delivery SET state='unknown'
-                                   WHERE id = ANY(%s) AND state='sending'""", [stale.ids])
+                                   WHERE id = ANY(%s) AND state='sending' RETURNING journey_id""", [stale.ids])
+            self.env["oducustomer.journey"].sudo().browse([r[0] for r in self.env.cr.fetchall() if r[0]]).write({"state":"review"})
         self.env.cr.execute("""
             SELECT d.id FROM oducustomer_delivery d
             WHERE d.state='pending' AND d.due <= %s
               AND NOT EXISTS (SELECT 1 FROM oducustomer_delivery prior
                                WHERE prior.campaign_id=d.campaign_id AND prior.profile_id=d.profile_id
-                                 AND prior.id < d.id AND prior.state IN ('pending','sending','unknown'))
+                                 AND prior.id < d.id AND prior.state IN ('pending','claimed','sending','unknown'))
             ORDER BY d.due, d.id LIMIT 16 FOR UPDATE OF d SKIP LOCKED
         """, [now])
         batch = []
@@ -284,11 +287,26 @@ class Delivery(models.Model):
                 record.journey_id.state = "exit"
                 continue
             token = uuid.uuid4().hex
-            record.write({"state": "sending", "claim": token, "claimed_at": now})
+            record.write({"state": "claimed", "claim": token, "claimed_at": now})
             batch.append(dict(id=record.id, claim=token, email=profile.email,
                               name=profile.name, subject=record.subject, body=record.body,
                               preferences=profile.get_base_url() + "/oducustomer/preferences/" + profile.preference_token))
         return batch
+
+    @api.model
+    def authorize_send(self, delivery_id, claim):
+        self._worker()
+        self.env.cr.execute("""SELECT id FROM oducustomer_delivery WHERE id=%s AND claim=%s
+                               AND state='claimed' FOR UPDATE""", [delivery_id, claim])
+        if not self.env.cr.fetchone():
+            return False
+        delivery = self.sudo().browse(delivery_id)
+        if not delivery.profile_id.subscribed or (delivery.journey_id and not delivery.journey_id._eligible()):
+            delivery.state = "skipped"
+            delivery.journey_id.state = "exit"
+            return False
+        delivery.write(dict(state="sending", claimed_at=fields.Datetime.now()))
+        return True
 
     @api.model
     def finish(self, delivery_id, claim, outcome, detail=""):
@@ -296,8 +314,8 @@ class Delivery(models.Model):
         if outcome not in ("accepted", "unknown", "failed", "skipped"):
             raise ValidationError(self.env._("Unsupported delivery status."))
         self.env.cr.execute("""UPDATE oducustomer_delivery SET state=%s, detail=%s
-                               WHERE id=%s AND claim=%s AND state IN ('sending','unknown') RETURNING journey_id""",
-                            [outcome, detail[:200], delivery_id, claim])
+                               WHERE id=%s AND claim=%s AND (state IN ('sending','unknown') OR (state='claimed' AND %s='skipped')) RETURNING journey_id""",
+                            [outcome, detail[:200], delivery_id, claim, outcome])
         row = self.env.cr.fetchone()
         if row and row[0]:
             state = {"accepted":"waiting", "skipped":"exit", "unknown":"review", "failed":"review"}[outcome]
