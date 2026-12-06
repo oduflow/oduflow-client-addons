@@ -16,10 +16,10 @@ class EmailPerformance extends Component {
         this.orm = useService("orm");
         this.actions = useService("action");
         this.state = proxy({ report: null, start: "", end: "", loading: false });
-        useSetupAction({getLocalState: () => ({
-            start: this.state.report?.start, end: this.state.report?.end,
-        })});
-        onWillStart(() => this.load(this.props.state?.start, this.props.state?.end));
+        const applied = () => ({start: this.state.report?.start, end: this.state.report?.end});
+        useSetupAction({getLocalState: applied, getGlobalState: applied});
+        const restored = this.props.state?.start ? this.props.state : this.props.globalState;
+        onWillStart(() => this.load(restored?.start, restored?.end));
     }
 
     async load(start, end) {
