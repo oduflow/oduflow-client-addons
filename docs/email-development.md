@@ -11,3 +11,9 @@ Open OduCustomer in the Odoo 20 test workspace. The sample campaign Oduflow · w
 5. Exercise delayed work, repeated events, worker-only authorization and abandoned claims with run_odoo_tests on Oduflow. Use synthetic load fixtures in a rolled-back transaction. Check campaign, profile, template, segment and delivery forms using agent-browser and close it after testing.
 
 See the [technical contract](../specs/email-runtime.md), [deployment overview](../addons/oducustomer/deploy/README.md) and [operational record](../log/2026-12-06-oducustomer-20-email.md).
+
+## Verify tracking with Mailpit
+
+Send a template containing a static absolute link to an example.test profile. Read the resulting MIME HTML from the internal Mailpit API. Request the open pixel and the click URL twice. Confirm a GIF response and a 302 to the original destination. The Engagement tab should show two requests for each target, while the campaign list should show one opened and one clicked email. Verify that HEAD requests do not increment the counters.
+
+For API acceptance, publish an API request campaign targeting a synthetic segment. Call the JSON-2 send endpoint twice with the same request key, then once with a new key. Check that the first two responses share an ID and that Mailpit captures only two messages overall.

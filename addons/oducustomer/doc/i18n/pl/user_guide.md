@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=220ff71bbbd4 lang=pl -->
+<!-- i18n source=user_guide.md sha=fe018c21bf8a lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -14,3 +14,9 @@ W Email templates przygotuj temat i treść HTML. Wstaw `{{name}}`, aby je spers
 W Campaigns wybierz odbiorców, czas rozpoczęcia i wyzwalacz. Current audience jednorazowo zapisuje uczestników. Enter segment dodaje pasujące profile podczas okresowych kontroli. Profile event dodaje profil po otrzymaniu wskazanego zdarzenia. Ułóż kroki wysyłki i oczekiwania. Równe granice oznaczają stałe opóźnienie, różne granice oznaczają losowe opóźnienie w minutach. Użyj Only after event, aby wykonać krok warunkowo. Ustaw Exit on event, aby zakończyć ścieżkę po osiągnięciu celu.
 
 Schedule publikuje wersję. W Participants sprawdź bieżący krok i termin. Deliveries pokazuje wynik każdej wysyłki. SMTP accepted oznacza przyjęcie przez serwer testowy. Needs review wskazuje niepewny wynik. Powiel zaplanowaną kampanię, aby przygotować nową wersję. Odbiorca może zmienić zgodę i wybrane tematy przez odnośnik w przechwyconej wiadomości.
+
+## Otwarcia i kliknięcia
+
+Przed zaplanowaniem włącz Track opens and clicks. Lista kampanii pokazuje liczbę odrębnych wiadomości z żądaniem obrazu lub odnośnika. W Delivery log otwórz wiadomość i wybierz Engagement, aby sprawdzić cel, liczbę żądań oraz czas pierwszego i ostatniego żądania. Pobranie obrazu i kliknięcie są liczone niezależnie. Blokowanie obrazów, serwery pośredniczące i automatyczne skanery odnośników wpływają na wyniki.
+
+Aby opublikować kampanię dla integracji, wybierz wyzwalacz API request. Wysyłka rozpoczyna się po otrzymaniu żądania. Karta API requests pokazuje klucz żądania, opcjonalnego indywidualnego odbiorcę i liczbę zapisanych uczestników.

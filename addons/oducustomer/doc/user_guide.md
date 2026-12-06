@@ -13,3 +13,9 @@ In Email templates, compose the subject and HTML body. Insert `{{name}}` to pers
 In Campaigns, choose an audience, start time and trigger. Current audience creates a one-time enrollment. Enter segment admits matching profiles on periodic checks. Profile event admits matching profiles when the named event arrives. Add ordered email and wait steps. Equal bounds give a fixed delay; different bounds give a random delay in minutes. Use Only after event on a step for conditional execution. Set Exit on event to end a journey when its goal occurs.
 
 Schedule publishes the revision. Open Participants to inspect the current step and deadline. Deliveries shows the outcome of each email. SMTP accepted means the capture server accepted it. Needs review identifies an uncertain handoff. Duplicate a scheduled campaign to prepare a new revision. Recipients change email and topic consent through the preferences link in a captured message.
+
+## Opens and clicks
+
+Enable Track opens and clicks before scheduling. The campaign list counts distinct emails with a pixel request or a link request. In Delivery log, open a message and select Engagement for the destination, total requests and first and latest timestamps. Loading the image records an open independently of clicking. Image blocking, privacy proxies and automated link checks affect these numbers.
+
+Choose API request as the trigger to publish a campaign for an integration. Publication waits for a send request. The API requests tab shows each request key, its optional individual recipient and the enrollment count.
