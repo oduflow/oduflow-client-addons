@@ -31,3 +31,7 @@ Save the applied period under a test marketer, reopen it in a fresh session and 
 ## Verify shared design blocks
 
 Create a greeting containing {{name}} and a signature, then place them before and after the message body. Compare the personalized Preview tab with the HTML captured by Mailpit for a single subscribed example.test profile. After publication, edit a block and compare the updated draft preview with the original published revision. Exercise both variants when testing an A/B step.
+
+## Verify a visual branch
+
+Use a segment with two subscribed example.test profiles. Add an invitation with a tracked link, a two-minute wait, a click branch and two different follow-up emails. Connect Yes to the guide and No to the reminder in Workflow designer. Set both follow-ups to finish. Publish the campaign, retrieve the invitations from Mailpit and request only one tracked link. Confirm both participants are waiting and restart the async worker. After the deadline, compare each participant's View path with its two Mailpit envelopes. The clicked invitation gets the guide and the other gets the reminder. An additional worker poll must leave the capture count unchanged.

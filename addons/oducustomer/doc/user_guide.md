@@ -39,3 +39,11 @@ To revisit a period, apply the dates, click Save period, enter a name and click 
 Open Design blocks and create a named piece of email content, such as a greeting or signature. You can use {{name}} in a block. In Email templates, open the Design blocks tab, add a row and select the block and its position before or after the message. Drag rows to set the order within each position.
 
 Select a test profile in Preview to see the assembled email. Send to Mailpit captures a copy for a subscribed test address. Editing a shared block updates previews and future publications for every template that uses it. Scheduled campaigns keep their published content. Archiving a block hides it from new selections and preserves its existing placements.
+
+## Branching workflows
+
+In a draft campaign, open Workflow designer. Add an email, a wait or a branch. Select a card to edit its name, content, sort order and transitions. For a branch, choose a profile event, an open or a click. Opens and clicks refer to the most recent SMTP-accepted email in this participant's current journey. A wait before the branch gives the recipient time to respond. With no accepted email or matching request, the engagement condition takes the No route.
+
+Click Yes or No on the card, then click a later card or Finish. Use Next on an email or wait to connect it to a shared continuation or finish that path. An ordinary step follows the next step in sort order by default. Schedule checks that every step is reachable, transitions go forward, and the two branch destinations differ. To revise a published workflow, duplicate the campaign.
+
+Open Participants and select View path. The path shows the visited steps, decision times and Yes or No outcomes. Each decision is evaluated once. A later tracking request updates engagement metrics and leaves the participant on the chosen route.

@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=6cb0a4eee9fc lang=pl -->
+<!-- i18n source=user_guide.md sha=366d72866bd3 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -40,3 +40,11 @@ Aby wrócić do danego okresu, zastosuj daty, kliknij Save period, wpisz nazwę 
 Otwórz Design blocks i utwórz nazwany fragment wiadomości, na przykład powitanie lub podpis. W bloku możesz użyć {{name}}. W Email templates otwórz kartę Design blocks, dodaj wiersz i wybierz blok oraz jego położenie przed treścią wiadomości lub po niej. Przeciągaj wiersze, aby zmienić kolejność bloków w danym położeniu.
 
 Na karcie Preview wybierz profil testowy, aby zobaczyć kompletną wiadomość. Send to Mailpit wysyła kopię do skrzynki testowej na adres profilu z aktywną subskrypcją. Zmiana wspólnego bloku aktualizuje podgląd i przyszłe publikacje wszystkich szablonów, które go używają. Zaplanowane kampanie zachowują opublikowaną treść. Archiwizacja ukrywa blok na liście wyboru i zachowuje go w szablonach, w których już go umieszczono.
+
+## Scenariusze z rozgałęzieniami
+
+W wersji roboczej kampanii otwórz Workflow designer. Dodaj wiadomość, oczekiwanie lub rozgałęzienie. Kliknij kartę, aby zmienić nazwę, treść, kolejność i przejścia. Warunkiem rozgałęzienia może być zdarzenie profilu, otwarcie lub kliknięcie. Otwarcia i kliknięcia dotyczą ostatniej wiadomości przyjętej przez serwer SMTP w bieżącym przebiegu danego uczestnika. Oczekiwanie przed rozgałęzieniem daje odbiorcy czas na reakcję. Jeśli serwer nie przyjął jeszcze wiadomości lub nie odnotowano odpowiedniej reakcji, uczestnik trafia na ścieżkę No.
+
+Kliknij Yes lub No na karcie, a następnie wybierz późniejszą kartę albo Finish. Przycisk Next na karcie wiadomości lub oczekiwania pozwala przejść do wspólnego kroku lub zakończyć ścieżkę. Domyślnie zwykły krok prowadzi do następnego według kolejności sortowania. Przy publikacji Schedule sprawdza, czy wszystkie kroki są osiągalne, przejścia prowadzą naprzód, a obie gałęzie mają różne cele. Aby zmienić opublikowany scenariusz, zduplikuj kampanię.
+
+Otwórz Participants i wybierz View path. Widać tam odwiedzone kroki, czas decyzji i wyniki Yes lub No. Każdy warunek jest oceniany raz. Późniejsze żądanie śledzenia aktualizuje wskaźniki zaangażowania, a uczestnik pozostaje na wybranej ścieżce.
