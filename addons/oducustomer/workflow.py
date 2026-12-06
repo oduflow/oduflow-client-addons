@@ -93,7 +93,8 @@ class Campaign(models.Model):
             dict(
                 id=step.id,
                 kind=step.kind,
-                name=step.display_name,
+                name=(self.revision[i].get("label") if self.revision else None)
+                or step.display_name,
                 sequence=step.sequence,
                 outputs={
                     port: target.id
@@ -228,6 +229,18 @@ class Journey(models.Model):
     visit_ids = fields.One2many(
         "oducustomer.visit", "journey_id", string="Workflow path"
     )
+
+    def action_path(self):
+        self.ensure_one()
+        self.check_access("read")
+        return dict(
+            type="ir.actions.act_window",
+            name=self.env._("Participant path"),
+            res_model=self._name,
+            res_id=self.id,
+            views=[(self.env.ref("oducustomer.view_journey_path_form").id, "form")],
+            target="new",
+        )
 
     def _branch_matches(self, step, events):
         if step["predicate"] == "event":

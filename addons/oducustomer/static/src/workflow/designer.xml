@@ -3,10 +3,10 @@
         <div class="o_action"><ControlPanel/>
             <main class="o_content overflow-auto o_oc_designer">
                 <section class="o_oc_tools">
-                    <h2 class="h4 mb-0" t-out="this.state.graph.name"/>
+                    <h2 class="h4 mb-0">Workflow designer</h2>
                     <div class="d-flex flex-wrap gap-2" t-if="this.state.graph.draft">
                         <button t-foreach="['email','wait','branch']" t-as="kind" t-key="kind" type="button" class="btn btn-secondary" t-on-click="() => this.edit(kind)">
-                            <i class="fa fa-plus me-1"/> <t t-out="this.typeName(kind)"/>
+                            <t t-out="this.addLabel(kind)"/>
                         </button>
                     </div>
                 </section>

@@ -102,6 +102,7 @@
                                     <field name="position" optional="hide"/>
                                     <field name="due" />
                                     <field name="state" />
+                                    <button name="action_path" type="object" string="View path"/>
                                 </list>
                             </field>
                         </page>

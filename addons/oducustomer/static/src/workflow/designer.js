@@ -9,7 +9,7 @@ import { standardActionServiceProps } from "@web/webclient/actions/action_plugin
 
 const CARD = 236;
 const COLUMN = 286;
-const ROW = 136;
+const ROW = 116;
 const HEIGHT = 82;
 
 function arrange(steps) {
@@ -76,6 +76,10 @@ class WorkflowDesigner extends Component {
         return { email: _t("Email"), wait: _t("Wait"), branch: _t("Branch"), finish: _t("Finish") }[kind];
     }
 
+    addLabel(kind) {
+        return { email: _t("Add email"), wait: _t("Add wait"), branch: _t("Add branch") }[kind];
+    }
+
     portName(port) {
         return { yes: _t("Yes"), no: _t("No"), next: _t("Next") }[port];
     }
@@ -85,7 +89,7 @@ class WorkflowDesigner extends Component {
         this.dialog.add(FormViewDialog, {
             title: node ? node.name : this.typeName(kind),
             resModel: "oducustomer.step", viewId: graph.view_id,
-            resId: node?.id || false, canExpand: false, size: "md",
+            resId: node?.id || false, canExpand: false, size: "lg",
             readonly: !graph.draft, preventEdit: !graph.draft,
             context: { default_campaign_id: this.campaign, default_kind: kind,
                 default_sequence: Math.max(0, ...graph.nodes.map((n) => n.sequence || 0)) + 10 },
