@@ -358,3 +358,44 @@ class TestEmailCampaign(TransactionCase):
         for changes in ({}, {"name": " "}, {"start": "2024-04-01", "name": "April"}):
             with self.assertRaises(IntegrityError), mute_logger("odoo.sql_db"):
                 model.create(dict(values, **changes))
+
+    def test_design_blocks_preview_and_publication(self):
+        blocks = self.env["oducustomer.design.block"]
+        header, footer = blocks.create(
+            [
+                dict(name="Greeting", body="<p>Dear {{name}}</p>"),
+                dict(name="Signature", body="<p>Contact us</p>"),
+            ]
+        )
+        self.template.write(
+            dict(
+                preview_profile_id=self.profile.id,
+                block_ids=[
+                    Command.create(
+                        dict(sequence=30, placement="after", block_id=footer.id)
+                    ),
+                    Command.create(
+                        dict(sequence=10, placement="before", block_id=header.id)
+                    ),
+                    Command.create(
+                        dict(sequence=20, placement="after", block_id=header.id)
+                    ),
+                ],
+            )
+        )
+        alt = self.template.copy(dict(body="<p>Alternate</p>"))
+        expected = "<p>Dear Alex</p><p>Hi</p><p>Dear Alex</p><p>Contact us</p>"
+        self.assertEqual(self.template.preview_body, expected)
+        campaign = self.campaign(
+            steps=[dict(self.email(), alternate_id=alt.id)], track_engagement=True
+        )
+        campaign.action_schedule()
+        published = expected.replace("Alex", "{{name}}")
+        header.write(dict(body="<p>Welcome back</p>", active=False))
+        self.assertIn("Welcome back", self.template.preview_body)
+        self.assertIn("Welcome back", alt._composed_body())
+        self.assertEqual(campaign.revision[0]["body"], published)
+        self.assertEqual(
+            campaign.revision[0]["experiment"]["body"],
+            published.replace("Hi", "Alternate"),
+        )

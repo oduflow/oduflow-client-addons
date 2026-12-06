@@ -227,6 +227,30 @@
         <field name="res_model">oducustomer.segment</field>
         <field name="view_mode">list,form</field>
     </record>
+    <record id="view_design_block_list" model="ir.ui.view">
+        <field name="name">Email design block list</field>
+        <field name="model">oducustomer.design.block</field>
+        <field name="arch" type="xml">
+            <list><field name="name" string="Design block"/></list>
+        </field>
+    </record>
+    <record id="view_design_block_form" model="ir.ui.view">
+        <field name="name">Email design block form</field>
+        <field name="model">oducustomer.design.block</field>
+        <field name="arch" type="xml">
+            <form><sheet>
+                <widget name="web_ribbon" title="Archived" bg_color="text-bg-secondary" invisible="active"/>
+                <div class="oe_title"><h1><field name="name" placeholder="Design block name"/></h1></div>
+                <separator string="Email content"/>
+                <field name="body" widget="html" placeholder="Write the content to reuse in email templates…"/>
+            </sheet></form>
+        </field>
+    </record>
+    <record id="action_design_block" model="ir.actions.act_window">
+        <field name="name">Design blocks</field>
+        <field name="res_model">oducustomer.design.block</field>
+        <field name="view_mode">list,form</field>
+    </record>
     <record id="view_template_list" model="ir.ui.view">
         <field name="name">Customer template list</field>
         <field name="model">oducustomer.template</field>
@@ -254,6 +278,15 @@
                     <notebook>
                         <page string="Message">
                             <field name="body" widget="html" />
+                        </page>
+                        <page string="Design blocks">
+                            <field name="block_ids" nolabel="1">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="block_id" options="{'no_quick_create': True}"/>
+                                    <field name="placement"/>
+                                </list>
+                            </field>
                         </page>
                         <page string="Preview">
                             <group>
@@ -330,6 +363,7 @@
     <menuitem id="menu_profile" name="People" parent="menu_customer" action="action_profile" sequence="2" />
     <menuitem id="menu_segment" name="Segments" parent="menu_customer" action="action_segment" sequence="3" />
     <menuitem id="menu_template" name="Email templates" parent="menu_customer" action="action_template" sequence="4" />
+    <menuitem id="menu_design_block" name="Design blocks" parent="menu_customer" action="action_design_block" sequence="7"/>
     <menuitem id="menu_delivery" name="Delivery log" parent="menu_customer" action="action_delivery" sequence="5" />
     <record id="action_performance" model="ir.actions.client">
         <field name="name">Email performance</field>

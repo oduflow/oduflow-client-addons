@@ -13,3 +13,5 @@ access_tracker,Customer engagement,oducustomer.tracker,oducustomer.group_markete
 access_request,Customer API requests,oducustomer.send.request,oducustomer.group_marketer,r,
 access_arm,Customer email experiment,oducustomer.arm,oducustomer.group_marketer,r,
 access_saved_report,Private campaign reports,oducustomer.saved.report,oducustomer.group_marketer,crud,"[('create_uid', '=', user.id)]"
+access_design_block,Email design blocks,oducustomer.design.block,oducustomer.group_marketer,crud,
+access_template_block,Email template block placement,oducustomer.template.block,oducustomer.group_marketer,crud,

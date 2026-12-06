@@ -216,6 +216,39 @@ class Segment(models.Model):
         )
 
 
+class DesignBlock(models.Model):
+    _name = "oducustomer.design.block"
+    _description = "Reusable email design block"
+    _order = "name, id"
+
+    name = fields.Char(required=True)
+    body = fields.Html(string="Content", required=True, sanitize=True)
+    active = fields.Boolean(default=True)
+
+
+class TemplateBlock(models.Model):
+    _name = "oducustomer.template.block"
+    _description = "Email template block placement"
+    _order = "sequence, id"
+    _rec_name = "block_id"
+
+    template_id = fields.Many2one(
+        "oducustomer.template", required=True, ondelete="cascade"
+    )
+    block_id = fields.Many2one(
+        "oducustomer.design.block",
+        string="Design block",
+        required=True,
+        ondelete="restrict",
+    )
+    sequence = fields.Integer(default=10)
+    placement = fields.Selection(
+        [("before", "Before message"), ("after", "After message")],
+        required=True,
+        default="after",
+    )
+
+
 class Template(models.Model):
     _name = "oducustomer.template"
     _description = "Customer email template"
@@ -224,20 +257,36 @@ class Template(models.Model):
     subject = fields.Char(required=True)
     body = fields.Html(required=True, sanitize=True)
 
+    block_ids = fields.One2many("oducustomer.template.block", "template_id", copy=True)
+
+    def _composed_body(self):
+        self.ensure_one()
+        parts = {"before": [], "after": []}
+        for line in self.block_ids.sorted("sequence"):
+            parts[line.placement].append(str(line.block_id.body or ""))
+        return "".join([*parts["before"], str(self.body or ""), *parts["after"]])
+
     preview_profile_id = fields.Many2one(
         "oducustomer.profile", string="Preview profile"
     )
     preview_body = fields.Html(compute="_preview")
     preview_subject = fields.Char(compute="_preview")
 
-    @api.depends("preview_profile_id.name", "subject", "body")
+    @api.depends(
+        "preview_profile_id.name",
+        "subject",
+        "body",
+        "block_ids.placement",
+        "block_ids.sequence",
+        "block_ids.block_id.body",
+    )
     def _preview(self):
         for template in self:
             name = template.preview_profile_id.name or ""
             template.preview_subject = (template.subject or "").replace(
                 "{{name}}", name
             )
-            template.preview_body = str(template.body or "").replace(
+            template.preview_body = template._composed_body().replace(
                 "{{name}}", str(escape(name))
             )
 
@@ -402,7 +451,7 @@ class Step(models.Model):
         spec = dict(
             kind=self.kind,
             subject=self.template_id.subject,
-            body=str(self.template_id.body or ""),
+            body=self.template_id._composed_body() if self.template_id else "",
             minimum=self.min_minutes,
             maximum=self.max_minutes,
             condition=self.condition_event,
@@ -437,7 +486,7 @@ class Step(models.Model):
                 a=arms[0].id,
                 b=arms[1].id,
                 subject=self.alternate_id.subject,
-                body=str(self.alternate_id.body),
+                body=self.alternate_id._composed_body(),
             )
         return spec
 
