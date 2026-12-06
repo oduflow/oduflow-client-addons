@@ -1,4 +1,6 @@
 import { Component, onWillStart, proxy, useProps } from "@odoo/owl";
+import { downloadFile } from "@web/core/network/download";
+import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { ControlPanel } from "@web/search/control_panel/control_panel";
@@ -42,6 +44,23 @@ class EmailPerformance extends Component {
         const action = await this.orm.call("oducustomer.delivery", "performance_deliveries", [],
             { start, end, metric, campaign_id: campaignId });
         await this.actions.doAction(action);
+    }
+
+    exportCsv() {
+        const { start, end, totals, campaigns } = this.state.report;
+        const rows = [[_t("Campaign ID"), _t("Campaign"), _t("Accepted"), _t("Opened"),
+            _t("Clicked"), _t("Open rate"), _t("Click rate")]];
+        for (const row of [...campaigns, { ...totals, name: _t("All campaigns") }]) {
+            // Spreadsheet applications can interpret a campaign name as a formula.
+            const name = /^\s*[=+@-]|^[\t\r\n]/.test(row.name) ? "'" + row.name : row.name;
+            rows.push([row.id ?? "", name, row.accepted, row.opened, row.clicked,
+                this.rate(row.opened, row.accepted), this.rate(row.clicked, row.accepted)]);
+        }
+        const csv = rows.map((row) =>
+            row.map((value) => '"' + String(value).replaceAll('"', '""') + '"').join(",")
+        ).join("\r\n");
+        downloadFile("\uFEFF" + csv + "\r\n", `email-performance-${start}-${end}.csv`,
+            "text/csv;charset=utf-8");
     }
 
     rate(count, accepted) {

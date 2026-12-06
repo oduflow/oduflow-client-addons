@@ -12,6 +12,8 @@
                             <input type="date" class="form-control mt-1" required="required" t-att-value="this.state.end" t-on-input="(ev) => this.state.end = ev.target.value" t-att-min="this.state.start"/>
                         </label>
                         <button class="btn btn-primary" type="submit" t-att-disabled="this.state.loading">Apply dates</button>
+                        <button class="btn btn-secondary ms-auto" type="button" t-on-click="this.exportCsv"
+                                t-att-disabled="this.state.loading || !this.state.report.campaigns.length">Export CSV</button>
                     </form>
                     <t t-set="report" t-value="this.state.report"/>
                     <div class="card">
