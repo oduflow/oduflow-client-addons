@@ -1,7 +1,8 @@
 import secrets
+from html import escape
+from html.parser import HTMLParser
 from urllib.parse import urlsplit
 
-from lxml import etree, html
 
 from odoo import fields, models
 
@@ -21,6 +22,48 @@ def _trackable(url):
         )
     except ValueError:
         return False
+
+
+class _EmailLinks(HTMLParser):
+    """Replace only trackable anchor start tags, preserving all other email markup."""
+
+    def __init__(self, source, tracker_url):
+        super().__init__(convert_charrefs=False)
+        self.source = source
+        self.tracker_url = tracker_url
+        self.line_starts = [0] + [
+            index + 1 for index, char in enumerate(source) if char == "\n"
+        ]
+        self.parts = []
+        self.end = 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag != "a":
+            return
+        destination = (dict(attrs).get("href") or "").strip()
+        if not _trackable(destination):
+            return
+        url = self.tracker_url("click", destination)
+        line, column = self.getpos()
+        start = self.line_starts[line - 1] + column
+        self.parts.append(self.source[self.end : start])
+        rendered = []
+        for name, value in attrs:
+            if name == "href":
+                value = url
+            rendered.append(
+                name if value is None else f'{name}="{escape(value, quote=True)}"'
+            )
+        self.parts.append("<a " + " ".join(rendered) + ">")
+        self.end = start + len(self.get_starttag_text())
+
+    def render(self):
+        self.feed(self.source)
+        self.close()
+        self.parts.append(self.source[self.end :])
+        pixel = escape(self.tracker_url("open"), quote=True)
+        self.parts.append(f'<img src="{pixel}" width="1" height="1" alt="">')
+        return "".join(self.parts)
 
 
 class Campaign(models.Model):
@@ -67,15 +110,7 @@ class Delivery(models.Model):
                 )
             return base + kind + "/" + trackers[key].token
 
-        fragment = html.fragment_fromstring(str(self.body or ""), create_parent="div")
-        for anchor in fragment.iter("a"):
-            destination = (anchor.get("href") or "").strip()
-            if _trackable(destination):
-                anchor.set("href", tracker_url("click", destination))
-        etree.SubElement(
-            fragment, "img", src=tracker_url("open"), width="1", height="1", alt=""
-        )
-        return html.tostring(fragment, encoding="unicode")
+        return _EmailLinks(str(self.body or ""), tracker_url).render()
 
 
 class Tracker(models.Model):

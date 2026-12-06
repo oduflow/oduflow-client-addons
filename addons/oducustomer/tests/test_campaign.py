@@ -198,3 +198,10 @@ class TestEmailCampaign(TransactionCase):
             api.send(campaign.id, "first")
         self.assertEqual(api.send(campaign.id, "broadcast")["enrolled"], 1)
         self.assertEqual(len(campaign.journey_ids), 2)
+
+    def test_untracked_markup_preserved(self):
+        from ..tracking import _EmailLinks
+
+        source = '<!-- header -->\n<div><a href="https://example.test/{{name}}">Hello {{name}}</a> &amp; <a href="#section">Section</a></div>'
+        result = _EmailLinks(source, lambda kind, destination="": "/pixel").render()
+        self.assertTrue(result.startswith(source))
