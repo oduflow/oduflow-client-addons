@@ -4,7 +4,6 @@ import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { FormViewDialog } from "@web/views/view_dialogs/form_view_dialog";
 import { ControlPanel } from "@web/search/control_panel/control_panel";
-import { useSetupAction } from "@web/search/action_hook";
 import { standardActionServiceProps } from "@web/webclient/actions/action_plugin";
 
 const CARD = 236;
@@ -54,14 +53,15 @@ function arrange(steps) {
 
 class WorkflowDesigner extends Component {
     static template = "oducustomer.WorkflowDesigner";
+    static path = "email-workflow";
     static components = { ControlPanel };
     props = useProps(standardActionServiceProps);
 
     setup() {
         this.orm = useService("orm");
         this.dialog = useService("dialog");
-        this.campaign = this.props.action.params?.campaign_id || this.props.globalState?.campaign_id;
-        useSetupAction({getGlobalState: () => ({campaign_id: this.campaign})});
+        this.campaign = this.props.resId || this.props.action.params?.campaign_id;
+        this.props.updateActionState({ resId: this.campaign });
         this.state = proxy({ graph: null, linking: null, busy: false });
         onWillStart(() => this.reload());
     }
