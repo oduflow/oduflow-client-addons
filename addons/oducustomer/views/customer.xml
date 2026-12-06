@@ -140,14 +140,16 @@
     </record>
     <record id="view_journey_path_form" model="ir.ui.view">
         <field name="name">Participant workflow path</field><field name="model">oducustomer.journey</field>
-        <field name="arch" type="xml"><form create="0" edit="0"><sheet>
+        <field name="arch" type="xml">
+            <form create="0" edit="0"><sheet>
             <div class="oe_title"><h1><field name="profile_id"/></h1></div>
             <group><group><field name="campaign_id"/></group><group><field name="state"/><field name="due"/></group></group>
             <separator string="Workflow path"/>
             <field name="visit_ids" nolabel="1"><list create="0" delete="0">
                 <field name="position"/><field name="label"/><field name="outcome" widget="badge"/><field name="create_date" string="Evaluated at"/>
             </list></field>
-        </sheet></form></field>
+        </sheet></form>
+        </field>
     </record>
     <record id="action_campaign" model="ir.actions.act_window">
         <field name="name">Campaigns</field>
