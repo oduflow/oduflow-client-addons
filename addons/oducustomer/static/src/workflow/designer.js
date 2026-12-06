@@ -68,6 +68,7 @@ class WorkflowDesigner extends Component {
 
     async reload() {
         const data = await this.orm.call("oducustomer.campaign", "workflow_graph", [[this.campaign]]);
+        this.env.config.setDisplayName(data.name);
         this.state.graph = { ...data, ...arrange(data.nodes) };
         this.state.linking = null;
     }
