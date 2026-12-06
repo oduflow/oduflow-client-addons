@@ -12,3 +12,4 @@ access_consent,Customer consent history,oducustomer.consent,oducustomer.group_ma
 access_tracker,Customer engagement,oducustomer.tracker,oducustomer.group_marketer,r,
 access_request,Customer API requests,oducustomer.send.request,oducustomer.group_marketer,r,
 access_arm,Customer email experiment,oducustomer.arm,oducustomer.group_marketer,r,
+access_saved_report,Private campaign reports,oducustomer.saved.report,oducustomer.group_marketer,crud,"[('create_uid', '=', user.id)]"

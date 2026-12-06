@@ -103,3 +103,25 @@ class Delivery(models.Model):
             views=[(False, "list"), (False, "form")],
             domain=list(domain),
         )
+
+
+class SavedReport(models.Model):
+    _name = "oducustomer.saved.report"
+    _description = "Saved Campaign Report"
+    _order = "name, id"
+
+    name = fields.Char(required=True, trim=True)
+    start = fields.Date(required=True)
+    end = fields.Date(required=True)
+
+    _unique_name = models.Constraint(
+        "UNIQUE(create_uid, name)", "You already have a saved report with this name."
+    )
+    _valid_name = models.Constraint(
+        "CHECK(name = btrim(name) AND char_length(name) BETWEEN 1 AND 100)",
+        "Enter a report name between 1 and 100 characters without surrounding spaces.",
+    )
+    _valid_period = models.Constraint(
+        'CHECK(start <= "end" AND "end" < DATE \'9999-12-31\')',
+        "Choose a valid start and end date.",
+    )

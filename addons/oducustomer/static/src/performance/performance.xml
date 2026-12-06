@@ -4,6 +4,17 @@
             <ControlPanel/>
             <main class="o_content overflow-auto bg-light p-3 p-lg-4">
                 <div class="container-xl">
+                    <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+                        <label for="oducustomer-preset" class="fw-semibold">My saved reports</label>
+                        <select id="oducustomer-preset" class="form-select w-auto mw-100" t-on-change="this.choosePreset"
+                                t-att-disabled="this.state.loading || this.state.saving">
+                            <option value="0" t-att-selected="!this.state.selected">Custom period</option>
+                            <option t-foreach="this.state.presets" t-as="p" t-key="p.id" t-att-value="p.id"
+                                    t-att-selected="p.id === this.state.selected" t-out="p.name"/>
+                        </select>
+                        <button t-if="this.state.selected" type="button" class="btn btn-link text-danger"
+                                t-att-disabled="this.state.loading || this.state.saving" t-on-click="this.deletePreset">Delete saved report</button>
+                    </div>
                     <form class="d-flex flex-wrap gap-3 align-items-end mb-4" t-on-submit="this.apply">
                         <label class="form-label mb-0">Send date from
                             <input type="date" class="form-control mt-1" required="required" t-att-value="this.state.start" t-on-input="(ev) => this.state.start = ev.target.value" t-att-max="this.state.end"/>
@@ -11,9 +22,22 @@
                         <label class="form-label mb-0">Through
                             <input type="date" class="form-control mt-1" required="required" t-att-value="this.state.end" t-on-input="(ev) => this.state.end = ev.target.value" t-att-min="this.state.start"/>
                         </label>
-                        <button class="btn btn-primary" type="submit" t-att-disabled="this.state.loading">Apply dates</button>
+                        <button class="btn btn-primary" type="submit" t-att-disabled="this.state.loading || this.state.saving">Apply dates</button>
+                        <button type="button" class="btn btn-secondary" t-if="!this.state.naming"
+                                t-att-disabled="this.state.loading || this.state.start !== this.state.report.start || this.state.end !== this.state.report.end"
+                                t-on-click="() => { this.state.name = ''; this.state.naming = true; }">Save period</button>
                         <button class="btn btn-secondary ms-auto" type="button" t-on-click="this.exportCsv"
                                 t-att-disabled="this.state.loading || !this.state.report.campaigns.length">Export CSV</button>
+                    </form>
+                    <form t-if="this.state.naming" class="d-flex gap-2 flex-wrap align-items-end mb-4" t-on-submit="this.savePreset">
+                        <label class="form-label mb-0">Report name
+                            <input type="text" class="form-control mt-1" required="required" maxlength="100"
+                                   t-att-value="this.state.name" t-on-input="(ev) => this.state.name = ev.target.value"/>
+                        </label>
+                        <button class="btn btn-primary" type="submit"
+                                t-att-disabled="this.state.saving || this.state.loading || !this.state.name.trim() || this.state.start !== this.state.report.start || this.state.end !== this.state.report.end">Save report</button>
+                        <button class="btn btn-secondary" type="button" t-att-disabled="this.state.saving"
+                                t-on-click="() => this.state.naming = false">Cancel</button>
                     </form>
                     <t t-set="report" t-value="this.state.report"/>
                     <div class="card">

@@ -1,4 +1,5 @@
 import { Component, onWillStart, proxy, useProps } from "@odoo/owl";
+import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { downloadFile } from "@web/core/network/download";
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
@@ -15,11 +16,19 @@ class EmailPerformance extends Component {
     setup() {
         this.orm = useService("orm");
         this.actions = useService("action");
-        this.state = proxy({ report: null, start: "", end: "", loading: false });
-        const applied = () => ({start: this.state.report?.start, end: this.state.report?.end});
+        this.dialog = useService("dialog");
+        this.state = proxy({ report: null, start: "", end: "", loading: false,
+            presets: [], selected: 0, naming: false, name: "", saving: false });
+        const applied = () => ({start: this.state.report?.start, end: this.state.report?.end, selected: this.state.selected});
         useSetupAction({getLocalState: applied, getGlobalState: applied});
         const restored = this.props.state?.start ? this.props.state : this.props.globalState;
-        onWillStart(() => this.load(restored?.start, restored?.end));
+        onWillStart(async () => {
+            await Promise.all([this.load(restored?.start, restored?.end), this.refreshPresets()]);
+            const previous = this.state.presets.find((p) => p.id === restored?.selected);
+            if (previous?.start === this.state.start && previous.end === this.state.end) {
+                this.state.selected = previous.id;
+            }
+        });
     }
 
     async load(start, end) {
@@ -37,6 +46,54 @@ class EmailPerformance extends Component {
     async apply(event) {
         event.preventDefault();
         await this.load(this.state.start, this.state.end);
+        this.state.selected = 0;
+        this.state.naming = false;
+    }
+
+    async refreshPresets() {
+        this.state.presets = await this.orm.searchRead("oducustomer.saved.report", [],
+            ["name", "start", "end"]);
+    }
+
+    async choosePreset(event) {
+        const preset = this.state.presets.find((p) => p.id === Number(event.target.value));
+        if (preset) {
+            await this.load(preset.start, preset.end);
+        }
+        this.state.selected = preset?.id || 0;
+        this.state.naming = false;
+    }
+
+    async savePreset(event) {
+        event.preventDefault();
+        if (this.state.saving) {
+            return;
+        }
+        this.state.saving = true;
+        try {
+            const { start, end } = this.state.report;
+            const [id] = await this.orm.create("oducustomer.saved.report",
+                [{ name: this.state.name.trim(), start, end }]);
+            await this.refreshPresets();
+            Object.assign(this.state, { selected: id, naming: false, name: "" });
+        } finally {
+            this.state.saving = false;
+        }
+    }
+
+    deletePreset() {
+        const preset = this.state.presets.find((p) => p.id === this.state.selected);
+        this.dialog.add(ConfirmationDialog, {
+            title: _t("Delete saved report"),
+            body: _t('Delete "%s" from your saved reports?', preset.name),
+            confirmLabel: _t("Delete"),
+            confirmClass: "btn-danger",
+            confirm: async () => {
+                await this.orm.unlink("oducustomer.saved.report", [preset.id]);
+                this.state.selected = 0;
+                await this.refreshPresets();
+            },
+        });
     }
 
     async open(metric, campaignId = null) {

@@ -306,3 +306,55 @@ class TestEmailCampaign(TransactionCase):
             report.with_user(self.env.ref("base.public_user")).performance()
         with self.assertRaises(ValidationError):
             report.performance("2024-03-02", "2024-03-01")
+
+    def test_saved_report_privacy(self):
+        def as_marketer(login):
+            user = (
+                self.env["res.users"]
+                .with_context(no_reset_password=True)
+                .create(
+                    dict(
+                        login=login,
+                        name=login,
+                        group_ids=[
+                            Command.set(
+                                [
+                                    self.env.ref("base.group_user").id,
+                                    self.env.ref("oducustomer.group_marketer").id,
+                                ]
+                            )
+                        ],
+                    )
+                )
+            )
+            return self.env["oducustomer.saved.report"].with_user(user)
+
+        first = as_marketer("report-owner-a")
+        second = as_marketer("report-owner-b")
+        values = dict(name="Launch", start="2024-03-01", end="2024-03-31")
+        owned = first.create(values)
+        other = second.create(values)
+        self.assertEqual(second.search([]), other)
+        hidden = second.browse(owned.id)
+        with self.assertRaises(AccessError):
+            hidden.read(["start"])
+        with self.assertRaises(AccessError):
+            hidden.write({"name": "Changed"})
+        with self.assertRaises(AccessError):
+            hidden.unlink()
+        with self.assertRaises(AccessError):
+            first.with_user(self.user).create(values)
+        owned.unlink()
+        self.assertFalse(first.search([]))
+        self.assertEqual(second.search([]), other)
+
+    def test_saved_report_constraints(self):
+        from psycopg2 import IntegrityError
+        from odoo.tools import mute_logger
+
+        model = self.env["oducustomer.saved.report"]
+        values = dict(name="March", start="2024-03-01", end="2024-03-31")
+        model.create(values)
+        for changes in ({}, {"name": " "}, {"start": "2024-04-01", "name": "April"}):
+            with self.assertRaises(IntegrityError), mute_logger("odoo.sql_db"):
+                model.create(dict(values, **changes))
