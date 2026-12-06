@@ -16,3 +16,7 @@ The reference workspace review on 2026-12-06 included People, Segments, Data ind
 | Campaign performance | Inclusive send-date range, unique engagement, weighted rates, drilldowns and CSV export | Engagement is attributed to the original send period. |
 | Saved reports | Private named periods, reopen with live metrics and delete with confirmation | Fixed inclusive dates per marketer. |
 | Design Studio components | Shared HTML blocks, ordered placements, personalized preview and publication snapshots | Blocks appear before or after the editable message body. |
+
+## Workflow editor coverage
+
+The table above summarizes delivered workflows. The [December 7 editor inventory](customerio-workflow-inventory.md) compares all 26 palette entries with OduCustomer, including missing email workflow capabilities, channel setup screens, and partial matches.

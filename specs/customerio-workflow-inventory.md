@@ -1,0 +1,62 @@
+# Customer.io workflow editor inventory
+
+Reviewed on December 7, 2026 (Europe/Chisinau). The source was the running Oduflow automation in Customer.io. Its canvas contained an entry trigger, two emails, two fixed waits, two randomized waits and a terminal exit. The fixed waits were one week and 999 days. Each randomized wait ranged from one minute to ten hours. The old campaign was inspected in place. A separate unpublished automation was used to open the other action editors. It uses a synthetic event name with no observed occurrences. No event was emitted and no test delivery, AI generation, provider connection or activation was requested. [Original workflow](https://fly.customer.io/workspaces/199496/journeys/automations/5/overview/workflow/actions) · [Inspection draft](https://fly.customer.io/workspaces/199496/journeys/automations/6/setup/workflow/actions)
+
+The Add palette contained **26 entries in five groups**. Trigger and the terminal exit also appear on the canvas. Trigger is outside this count. OduCustomer currently exposes three editable card types, Email, Wait and Branch, plus a Finish destination. The comparison below refers to the implementation at 9640a04. [OduCustomer workflow model](../addons/oducustomer/workflow.py) · [Step and journey execution](../addons/oducustomer/models.py)
+
+## Messages and AI
+
+| Customer.io palette entry | Options observed in this workspace | OduCustomer coverage |
+| --- | --- | --- |
+| Email | Start from a template, an existing message, a blank message, a classic editor or an agent prompt. Content preview, settings, experiment and conditions. The old email offered up to four variants or a holdout test. Per-message settings cover open/click tracking, automatic send, queue draft or suppress send, subscription preference, frequency limit, waiting before the journey continues, and recommended send time. | Partial. Templates, shared blocks, profile preview, tracking and per-step A/B exist. Consent and tracking are configured at campaign/profile level. Odoo compares two email variants. No holdout, per-message delivery policy or recommended send time. |
+| Survey | In-app setup with a sample editor entry point for micro-surveys. | Outside email scope. |
+| In-App Message | In-app setup for modals, banners and other app content. | Outside email scope. |
+| Inbox Message | Enable a persistent in-app inbox with topics and engagement tracking. | Outside email scope. |
+| Push Notification | Configuration entry points for iOS and Android push. | Outside email scope. |
+| SMS | Connect an SMS provider. | Outside email scope. |
+| Slack Message | Enable a Slack connection. | Outside email scope. |
+| Generate with AI | Describe the desired action or start with a suggested use case. Generate the setup or configure it manually. The manual composer exposes model selection, prompt, knowledge sources and preview. Produces per-profile data or content for later steps. | No corresponding action. |
+
+## Delays and flow control
+
+| Customer.io palette entry | Options and behavior | OduCustomer coverage |
+| --- | --- | --- |
+| Time Delay | Duration, unit and optional action conditions. | Fixed waits are supported with equal minute bounds. Conditional execution uses a single event name. |
+| Time Window | Day choices include any day, weekdays, weekends or selected days. Specific times expose start time, end time and time zone. | Missing. A fixed elapsed delay cannot express a weekday and local time. |
+| Wait Until… | Add path offered Conditions, Delay, Trigger event time and Max time in the event-triggered draft. A delay path opens a step editor. Customer.io documents a maximum of 20 paths, with the leftmost matching path winning ties. [Wait Until reference](https://docs.customer.io/messaging/send/workflows/delays/wait-until/) | Missing. Existing branches evaluate once when reached. An intervening event does not release a timed wait early. |
+| Randomized Delay | Separate minimum and maximum values and units, plus optional action conditions. | Supported in minutes with integer minimum and maximum. Rich action conditions are missing. |
+| True/False Branch | Condition picker offered profile attribute, event attribute, event, segment, message and journey attribute. A message condition selects the channel and a specific message, then tests whether it ever or never met an outcome. Outcomes include sent, delivered, opened, clicked, suppressed, converted, bounced, failed delivery, spam or unsubscribe. | Partial. Yes/No destinations and reconvergence exist. Each card accepts one predicate: profile has a named event, or the last accepted email in this enrollment was opened or clicked. |
+| Multi-Split Branch | Split by profile attribute, event attribute, journey attribute or segment. Two initial paths, Add, and an All others path on the canvas. | Missing. |
+| Random Cohort Branch | Named paths with percentage allocations, add path, distribute evenly, and reuse the same path on re-entry. | Missing. The Odoo A/B split assigns an email template and does not route whole journeys. |
+| Experiment | Select an experiment or create one. The initial branch displayed two paths with a 50/50 split. The product reference also describes holdouts, success metrics and manual or automatic winner selection. [Experiment reference](https://docs.customer.io/messaging/send/workflows/a-b-test-automations/) | Partial at email level only. No experiment that compares whole paths. |
+| Exit | Palette action and terminal canvas destination. A branch-end exit terminates that path early. [Exit block reference](https://docs.customer.io/messaging/send/workflows/branches/exit-blocks/) | Finish can terminate either branch or an ordinary step. A separate campaign goal event can also end a journey. |
+
+## Data
+
+| Customer.io palette entry | Options observed | OduCustomer coverage |
+| --- | --- | --- |
+| Send and Receive Data | Webhook request composer with method, URL, headers, body, preview and a test control. The initial method was POST. Sending behavior, frequency limit, conversion tracking, waiting before continuing, experiment and conditions. | Missing as an outbound workflow action. The existing inbound send API serves a different purpose. |
+| Create or Update Person | Target the current person or someone else. The composer can add, change or remove attributes; the card supports conditions. | Profiles can be edited in Odoo. There is no workflow card for creating or updating one. |
+| Set Journey Attributes | Add or change attributes belonging to the current journey. The composer shows event data and profile attributes for preview; the card supports conditions. | Missing. The workflow path log does not provide user-defined variables. |
+| Run LLM | Presets for content generation, profile qualification and recommendations; custom prompt mode. | Missing. |
+| Send Event | Target the current person or another person. Pick an event name, add attributes and preview the event. The composer offers field-based and JSON modes. | Incoming profile events can trigger campaigns. A workflow cannot emit a configured event. |
+| Batch Update | Select a set of existing profiles, then update their attributes or associate an event with them. | Missing as a workflow action. |
+| Manual Segment Update | Add or remove a person, choose a manual segment, and apply conditions. | Manual segment membership can be changed in Odoo. There is no workflow action to change it. |
+| Query Collection | Marked Premium. The workspace showed the prerequisite to add a first collection. The panel described selecting relevant records and storing results in a customer attribute. | Missing. Query configuration beyond that prerequisite was not verified. |
+| Query Objects | Pick object type and relationship; filter, sort or randomize, limit the results, select object attributes and store results in a journey attribute. Table and stored-value previews are available. | Missing. |
+
+## Entry, exit and editor controls
+
+The new automation offered six trigger types: Attribute or Segment, Event, Geofence set, Form submission, Important date and Webhook. The Event trigger offered an event-data filter. The running automation had a segment trigger and a Frequency section. In OduCustomer the entry choices are current audience, profile event, enter segment and API request. Named-event ingestion and idempotent API enrollment already work.
+
+The original editor exposed Measure, import from another workflow, zoom, email preview visibility, sticky notes and per-delay waiting counts. Selection in the draft exposed copy, copy to, move and delete. The original workflow displayed a Live warning. OduCustomer publishes an immutable revision and supports duplicating a campaign with its connections. It has a participant path view and campaign-level reporting.
+
+## Email workflow priorities proposed after inspection
+
+1. **Shared condition builder.** Add structured profile, event, journey, segment and per-message filters. Reuse the same predicates for branches, per-step conditions and conditional waits. This gives a marketer a way to ask whether a specific earlier invitation was clicked.
+2. **Wait Until and Time Window.** Implement event-driven release, a persistent timeout with its own destination, and calendar windows with an explicit time zone. Verify early release, timeout, DST and worker restart using synthetic profiles.
+3. **Multi-Split and Random Cohort.** Add named routes, an otherwise path, percentage allocation, sticky cohort selection and a visible route for each participant.
+4. **Journey data and email controls.** Add journey attributes and event payloads, then per-email sending behavior, frequency limits and subscription overrides subject to the workspace consent policy.
+5. **Path experiments.** Compare complete routes, define a success metric and support a holdout. The existing email-variant results remain useful for subject and content tests.
+
+These are proposed additions to the email roadmap. The workspace setup screens are recorded to make the inventory complete. The implementation scope remains email.
