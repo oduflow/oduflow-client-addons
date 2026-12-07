@@ -26,3 +26,4 @@ access_tracking_queue_admin,Tracking queue snapshot,oducustomer.tracking.queue,b
 access_profile_activity,Profile activity,oducustomer.profile.activity,oducustomer.group_marketer,r,
 access_profile_change,Profile attribute changes,oducustomer.attribute.change,oducustomer.group_marketer,r,
 access_attribute_edit,Edit a profile attribute,oducustomer.attribute.edit,oducustomer.group_marketer,crud,
+access_waiting_contact,Workflow waiting contacts,oducustomer.waiting.contact,oducustomer.group_marketer,r,

@@ -69,6 +69,64 @@ class TestEmailCampaign(TransactionCase):
     def email(self):
         return dict(kind="email", template_id=self.template.id)
 
+    def test_waiting_counts_follow_contacts_across_steps(self):
+        c = self.campaign(
+            [
+                dict(kind="wait", min_minutes=10, max_minutes=10),
+                dict(
+                    kind="until",
+                    timeout_minutes=20,
+                    rule_ids=[Command.create(dict(source="event", key="continue"))],
+                ),
+                dict(self.email(), send_mode="draft"),
+            ]
+        )
+        c.step_ids[1].yes_id = c.step_ids[2]
+        c.action_schedule()
+        self.delivery.claim_batch()
+        j = c.journey_ids
+        req = self.env["oducustomer.send.request"].create(
+            dict(campaign_id=c.id, request_key="repeat")
+        )
+        repeat = self.env["oducustomer.journey"].create(
+            dict(
+                campaign_id=c.id,
+                profile_id=self.profile.id,
+                request_id=req.id,
+                due=fields.Datetime.now(),
+                state="waiting",
+            )
+        )
+        repeat._advance(repeat.due)
+
+        def counts():
+            return [n["waiting_count"] for n in c.workflow_graph()["nodes"]]
+
+        contacts = self.env["oducustomer.waiting.contact"]
+        rows = contacts.search([("campaign_id", "=", c.id)])
+        self.assertEqual(counts(), [1, 0, 0])
+        self.assertEqual((rows.profile_id, rows.enrollments), (self.profile, 2))
+        self.assertEqual(rows.action_open_contact()["res_id"], self.profile.id)
+        j._advance(j.due)
+        self.assertEqual(counts(), [1, 1, 0])
+        self.env.invalidate_all()
+        row = contacts.search([("campaign_id", "=", c.id), ("step_number", "=", 2)])
+        self.assertEqual((row.next_check, row.deadline), (j.due, j.wait_deadline))
+        j._advance(j.wait_deadline)
+        self.assertEqual(counts(), [1, 0, 0])
+        self.env["oducustomer.event"].create(
+            dict(
+                name="continue",
+                external_id="count-continue",
+                profile_id=self.profile.id,
+            )
+        )
+        repeat._advance(repeat.due)
+        self.assertEqual(repeat.state, "draft")
+        self.assertEqual(counts(), [0, 0, 1])
+        c.delivery_ids.action_skip_email()
+        self.assertEqual(counts(), [0, 0, 0])
+
     def test_service_preference_commit_precedes_smtp(self):
         topic = self.env["oducustomer.topic"].create({"name": "Updates"})
         c = self.campaign()

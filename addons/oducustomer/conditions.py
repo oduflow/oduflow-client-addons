@@ -492,6 +492,7 @@ class Journey(models.Model):
             self.write(
                 dict(
                     position=offset,
+                    parked_step=offset + 1,
                     wait_deadline=deadline,
                     due=next_check,
                 )

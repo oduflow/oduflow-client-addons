@@ -9,6 +9,7 @@
                             <t t-out="this.addLabel(kind)"/>
                         </button>
                     </div>
+                    <button t-else="" type="button" class="btn btn-secondary" t-on-click="() => this.reload()">Refresh counts</button>
                 </section>
                 <div class="o_oc_hint" t-if="this.state.linking" role="status">
                     <strong t-out="this.portName(this.state.linking.node,this.state.linking.port)"/> · <t t-out="this.state.linking.node.name"/>
@@ -26,6 +27,12 @@
                             <button type="button" class="o_oc_title" t-att-disabled="this.state.busy || (this.state.linking ? n.index &lt;= this.state.linking.node.index : !n.id)" t-on-click="() => this.select(n)" t-att-title="n.name">
                                 <span class="o_oc_type"><t t-if="n.id"><t t-out="n.index+1"/> · </t><t t-out="this.typeName(n.kind)"/></span>
                                 <strong t-if="n.id" t-out="n.name"/>
+                            </button>
+                            <button t-if="n.id and !this.state.graph.draft" type="button"
+                                    class="o_oc_waiting" t-att-class="{'has-waiters': n.waiting_count > 0}"
+                                    t-att-aria-label="n.name + ' · ' + this.waitingLabel(n)"
+                                    t-on-click="() => this.openWaiting(n)">
+                                <i class="fa fa-clock-o me-1" aria-hidden="true"/><t t-out="this.waitingLabel(n)"/>
                             </button>
                             <div class="o_oc_ports" t-if="n.id">
                                 <button t-foreach="Object.keys(n.outputs)" t-as="port" t-key="port" type="button"

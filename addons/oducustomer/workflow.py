@@ -1,5 +1,6 @@
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
+from odoo.tools import SQL
 
 
 class Campaign(models.Model):
@@ -151,6 +152,13 @@ class Campaign(models.Model):
         self.ensure_one()
         self.check_access("read")
         steps = self.step_ids
+        counts = {}
+        if self.state != "draft":
+            counts = dict(
+                self.env["oducustomer.waiting.contact"]._read_group(
+                    [("campaign_id", "=", self.id)], ["step_number"], ["__count"]
+                )
+            )
         nodes = [
             dict(
                 id=step.id,
@@ -158,6 +166,7 @@ class Campaign(models.Model):
                 name=(self.revision[i].get("label") if self.revision else None)
                 or step.display_name,
                 sequence=step.sequence,
+                waiting_count=counts.get(i + 1, 0),
                 locked_ports=[r._port() for r in step.route_ids if r.is_control]
                 if step.kind == "experiment"
                 else [],
@@ -176,6 +185,60 @@ class Campaign(models.Model):
             draft=self.state == "draft",
             nodes=nodes,
             view_id=self.env.ref("oducustomer.view_workflow_step_form").id,
+        )
+
+
+class WaitingContact(models.Model):
+    _name = "oducustomer.waiting.contact"
+    _description = "Contact waiting at a workflow step"
+    _auto = False
+    _log_access = False
+    _rec_name = "profile_id"
+    _order = "profile_id, id"
+    _depends = {
+        "oducustomer.journey": [
+            "campaign_id",
+            "profile_id",
+            "parked_step",
+            "state",
+            "due",
+            "wait_deadline",
+        ]
+    }
+
+    campaign_id = fields.Many2one("oducustomer.campaign", readonly=True)
+    step_number = fields.Integer(readonly=True)
+    profile_id = fields.Many2one("oducustomer.profile", string="Contact", readonly=True)
+    enrollments = fields.Integer(string="Waiting journeys", readonly=True)
+    next_check = fields.Datetime(string="Next check", readonly=True)
+    deadline = fields.Datetime(string="Condition deadline", readonly=True)
+
+    @property
+    def _table_sql(self):
+        return SQL(
+            """(
+            SELECT min(id) AS id, campaign_id, parked_step AS step_number, profile_id,
+                   count(*) AS enrollments, min(due) FILTER (WHERE state='waiting') AS next_check,
+                   min(wait_deadline) AS deadline
+              FROM oducustomer_journey
+             WHERE parked_step > 0 AND state IN ('waiting','sending','draft','review','batch')
+             GROUP BY campaign_id, parked_step, profile_id
+        )""",
+            to_flush=(
+                self.env["oducustomer.journey"]._fields[f]
+                for f in self._depends["oducustomer.journey"]
+            ),
+        )
+
+    def action_open_contact(self):
+        self.ensure_one()
+        self.check_access("read")
+        return dict(
+            type="ir.actions.act_window",
+            res_model="oducustomer.profile",
+            res_id=self.profile_id.id,
+            views=[(False, "form")],
+            name=self.profile_id.display_name,
         )
 
 

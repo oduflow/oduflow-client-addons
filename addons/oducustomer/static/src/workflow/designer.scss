@@ -33,3 +33,16 @@
 }
 
 .o_oc_designer .o_oc_edges .edge-holdout { stroke-dasharray: 5 4; }
+
+.o_oc_designer .o_oc_waiting {
+    align-self: flex-start;
+    margin: 0 12px 5px;
+    padding: 1px 8px;
+    border: 0;
+    border-radius: 12px;
+    background: #f0f2f4;
+    color: #485663;
+    font-size: .85rem;
+    &.has-waiters { background: #dbefe9; color: #185646; font-weight: 600; }
+    &:hover, &:focus-visible { text-decoration: underline; }
+}

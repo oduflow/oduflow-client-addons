@@ -768,6 +768,11 @@ class Journey(models.Model):
         "oducustomer.campaign", required=True, ondelete="restrict"
     )
     position = fields.Integer(string="Workflow cursor")
+    parked_step = fields.Integer(string="Waiting at step", readonly=True, copy=False)
+    _parked_contacts = models.Index(
+        "(campaign_id, parked_step, profile_id) WHERE parked_step > 0"
+    )
+
     due = fields.Datetime(index=True, required=True)
     state = fields.Selection(
         [
@@ -787,6 +792,11 @@ class Journey(models.Model):
         "UNIQUE NULLS NOT DISTINCT (campaign_id,profile_id,request_id)",
         "Already enrolled.",
     )
+
+    def write(self, values):
+        if values.get("state") in ("waiting", "exit", "done"):
+            values = {"parked_step": 0, **values}
+        return super().write(values)
 
     def _eligible(self):
         profile = self.profile_id
@@ -919,6 +929,7 @@ class Journey(models.Model):
                     dict(
                         state="batch",
                         position=offset,
+                        parked_step=offset + 1,
                         batch_prepared=False,
                         batch_total=0,
                         batch_affected=0,
@@ -956,7 +967,9 @@ class Journey(models.Model):
                         kind=kind,
                         due=str(opening),
                     )
-                    self.write(dict(position=offset, due=opening))
+                    self.write(
+                        dict(position=offset, parked_step=offset + 1, due=opening)
+                    )
                     return
                 due = now
             if not offset < following <= len(revision):
@@ -1002,7 +1015,9 @@ class Journey(models.Model):
                         kind=kind,
                         due=str(due),
                     )
-                    self.write(dict(position=following, due=due))
+                    self.write(
+                        dict(position=following, parked_step=offset + 1, due=due)
+                    )
                     return
             elif outcome == "visited" and kind == "email":
                 delivery = self.env["oducustomer.delivery"].create(
@@ -1016,7 +1031,7 @@ class Journey(models.Model):
                     )
                 )
                 policy = step.get("policy", {})
-                self.position = following
+                self.write(dict(position=following, parked_step=offset + 1))
                 if policy.get("mode") == "suppress":
                     delivery._skip_step(self.env._("Suppressed by the email step."))
                 elif (

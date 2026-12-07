@@ -11,7 +11,9 @@ const GUTTER = 50;
 const ROW = 116;
 const HEIGHT = 82;
 
-function arrange(steps) {
+function arrange(steps, draft) {
+    const height = draft ? HEIGHT : HEIGHT + 26;
+    const rowHeight = draft ? ROW : ROW + 26;
     const nodes = [...steps, { id: 0, name: _t("Finish"), kind: "finish", outputs: {} }]
         .map((step, index) => ({ ...step, index, level: 0 }));
     const byId = new Map(nodes.map((n) => [n.id, n]));
@@ -46,7 +48,7 @@ function arrange(steps) {
         let left = (width + finishLane - rowWidth(row) + GUTTER) / 2;
         for (const n of row) {
             n.x = left;
-            n.y = 20 + ROW * level;
+            n.y = 20 + rowHeight * level;
             left += n.width + GUTTER;
         }
     }
@@ -56,7 +58,7 @@ function arrange(steps) {
             const center = targets.reduce((sum, t) => sum + t.x + t.width / 2, 0) / targets.length;
             n.x = Math.min(width - n.width, Math.max(finishLane, center - n.width / 2));
         }
-        n.style = `left:${n.x}px;top:${n.y}px;width:${n.width}px;height:${HEIGHT}px`;
+        n.style = `left:${n.x}px;top:${n.y}px;width:${n.width}px;height:${height}px`;
     }
     const edges = [];
     for (const n of nodes) {
@@ -68,13 +70,13 @@ function arrange(steps) {
                 continue;
             }
             const x = n.x + n.width * (i + 0.5) / ports.length;
-            const y = n.y + HEIGHT;
+            const y = n.y + height;
             const tx = target.x + target.width / 2;
             const ty = target.y;
             const middle = y + (ty - y) / 2;
             if (usesFinishLane(n, port)) {
                 const lane = GUTTER / 2;
-                const end = ty + HEIGHT / 2;
+                const end = ty + height / 2;
                 edges.push({ key: n.id + port, port: n.locked_ports?.includes(port) ? "holdout" : port,
                     path: `M ${x} ${y} Q ${x} ${y + 14} ${x - 14} ${y + 14} H ${lane + 10} Q ${lane} ${y + 14} ${lane} ${y + 24} V ${end - 10} Q ${lane} ${end} ${lane + 10} ${end} H ${target.x - 4}` });
                 continue;
@@ -83,7 +85,7 @@ function arrange(steps) {
                 path: `M ${x} ${y} C ${x} ${middle}, ${tx} ${middle}, ${tx} ${ty - 4}` });
         }
     }
-    return { nodes, edges, width, height: (Math.max(...nodes.map((n) => n.level)) + 1) * ROW };
+    return { nodes, edges, width, height: (Math.max(...nodes.map((n) => n.level)) + 1) * rowHeight };
 }
 
 class WorkflowDesigner extends Component {
@@ -94,6 +96,7 @@ class WorkflowDesigner extends Component {
 
     setup() {
         this.orm = useService("orm");
+        this.action = useService("action");
         this.dialog = useService("dialog");
         this.campaign = this.props.resId || this.props.action.params?.campaign_id;
         this.props.updateActionState({ resId: this.campaign });
@@ -104,8 +107,22 @@ class WorkflowDesigner extends Component {
     async reload() {
         const data = await this.orm.call("oducustomer.campaign", "workflow_graph", [[this.campaign]]);
         this.env.config.setDisplayName(data.name);
-        this.state.graph = { ...data, ...arrange(data.nodes) };
+        this.state.graph = { ...data, ...arrange(data.nodes, data.draft) };
         this.state.linking = null;
+    }
+
+    openWaiting(node) {
+        return this.action.doAction({
+            type: "ir.actions.act_window",
+            name: _t("Waiting contacts · %s", node.name),
+            res_model: "oducustomer.waiting.contact",
+            views: [[false, "list"]],
+            domain: [["campaign_id", "=", this.campaign], ["step_number", "=", node.index + 1]],
+        });
+    }
+
+    waitingLabel(node) {
+        return _t("%s waiting", node.waiting_count);
     }
 
     typeName(kind) {
