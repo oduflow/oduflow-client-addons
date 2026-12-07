@@ -44,7 +44,8 @@ class Campaign(models.Model):
         reachable = {0}
         revision = []
         traced = bool(
-            {"branch", "until", "window", "split", "cohort"} & set(steps.mapped("kind"))
+            {"branch", "until", "window", "split", "cohort", "experiment"}
+            & set(steps.mapped("kind"))
         )
         traced = traced or any(
             s.kind == "email"
@@ -86,7 +87,7 @@ class Campaign(models.Model):
                         self.env._("Enable tracking for engagement branches.")
                     )
             spec = step._publish(i + 1)
-            if step.kind in ("split", "cohort"):
+            if step.kind in ("split", "cohort", "experiment"):
                 step._freeze_routes(spec)
             else:
                 step._freeze_conditions(spec, positions)
@@ -129,10 +130,13 @@ class Campaign(models.Model):
                 name=(self.revision[i].get("label") if self.revision else None)
                 or step.display_name,
                 sequence=step.sequence,
+                locked_ports=[r._port() for r in step.route_ids if r.is_control]
+                if step.kind == "experiment"
+                else [],
                 port_labels={
                     route._port(): (
                         f"{route.name} · {route.share}%"
-                        if step.kind == "cohort"
+                        if step.kind in ("cohort", "experiment")
                         else route.name
                     )
                     for route in step.route_ids
@@ -184,7 +188,7 @@ class Step(models.Model):
             step.display_name = step.label or step.summary
 
     def _outputs(self, following):
-        if self.kind in ("split", "cohort"):
+        if self.kind in ("split", "cohort", "experiment"):
             outputs = [(r._port(), r.target_id) for r in self.route_ids]
             if self.kind == "split":
                 outputs.append(("otherwise", self.no_id))

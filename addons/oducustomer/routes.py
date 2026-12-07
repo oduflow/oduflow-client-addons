@@ -84,7 +84,7 @@ class Step(models.Model):
         self.check_access("write")
         self._lock_drafts(self.campaign_id.ids)
         routes = self.route_ids
-        if self.kind != "cohort" or not 2 <= len(routes) <= 100:
+        if self.kind not in ("cohort", "experiment") or not 2 <= len(routes) <= 100:
             raise ValidationError(
                 self.env._(
                     "Add between 2 and 100 cohort paths to distribute whole percentages."
@@ -100,7 +100,7 @@ class Step(models.Model):
         labels = [r.name.strip().casefold() for r in routes]
         if not all(labels) or len(labels) != len(set(labels)):
             raise ValidationError(self.env._("Give each path a different name."))
-        if self.kind == "cohort":
+        if self.kind in ("cohort", "experiment"):
             if (
                 len(routes) < 2
                 or any(r.share <= 0 for r in routes)
@@ -110,6 +110,8 @@ class Step(models.Model):
                     self.env._("Use at least two positive cohort shares totaling 100%.")
                 )
             spec.update(seed=self.id, sticky=self.sticky_cohort)
+            if self.kind == "experiment":
+                self._freeze_experiment(spec)
         elif not routes or (
             self.split_source != "segment" and not (self.split_key or "").strip()
         ):
@@ -121,7 +123,7 @@ class Step(models.Model):
         spec["routes"] = []
         for route in routes:
             path = dict(name=route.name.strip(), port=route._port())
-            if self.kind == "cohort":
+            if self.kind in ("cohort", "experiment"):
                 path["share"] = route.share
             else:
                 rule = dict(group=1, negate=False, source=self.split_source)

@@ -5,7 +5,7 @@
                 <section class="o_oc_tools">
                     <h2 class="h4 mb-0">Workflow designer</h2>
                     <div class="d-flex flex-wrap gap-2" t-if="this.state.graph.draft">
-                        <button t-foreach="['email','wait','until','window','branch','split','cohort']" t-as="kind" t-key="kind" type="button" class="btn btn-secondary" t-on-click="() => this.edit(kind)">
+                        <button t-foreach="['email','wait','until','window','branch','split','cohort','experiment']" t-as="kind" t-key="kind" type="button" class="btn btn-secondary" t-on-click="() => this.edit(kind)">
                             <t t-out="this.addLabel(kind)"/>
                         </button>
                     </div>
@@ -29,7 +29,7 @@
                             </button>
                             <div class="o_oc_ports" t-if="n.id">
                                 <button t-foreach="Object.keys(n.outputs)" t-as="port" t-key="port" type="button"
-                                        t-att-disabled="!this.state.graph.draft || this.state.busy" t-att-data-port="port" t-att-title="this.portName(n,port)"
+                                        t-att-disabled="!this.state.graph.draft || this.state.busy || n.locked_ports?.includes(port)" t-att-data-port="port" t-att-title="this.portName(n,port)"
                                         t-att-aria-label="n.name + ' · ' + this.portName(n,port)"
                                         t-on-click="() => this.connect(n,port)">
                                     <t t-out="this.portName(n,port)"/> ↓

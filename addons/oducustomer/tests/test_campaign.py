@@ -868,3 +868,124 @@ class TestEmailCampaign(TransactionCase):
         later.action_schedule()
         (job,) = self.delivery.claim_batch()
         self.assertTrue(self.delivery.authorize_send(job["id"], job["claim"]))
+
+    def experiment_campaign(self, **values):
+        c = self.campaign(
+            [
+                dict(
+                    kind="experiment",
+                    label="Activation trial",
+                    success_event="activated",
+                    attribution_days=2,
+                ),
+                self.email(),
+            ],
+            **values,
+        )
+        gate, email = c.step_ids
+        gate.route_ids = [
+            Command.create(
+                dict(name="Holdout", sequence=10, share=50, is_control=True)
+            ),
+            Command.create(
+                dict(name="Onboarding", sequence=20, share=50, target_id=email.id)
+            ),
+        ]
+        return c
+
+    def test_experiment_publication_and_copy(self):
+        from odoo.exceptions import ValidationError, UserError
+
+        c = self.experiment_campaign()
+        gate, email = c.step_ids
+        control, treatment = gate.route_ids
+        for record, field, invalid, valid in [
+            (gate, "success_event", " ", "activated"),
+            (gate, "attribution_days", 0, 2),
+            (control, "is_control", False, True),
+            (treatment, "is_control", True, False),
+            (control, "target_id", email.id, False),
+            (treatment, "target_id", False, email.id),
+            (control, "share", 40, 50),
+        ]:
+            record[field] = invalid
+            with self.assertRaises(ValidationError):
+                c.action_schedule()
+            record[field] = valid
+        c.action_schedule()
+        with self.assertRaises(UserError):
+            gate.attribution_days = 4
+        copied = c.copy()
+        self.assertFalse(copied.path_result_ids)
+        self.assertEqual(
+            copied.step_ids[0].route_ids.filtered("is_control").name, "Holdout"
+        )
+        self.assertEqual(copied.step_ids[0].route_ids[1].target_id, copied.step_ids[1])
+        self.assertEqual(len(c.path_result_ids), 2)
+        self.assertFalse(any(c.path_result_ids.mapped("participants")))
+        self.assertEqual(c.path_result_ids.mapped("difference"), ["—", "—"])
+
+    def test_path_experiment_attribution_and_reentry(self):
+        from unittest.mock import patch
+
+        c = self.experiment_campaign(trigger="api")
+        p = self.profile.copy(
+            dict(
+                name="Treatment",
+                external_id="treatment-test",
+                email="treatment@example.test",
+            )
+        )
+        self.segment.profile_ids = [Command.link(p.id)]
+        c.action_schedule()
+        self.user.group_ids = [
+            Command.link(self.env.ref("oducustomer.group_api_sender").id)
+        ]
+        sender = self.env["oducustomer.send.request"].with_user(self.user)
+        events = self.env["oducustomer.event"]
+        events.track(self.profile.external_id, "exp-before", "activated")
+        sender.send(c.id, "exp-first")
+        sender.send(c.id, "exp-second")
+        with patch.object(
+            type(c.journey_ids),
+            "_bucket",
+            lambda j, seed, member: 0 if member == self.profile.id else 90,
+        ):
+            jobs = self.delivery.claim_batch()
+        self.assertEqual(len(jobs), 2)
+        self.assertEqual(set(c.delivery_ids.mapped("profile_id").ids), {p.id})
+        self.assertEqual(
+            c.journey_ids.filtered(lambda j: j.profile_id == self.profile).mapped(
+                "state"
+            ),
+            ["done", "done"],
+        )
+
+        def counts():
+            self.env.invalidate_all()
+            return {
+                r.name: (r.participants, r.converted, r.pending, r.difference)
+                for r in c.path_result_ids
+            }
+
+        self.assertEqual(
+            counts(), {"Holdout": (1, 0, 1, "—"), "Onboarding": (1, 0, 1, "0.00")}
+        )
+        events.track(p.external_id, "exp-post", "activated")
+        events.track(p.external_id, "exp-post", "activated")
+        events.track(p.external_id, "exp-post-2", "activated")
+        self.assertEqual(counts()["Onboarding"], (1, 1, 0, "100.00"))
+        # Put the end of the first observation window exactly on the goal event.
+        # A second enrollment inside its own window must not extend attribution.
+        event = events.search([("external_id", "=", "exp-post")])
+        first = (
+            c.journey_ids.filtered(lambda j: j.profile_id == p)
+            .visit_ids.filtered("experiment_route_id")
+            .sorted("exposed_at")[0]
+        )
+        first.exposed_at = event.create_date - timedelta(days=2)
+        self.assertEqual(counts()["Onboarding"], (1, 0, 0, "0.00"))
+        events.track(self.profile.external_id, "exp-control", "activated")
+        self.assertEqual(
+            counts(), {"Holdout": (1, 1, 0, "—"), "Onboarding": (1, 0, 0, "-100.00")}
+        )

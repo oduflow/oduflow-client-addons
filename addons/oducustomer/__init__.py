@@ -8,3 +8,4 @@ from . import workflow
 from . import conditions
 from . import routes
 from . import email_policy
+from . import path_experiment

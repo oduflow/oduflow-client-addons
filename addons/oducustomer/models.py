@@ -107,7 +107,7 @@ class Event(models.Model):
         self.env.cr.execute(
             """
             INSERT INTO oducustomer_event (profile_id, external_id, name, create_date, create_uid, payload)
-            VALUES (%s,%s,%s,now() AT TIME ZONE 'UTC',%s,%s::jsonb)
+            VALUES (%s,%s,%s,statement_timestamp() AT TIME ZONE 'UTC',%s,%s::jsonb)
             ON CONFLICT (external_id) DO NOTHING RETURNING id
         """,
             [profile.id, event_id, name, self.env.uid, json.dumps(payload or {})],
@@ -452,6 +452,7 @@ class Step(models.Model):
             ("window", "Time Window"),
             ("split", "Multi-Split"),
             ("cohort", "Random Cohort"),
+            ("experiment", "Path experiment"),
         ],
         required=True,
         default="email",
@@ -526,7 +527,7 @@ class Step(models.Model):
         for step in self:
             if step.kind == "email":
                 step.summary = step.template_id.name or self.env._("Choose a template")
-            elif step.kind in ("until", "window", "split", "cohort"):
+            elif step.kind in ("until", "window", "split", "cohort", "experiment"):
                 step.summary = (
                     step.label
                     or dict(step._fields["kind"]._description_selection(self.env))[
@@ -670,10 +671,17 @@ class Journey(models.Model):
             following = step.get("next", offset + 1)
             outcome = "visited"
             route_name = False
-            if kind in ("split", "cohort"):
+            exposure = {}
+            if kind in ("split", "cohort", "experiment"):
                 port, route_name = self._named_path(step)
                 outcome = "routed"
                 following = step[port]
+                if kind == "experiment":
+                    self.env.cr.execute("SELECT timezone('UTC', statement_timestamp())")
+                    exposure = dict(
+                        experiment_route_id=step["experiment_routes"][port],
+                        exposed_at=self.env.cr.fetchone()[0],
+                    )
             elif kind == "until":
                 outcome = self._wait_route(step, offset, now)
                 if outcome is None:
@@ -710,6 +718,7 @@ class Journey(models.Model):
                         label=step["label"],
                         outcome=outcome,
                         route_name=route_name,
+                        **exposure,
                         destination=following + 1 if following < len(revision) else 0,
                     )
                 )

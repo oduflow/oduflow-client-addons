@@ -98,11 +98,11 @@ class WorkflowDesigner extends Component {
     }
 
     typeName(kind) {
-        return { email: _t("Email"), wait: _t("Wait"), branch: _t("Branch"), until: _t("Wait Until"), window: _t("Time Window"), split: _t("Multi-Split"), cohort: _t("Random Cohort"), finish: _t("Finish") }[kind];
+        return { email: _t("Email"), wait: _t("Wait"), branch: _t("Branch"), until: _t("Wait Until"), window: _t("Time Window"), split: _t("Multi-Split"), cohort: _t("Random Cohort"), experiment: _t("Path experiment"), finish: _t("Finish") }[kind];
     }
 
     addLabel(kind) {
-        return { email: _t("Add email"), wait: _t("Add wait"), branch: _t("Add branch"), until: _t("Add Wait Until"), window: _t("Add Time Window"), split: _t("Add Multi-Split"), cohort: _t("Add Random Cohort") }[kind];
+        return { email: _t("Add email"), wait: _t("Add wait"), branch: _t("Add branch"), until: _t("Add Wait Until"), window: _t("Add Time Window"), split: _t("Add Multi-Split"), cohort: _t("Add Random Cohort"), experiment: _t("Add experiment") }[kind];
     }
 
     portName(node, port) {
@@ -119,6 +119,12 @@ class WorkflowDesigner extends Component {
             context: { default_campaign_id: this.campaign, default_kind: kind,
                 ...(!node && ["split", "cohort"].includes(kind) ? {
                     default_route_ids: [_t("Path A"), _t("Path B")].map((name, i) => [0, 0, { name, sequence: (i+1)*10, share: 50 }]),
+                } : {}),
+                ...(!node && kind === "experiment" ? {
+                    default_route_ids: [
+                        [0, 0, { name: _t("Holdout"), sequence: 10, share: 50, is_control: true }],
+                        [0, 0, { name: _t("Treatment"), sequence: 20, share: 50 }],
+                    ],
                 } : {}),
                 default_sequence: Math.max(0, ...graph.nodes.map((n) => n.sequence || 0)) + 10 },
             onRecordSaved: () => this.reload(),
