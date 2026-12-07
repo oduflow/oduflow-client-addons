@@ -35,3 +35,9 @@ Create a greeting containing {{name}} and a signature, then place them before an
 ## Verify a visual branch
 
 Use a segment with two subscribed example.test profiles. Add an invitation with a tracked link, a two-minute wait, a click branch and two different follow-up emails. Connect Yes to the guide and No to the reminder in Workflow designer. Set both follow-ups to finish. Publish the campaign, retrieve the invitations from Mailpit and request only one tracked link. Confirm both participants are waiting and restart the async worker. After the deadline, compare each participant's View path with its two Mailpit envelopes. The clicked invitation gets the guide and the other gets the reminder. An additional worker poll must leave the capture count unchanged.
+
+## Verify Wait Until and Time Window
+
+Use two new subscribed example.test profiles in a manual segment. Set Wait Until to two minutes and select the tracked invitation under Specific email. Route a match through an open Time Window to the guide and the timeout to a reminder. End both routes after their email. Publish, read the two invitations from the internal Mailpit API and request only the first recipient's tracked link. Confirm that the guide arrives before the other participant's recorded deadline. Restart the delivery service while the second participant is waiting. After that deadline, check for one reminder and compare both participant paths with the four envelopes.
+
+For a separate calendar check, place Time Window before a test email for one synthetic profile. Choose a start day of today and a local opening about two minutes ahead. Before opening, inspect the waiting participant's UTC due time and verify there is no delivery. After opening, compare the Mailpit capture timestamp with the local interval. The tests in the module cover spring-forward, fall-back and overnight boundaries.

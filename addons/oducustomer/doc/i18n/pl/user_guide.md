@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=366d72866bd3 lang=pl -->
+<!-- i18n source=user_guide.md sha=76285a05b15e lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -48,3 +48,11 @@ W wersji roboczej kampanii otwórz Workflow designer. Dodaj wiadomość, oczekiw
 Kliknij Yes lub No na karcie, a następnie wybierz późniejszą kartę albo Finish. Przycisk Next na karcie wiadomości lub oczekiwania pozwala przejść do wspólnego kroku lub zakończyć ścieżkę. Domyślnie zwykły krok prowadzi do następnego według kolejności sortowania. Przy publikacji Schedule sprawdza, czy wszystkie kroki są osiągalne, przejścia prowadzą naprzód, a obie gałęzie mają różne cele. Aby zmienić opublikowany scenariusz, zduplikuj kampanię.
 
 Otwórz Participants i wybierz View path. Widać tam odwiedzone kroki, czas decyzji i wyniki Yes lub No. Każdy warunek jest oceniany raz. Późniejsze żądanie śledzenia aktualizuje wskaźniki zaangażowania, a uczestnik pozostaje na wybranej ścieżce.
+
+## Warunki, Wait Until i Time Window
+
+W projektancie przepływu otwórz kartę i na zakładce Conditions wybierz Add a line. Wskaż atrybut profilu, atrybut zdarzenia początkowego, atrybut przebiegu, nazwane zdarzenie profilu, segment lub konkretną wcześniejszą wiadomość. Dla wiadomości wybierz przyjęcie przez SMTP, otwarcie lub kliknięcie. Otwarcia i kliknięcia wymagają włączenia śledzenia w kampanii. Łącz reguły w grupy według numeru. W polu Match wybierz, czy wystarczy spełnić wszystkie reguły jednej grupy, czy trzeba spełnić co najmniej jedną regułę w każdej grupie. Opcja Negate odwraca wynik reguły.
+
+Jeśli warunek wiadomości lub opóźnienia nie jest spełniony, uczestnik pomija krok i przechodzi do Next. Rozgałęzienie sprawdza reguły w chwili dotarcia uczestnika. Aby dać mu czas na reakcję, dodaj Wait Until, wpisz limit w minutach i połącz wyjścia Condition met i Timeout z różnymi celami. Możesz poczekać na kliknięcie w zaproszeniu, po kliknięciu wysłać instrukcję, a po upływie czasu wysłać przypomnienie. W View path zobaczysz, którą drogę wybrał system dla danej osoby.
+
+Dodaj Time Window przed krokiem, który powinien rozpocząć się w określonych godzinach. Wybierz strefę czasową, godziny otwarcia i zamknięcia oraz dni rozpoczęcia okna. Piątkowe okno od 22:00 do 02:00 obejmuje także początek soboty. W minucie zamknięcia okno jest już zamknięte. Ustaw 00:00 i 24:00, aby objąć całą dobę. Uczestnik, który dotrze poza tymi godzinami, poczeka na otwarcie.

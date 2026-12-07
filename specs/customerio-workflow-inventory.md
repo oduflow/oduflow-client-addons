@@ -2,7 +2,7 @@
 
 Reviewed on December 7, 2026 (Europe/Chisinau). The source was the running Oduflow automation in Customer.io. Its canvas contained an entry trigger, two emails, two fixed waits, two randomized waits and a terminal exit. The fixed waits were one week and 999 days. Each randomized wait ranged from one minute to ten hours. The old campaign was inspected in place. A separate unpublished automation was used to open the other action editors. It uses a synthetic event name with no observed occurrences. No event was emitted and no test delivery, AI generation, provider connection or activation was requested. [Original workflow](https://fly.customer.io/workspaces/199496/journeys/automations/5/overview/workflow/actions) · [Inspection draft](https://fly.customer.io/workspaces/199496/journeys/automations/6/setup/workflow/actions)
 
-The Add palette contained **26 entries in five groups**. Trigger and the terminal exit also appear on the canvas. Trigger is outside this count. OduCustomer currently exposes three editable card types, Email, Wait and Branch, plus a Finish destination. The comparison below refers to the implementation at 9640a04. [OduCustomer workflow model](../addons/oducustomer/workflow.py) · [Step and journey execution](../addons/oducustomer/models.py)
+The Add palette contained **26 entries in five groups**. Trigger and the terminal exit also appear on the canvas. Trigger is outside this count. At the time of inspection, OduCustomer exposed three editable card types, Email, Wait and Branch, plus a Finish destination. The comparison below refers to the implementation at 9640a04. [OduCustomer workflow model](../addons/oducustomer/workflow.py) · [Step and journey execution](../addons/oducustomer/models.py)
 
 ## Messages and AI
 
@@ -60,3 +60,9 @@ The original editor exposed Measure, import from another workflow, zoom, email p
 5. **Path experiments.** Compare complete routes, define a success metric and support a holdout. The existing email-variant results remain useful for subject and content tests.
 
 These are proposed additions to the email roadmap. The workspace setup screens are recorded to make the inventory complete. The implementation scope remains email.
+
+## Implementation after the audit
+
+The Odoo editor now has five card types. Email, fixed or randomized Wait, Branch, Wait Until and Time Window support the shared condition editor. A branch can use groups of rules. Wait Until offers one matching path and one timeout path. Time Window supports selected start days, overnight times and an explicit time zone. The email outcomes available as predicates are SMTP acceptance, opened and clicked. Event payload and API enrollment attributes are available to predicates. See the [runtime specification](email-runtime.md) and [December 7 verification](../log/2026-12-07-oducustomer-20-email.md).
+
+Multi-Split and Random Cohort are next in the proposed order. Multiple competing Wait Until paths, trigger-relative time paths, in-workflow attribute writes and provider-specific email outcomes remain open.

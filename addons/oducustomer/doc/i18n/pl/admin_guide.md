@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=8e5b862fb130 lang=pl -->
+<!-- i18n source=admin_guide.md sha=fefa7ec75359 lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw i zablokuj publiczny bazowy URL, aby odnośniki do preferencji były poprawne. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -10,3 +10,9 @@ Skieruj serwer poczty wychodzącej środowiska do Mailpit na porcie 1025. Zbuduj
 Przydziel osobnemu kontu integracji grupę Customer Email API Sender. Użyj jego czasowego klucza RPC z punktem JSON-2 `/json/2/oducustomer.send.request/send`. Podaj `campaign_id`, unikatowy `request_key` i opcjonalnie `profile_external_id`. Pominięcie profilu zapisuje kwalifikujących się odbiorców opublikowanej kampanii. Przy ponawianiu użyj tego samego klucza i parametrów. Odpowiedź zawiera pierwotną liczbę uczestników i identyfikator żądania.
 
 Publiczny bazowy URL musi być dostępny dla klientów poczty. Śledzenie korzysta z nieprzezroczystych tokenów i przekierowuje do adresów zapisanych podczas przygotowania wiadomości. Zastępowane są tylko statyczne, bezwzględne odnośniki HTTP i HTTPS. Odnośniki do preferencji działają niezależnie od śledzenia.
+
+## Dane wykorzystywane przez reguły przepływu
+
+Przekaż opcjonalny obiekt JSON w `payload` do `oducustomer.event.track`, aby sprawdzać dane zdarzenia początkowego. Dla zapisów przez API przekaż opcjonalny obiekt JSON w `attributes` do `oducustomer.send.request.send`. Przy ponowieniu wyślij ten sam obiekt z tym samym kluczem idempotencji. W regule wpisz klucz najwyższego poziomu. Equals i Contains porównują wartości skalarne jako tekst. Exists sprawdza, czy wartość istnieje i jest różna od null.
+
+Odoo zapisuje termin oczekiwania w UTC. Po przerwie kliknięcia, otwarcia i zdarzenia profilu mogą nadal spełnić warunek, jeśli zarejestrowano je najpóźniej w chwili upływu terminu. Atrybuty profilu i przynależność do segmentów nie mają historycznej migawki. Jeśli oczekiwanie zależy wyłącznie od nich i zostanie wznowione po terminie, uczestnik przejdzie ścieżką Timeout.

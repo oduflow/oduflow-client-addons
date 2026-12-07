@@ -9,3 +9,9 @@ Configure the isolated outgoing mail server to use Mailpit on port 1025. Build a
 Assign Customer Email API Sender to a dedicated integration account. Use its expiring RPC key with the JSON-2 endpoint `/json/2/oducustomer.send.request/send`. Supply `campaign_id`, a unique `request_key` and optionally `profile_external_id`. Omit the profile to enroll the published campaign's eligible audience. Reuse the same key and payload on retry. The response contains the original enrollment count and request ID.
 
 Keep the public base URL reachable by email clients for tracking. Public tracking routes use opaque tokens and redirect only to destinations stored when preparing an email. Only static absolute HTTP and HTTPS links are rewritten. Preference links are independent of tracking.
+
+## Data used by workflow rules
+
+Pass an optional JSON object in `payload` to `oducustomer.event.track` for rules on the triggering event. Pass an optional JSON object in `attributes` to `oducustomer.send.request.send` for rules on an API enrollment. Reuse the same object with the same idempotency key on retry. Enter a top-level key in the rule. Equals and Contains compare scalar values as text. Exists checks for a non-null value.
+
+Odoo stores the waiting deadline in UTC. After an interruption, timestamped clicks, opens and profile events can still satisfy a wait if recorded by its deadline. Current profile attributes and segment membership have no historical snapshot. A wait relying solely on them takes the timeout route if it resumes after the deadline.

@@ -47,3 +47,11 @@ In a draft campaign, open Workflow designer. Add an email, a wait or a branch. S
 Click Yes or No on the card, then click a later card or Finish. Use Next on an email or wait to connect it to a shared continuation or finish that path. An ordinary step follows the next step in sort order by default. Schedule checks that every step is reachable, transitions go forward, and the two branch destinations differ. To revise a published workflow, duplicate the campaign.
 
 Open Participants and select View path. The path shows the visited steps, decision times and Yes or No outcomes. Each decision is evaluated once. A later tracking request updates engagement metrics and leaves the participant on the chosen route.
+
+## Conditions, Wait Until and Time Window
+
+In Workflow designer, open a card and select Add a line under Conditions. Choose a profile attribute, trigger event attribute, journey attribute, named profile event, segment or specific earlier email. For an email choose SMTP accepted, opened or clicked. Open and click rules require campaign tracking. Group rules by number. Under Match, choose whether all rules in one group must pass or at least one rule in each group must pass. Use Negate to reverse a rule.
+
+On an email or a delay, a failed condition skips the step and follows Next. A branch evaluates the rules when the participant arrives. To give someone time to respond, add Wait Until, enter a timeout in minutes and connect Condition met and Timeout to different destinations. For example, wait for a click on the invitation, send instructions on a match and send a reminder when time expires. View path shows which outcome each participant took.
+
+Add Time Window before a step that should begin during specific hours. Select the local time zone, opening and closing times and the days on which the window starts. A Friday window from 22:00 to 02:00 includes early Saturday. The closing minute belongs to the next closed period. Use 00:00 to 24:00 for a full day. A participant who arrives outside the window waits until it opens.
