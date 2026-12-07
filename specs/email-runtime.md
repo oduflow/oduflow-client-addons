@@ -131,3 +131,7 @@ At publication, small audiences up to 500 enroll immediately. Large audiences ar
 An ordered path may specify elapsed_minutes, an integer from one through the step timeout. Entry is the first evaluation of this Wait Until. Its persisted deadline minus the frozen timeout gives the entry instant on subsequent polls. A timer qualifies at or after its target, including after a delayed poll. Competing eligible paths use published order. A timer at the deadline can win before the timeout fallback.
 
 A segment_update step freezes its manual segment and membership operation. Standard step conditions guard the write. The ordinary profile membership change participates in the same transaction as the journey visit and advancement, and queues the profile for segment-entry evaluation. Repeated add/remove operations retain the requested membership. A subsequently dynamic segment causes a skipped visit.
+
+## Event payload admission
+
+An entry rule belongs to exactly one campaign and has source entry. The shared condition operators support scalar text comparisons, existence and negation. Rules are frozen in group and ID order with the selected grouping mode. Trigger evaluation uses the current event payload before creating a journey. A miss records the event and leaves that profile eligible for a later matching event. Once enrolled, the original entry event is preserved. These semantics apply both to external events admitted by the service and to Send Event steps.

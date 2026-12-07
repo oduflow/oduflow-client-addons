@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=0c276ed5b237 lang=pl -->
+<!-- i18n source=user_guide.md sha=45d7f9308e8b lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -138,3 +138,9 @@ W kroku Wait Until wybierz Ordered paths, dodaj ścieżkę i zaznacz Elapsed tim
 ## Zmiana składu segmentu ręcznego
 
 W edytorze wybierz Manual Segment Update. Wskaż segment ręczny i wybierz Add participant lub Remove participant. W zakładce Conditions możesz ograniczyć wykonanie kroku. Kolejny krok od razu uwzględnia zmianę. W Participants → View path sprawdzisz, czy uczestnika włączono do segmentu, wyłączono z niego lub pominięto krok. Zmiana członkostwa zachowuje zgodę na e-mail i wybór tematów.
+
+## Filtrowanie zdarzenia rozpoczynającego kampanię
+
+W sekcji Schedule wybierz Profile event i podaj nazwę zdarzenia. W zakładce Entry filter dodaj reguły dotyczące właściwości najwyższego poziomu tego zdarzenia. Na przykład wpisz plan, wybierz Equals i podaj pro. Pusty filtr akceptuje każde zdarzenie o podanej nazwie.
+
+Contains wyszukuje fragment tekstu z uwzględnieniem wielkości liter, Exists sprawdza obecność wartości innej niż null, a Negate odwraca wynik reguły. Nadaj powiązanym regułom ten sam numer grupy i wybierz sposób łączenia grup w polu Match. Pierwsze pasujące zdarzenie włącza do kampanii profil spełniający warunki. Wcześniejsze zdarzenia niespełniające filtra pozostają w historii profilu. Aby zmienić reguły zaplanowanej kampanii, utwórz jej kopię.

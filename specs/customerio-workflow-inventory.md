@@ -102,3 +102,7 @@ The Email card now controls tracking of opens and clicks independently. The camp
 ## Elapsed time and Manual Segment Update delivered
 
 Ordered Wait Until paths now accept elapsed minutes measured from step entry. They compete with condition and trigger-time paths in the displayed order. Manual Segment Update adds or removes the current participant from one manual segment and supports shared step conditions.
+
+## Entry event filters delivered
+
+Event-triggered campaigns can match named event properties using grouped Equals, Contains and Exists rules with optional negation. Campaign copies carry editable rules. Existing scheduled campaigns with an empty filter retain name-only entry.

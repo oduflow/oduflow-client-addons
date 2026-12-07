@@ -137,3 +137,9 @@ In Wait Until, choose Ordered paths, add a path and select Elapsed time. Enter t
 ## Update a manual segment
 
 In the workflow designer choose Manual Segment Update. Select the manual segment and choose Add participant or Remove participant. Use the Conditions tab to limit the action. The next step can use the updated membership immediately. Participants → View path shows whether the participant was included, excluded or skipped. Changing membership preserves email consent and topic choices.
+
+## Filter the event that starts a campaign
+
+Choose Profile event in the campaign's Schedule section and enter the event name. Open Entry filter to add rules for top-level properties of that event. For example, enter plan, select Equals and enter pro. Leave the filter empty to accept every event with the configured name.
+
+Use Contains for a case-sensitive substring, Exists for a value other than null and Negate to invert a rule. Give related rules the same group number and choose how to combine the groups under Match. The first qualifying event enrolls an eligible profile. Earlier events that fail the filter still appear in the profile history. Duplicate a scheduled campaign to edit its rules.
