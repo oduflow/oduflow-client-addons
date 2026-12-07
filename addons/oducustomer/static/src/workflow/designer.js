@@ -37,9 +37,10 @@ function arrange(steps) {
         n.width = Math.max(CARD, portCount * Math.min(240, Math.max(112, labelWidth)));
     }
     const rowWidth = (row) => row.reduce((total, n) => total + n.width + GUTTER, 0);
-    const width = Math.max(...Array.from(levels.values(), rowWidth));
+    const holdoutLane = steps.some(n => n.locked_ports?.length) ? GUTTER : 0;
+    const width = holdoutLane + Math.max(...Array.from(levels.values(), rowWidth));
     for (const [level, row] of levels) {
-        let left = (width - rowWidth(row) + GUTTER) / 2;
+        let left = (width + holdoutLane - rowWidth(row) + GUTTER) / 2;
         for (const n of row) {
             n.x = left;
             n.y = 20 + ROW * level;
@@ -48,9 +49,9 @@ function arrange(steps) {
     }
     for (const n of [...nodes].reverse()) {
         const targets = Object.values(n.outputs).map(id => byId.get(id || 0)).filter(Boolean);
-        if (targets.length > 1 && levels.get(n.level).length === 1) {
+        if (targets.length && targets.some(t => t.id) && levels.get(n.level).length === 1) {
             const center = targets.reduce((sum, t) => sum + t.x + t.width / 2, 0) / targets.length;
-            n.x = Math.min(width - n.width, Math.max(0, center - n.width / 2));
+            n.x = Math.min(width - n.width, Math.max(holdoutLane, center - n.width / 2));
         }
         n.style = `left:${n.x}px;top:${n.y}px;width:${n.width}px;height:${HEIGHT}px`;
     }
@@ -68,6 +69,13 @@ function arrange(steps) {
             const tx = target.x + target.width / 2;
             const ty = target.y;
             const middle = y + (ty - y) / 2;
+            if (n.locked_ports?.includes(port) && !target.id) {
+                const lane = GUTTER / 2;
+                const end = ty + HEIGHT / 2;
+                edges.push({ key: n.id + port, port: "holdout",
+                    path: `M ${x} ${y} Q ${x} ${y + 14} ${x - 14} ${y + 14} H ${lane + 10} Q ${lane} ${y + 14} ${lane} ${y + 24} V ${end - 10} Q ${lane} ${end} ${lane + 10} ${end} H ${target.x - 4}` });
+                continue;
+            }
             edges.push({ key: n.id + port, port,
                 path: `M ${x} ${y} C ${x} ${middle}, ${tx} ${middle}, ${tx} ${ty - 4}` });
         }

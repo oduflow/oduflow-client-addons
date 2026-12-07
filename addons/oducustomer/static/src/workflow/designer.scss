@@ -11,7 +11,7 @@
     .o_oc_edges .edge-no { stroke: #a06e44; }
     .o_oc_node { position: absolute; display: flex; flex-direction: column; border: 1px solid #bdc9d2; border-radius: 9px;
         background: white; box-shadow: 0 2px 6px #24364e12; overflow: hidden; }
-    .kind-branch, .kind-split, .kind-cohort { border-color: #9281ac; }
+    .kind-branch, .kind-split, .kind-cohort, .kind-experiment { border-color: #9281ac; }
     .kind-finish { justify-content: center; border-style: dashed; background: #eef1f4; box-shadow: none; }
     .o_oc_title { display: flex; flex: 1; min-height: 0; flex-direction: column; align-items: start; justify-content: center;
         border: 0; background: transparent; padding: 5px 13px; text-align: left; color: #263345; }
@@ -31,3 +31,5 @@
     .o_oc_edges .edge-matched { stroke: #32846d; }
     .o_oc_edges .edge-timeout { stroke: #a06e44; }
 }
+
+.o_oc_designer .o_oc_edges .edge-holdout { stroke-dasharray: 5 4; }

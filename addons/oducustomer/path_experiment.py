@@ -28,7 +28,7 @@ class Step(models.Model):
                 )
             )
         treatments = self.route_ids - control
-        if not all(treatments.mapped(lambda r: bool(r.target_id))):
+        if any(not route.target_id for route in treatments):
             raise ValidationError(
                 self.env._("Choose a destination for every treatment path.")
             )
@@ -58,7 +58,7 @@ class Visit(models.Model):
     experiment_route_id = fields.Many2one(
         "oducustomer.route", ondelete="restrict", index="btree_not_null"
     )
-    exposed_at = fields.Datetime()
+    exposed_at = fields.Datetime(string="Experiment entry time")
 
 
 class Event(models.Model):
@@ -103,9 +103,13 @@ class PathResult(models.Model):
     share = fields.Integer(string="Target %", readonly=True)
     success_event = fields.Char(readonly=True)
     attribution_days = fields.Integer(string="Days", readonly=True)
-    participants = fields.Integer(readonly=True)
+    participants = fields.Integer(string="Profiles", readonly=True)
     converted = fields.Integer(readonly=True)
-    pending = fields.Integer(string="Still observing", readonly=True)
+    pending = fields.Integer(
+        string="Pending",
+        readonly=True,
+        help="Profiles still within the window that have not yet converted.",
+    )
     rate = fields.Float(string="Conversion %", readonly=True)
     difference = fields.Char(string="Δ vs holdout (pp)", readonly=True)
 

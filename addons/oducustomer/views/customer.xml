@@ -86,9 +86,9 @@
                         <page string="Path experiments" invisible="not path_result_ids">
                             <field name="path_result_ids" readonly="1"><list create="0" delete="0" open_form_view="0">
                                 <field name="step_id"/><field name="name"/><field name="is_control"/>
-                                <field name="success_event"/><field name="attribution_days"/>
+                                <field name="success_event"/><field name="attribution_days" optional="hide"/>
                                 <field name="share" optional="hide"/><field name="participants"/><field name="converted"/>
-                                <field name="pending"/><field name="rate" digits="[7,2]"/><field name="difference"/>
+                                <field name="pending"/><field name="rate" digits="[7,2]" invisible="not participants"/><field name="difference"/>
                             </list></field>
                         </page>
                         <page string="A/B results" invisible="not arm_ids">
