@@ -86,9 +86,15 @@
                         <page string="Path experiments" invisible="not path_result_ids">
                             <field name="path_result_ids" readonly="1"><list create="0" delete="0" open_form_view="0">
                                 <field name="step_id"/><field name="name"/><field name="is_control"/>
-                                <field name="success_event"/><field name="attribution_days" optional="hide"/>
+                                <field name="success_event" optional="hide"/><field name="attribution_days" optional="hide"/>
                                 <field name="share" optional="hide"/><field name="participants"/><field name="converted"/>
                                 <field name="pending"/><field name="rate" digits="[7,2]" invisible="not participants"/><field name="difference"/>
+                                <field name="has_winner" column_invisible="1"/>
+                                <field name="rollout"/>
+                                <field name="winner_uid" optional="hide"/><field name="winner_at" optional="hide"/>
+                                <field name="is_winner" widget="boolean" invisible="not is_winner"/>
+                                <button name="action_choose_winner" type="object" string="Choose winner" icon="fa-trophy"
+                                    invisible="has_winner" confirm="Send every new participant who reaches this experiment to this path? Earlier participants keep their assignments. This choice is final."/>
                             </list></field>
                         </page>
                         <page string="A/B results" invisible="not arm_ids">

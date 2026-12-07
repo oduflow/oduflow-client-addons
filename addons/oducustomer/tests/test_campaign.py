@@ -989,3 +989,76 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual(
             counts(), {"Holdout": (1, 1, 0, "—"), "Onboarding": (1, 0, 0, "-100.00")}
         )
+
+    def test_select_winner_preserves_assignments_and_experimental_metrics(self):
+        from unittest.mock import patch
+        from odoo.exceptions import UserError
+
+        campaign = self.experiment_campaign(trigger="api")
+        campaign.action_schedule()
+        step = campaign.step_ids[0]
+        control, treatment = campaign.path_result_ids
+        self.user.group_ids = [
+            Command.link(self.env.ref("oducustomer.group_api_sender").id)
+        ]
+        sender = self.env["oducustomer.send.request"].with_user(self.user)
+        sender.send(campaign.id, "winner-first")
+        with patch.object(type(campaign.journey_ids), "_bucket", return_value=0):
+            self.assertFalse(self.delivery.claim_batch())
+        with self.assertRaises(AccessError):
+            treatment.with_user(self.user).action_choose_winner()
+
+        # Enrolled already, but reaching the experiment for the first time after selection.
+        new = self.profile.copy(
+            dict(name="New", external_id="winner-new", email="winner-new@example.test")
+        )
+        self.segment.profile_ids = [Command.link(new.id)]
+        sender.send(campaign.id, "winner-second")
+        treatment.action_choose_winner()
+        first_date = step.winner_at
+        treatment.action_choose_winner()
+        self.assertEqual(step.winner_at, first_date)
+        self.assertEqual(step.winner_uid, self.env.user)
+        with self.assertRaises(UserError):
+            control.action_choose_winner()
+        sender.send(campaign.id, "winner-third", new.external_id)
+        jobs = self.delivery.claim_batch()
+        self.assertEqual(len(jobs), 2)
+        self.assertEqual(campaign.delivery_ids.profile_id, new)
+        self.assertEqual(
+            campaign.journey_ids.filtered(
+                lambda j: j.profile_id == self.profile
+            ).mapped("state"),
+            ["done", "done"],
+        )
+        for profile in (new, self.profile):
+            self.env["oducustomer.event"].track(
+                profile.external_id, "goal-" + profile.external_id, "activated"
+            )
+        self.env.invalidate_all()
+        self.assertEqual(
+            (control.participants, control.converted, control.rollout), (1, 1, 0)
+        )
+        self.assertEqual(
+            (treatment.participants, treatment.converted, treatment.rollout), (0, 0, 1)
+        )
+        self.assertTrue(treatment.is_winner)
+        self.assertTrue(control.has_winner)
+        self.assertFalse(control.is_winner)
+        self.assertFalse(campaign.copy().step_ids[0].winner_route_id)
+
+    def test_holdout_winner_only_applies_to_its_experiment(self):
+        from unittest.mock import patch
+
+        c = self.experiment_campaign()
+        other = self.experiment_campaign()
+        for campaign in (c, other):
+            campaign.action_schedule()
+        c.path_result_ids.filtered("is_control").action_choose_winner()
+        with patch.object(type(c.journey_ids), "_bucket", return_value=99):
+            self.assertEqual(len(self.delivery.claim_batch()), 1)
+        self.assertFalse(c.delivery_ids)
+        self.assertTrue(other.delivery_ids)
+        self.env.invalidate_all()
+        self.assertEqual(c.path_result_ids.filtered("is_winner").rollout, 1)
+        self.assertFalse(other.path_result_ids.filtered("has_winner"))

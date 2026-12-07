@@ -673,15 +673,12 @@ class Journey(models.Model):
             route_name = False
             exposure = {}
             if kind in ("split", "cohort", "experiment"):
-                port, route_name = self._named_path(step)
+                if kind == "experiment":
+                    port, route_name, exposure = self._experiment_path(step)
+                else:
+                    port, route_name = self._named_path(step)
                 outcome = "routed"
                 following = step[port]
-                if kind == "experiment":
-                    self.env.cr.execute("SELECT timezone('UTC', statement_timestamp())")
-                    exposure = dict(
-                        experiment_route_id=step["experiment_routes"][port],
-                        exposed_at=self.env.cr.fetchone()[0],
-                    )
             elif kind == "until":
                 outcome = self._wait_route(step, offset, now)
                 if outcome is None:
