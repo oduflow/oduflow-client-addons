@@ -603,6 +603,7 @@ class Journey(models.Model):
             ("done", "Completed"),
             ("exit", "Exited"),
             ("review", "Needs review"),
+            ("draft", "Awaiting email approval"),
         ],
         required=True,
         index=True,
@@ -720,7 +721,7 @@ class Journey(models.Model):
                     self.write(dict(position=following, due=due))
                     return
             elif outcome == "visited" and kind == "email":
-                self.env["oducustomer.delivery"].create(
+                delivery = self.env["oducustomer.delivery"].create(
                     dict(
                         campaign_id=campaign.id,
                         profile_id=self.profile_id.id,
@@ -730,7 +731,22 @@ class Journey(models.Model):
                         due=due,
                     )
                 )
-                self.write(dict(position=following, state="sending"))
+                policy = step.get("policy", {})
+                self.position = following
+                if policy.get("mode") == "suppress":
+                    delivery._skip_step(self.env._("Suppressed by the email step."))
+                elif (
+                    policy.get("topic")
+                    and policy["topic"] not in self.profile_id.topic_ids.ids
+                ):
+                    delivery._skip_step(
+                        self.env._("Required email topic is not subscribed.")
+                    )
+                elif policy.get("mode") == "draft":
+                    delivery.state = "draft"
+                    self.state = "draft"
+                else:
+                    self.state = "sending"
                 return
             offset = following
         self.write(dict(position=len(revision), state="done"))
@@ -758,6 +774,7 @@ class Delivery(models.Model):
             (key, label)
             for key, label in [
                 ("pending", "Pending"),
+                ("draft", "Awaiting approval"),
                 ("claimed", "Claimed"),
                 ("sending", "Sending"),
                 ("accepted", "SMTP accepted"),
@@ -916,7 +933,10 @@ class Delivery(models.Model):
             delivery.state = "skipped"
             delivery.journey_id.state = "exit"
             return False
-        delivery.write(dict(state="sending", claimed_at=fields.Datetime.now()))
+        now = fields.Datetime.now()
+        if not delivery._authorize_policy(now):
+            return False
+        delivery.write(dict(state="sending", claimed_at=now))
         return True
 
     @api.model

@@ -46,6 +46,11 @@ class Campaign(models.Model):
         traced = bool(
             {"branch", "until", "window", "split", "cohort"} & set(steps.mapped("kind"))
         )
+        traced = traced or any(
+            s.kind == "email"
+            and (s.send_mode != "auto" or s.email_topic_id or s.frequency_count)
+            for s in steps
+        )
         for i, step in enumerate(steps):
             if i not in reachable:
                 raise ValidationError(

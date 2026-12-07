@@ -139,7 +139,12 @@
                 </group><group string="Fallback"><field name="no_id" string="All others" placeholder="Finish"
                     domain="[('campaign_id','=',campaign_id),('id','!=',id)]" options="{'no_create':True}"/></group></group>
                 <group string="Cohort assignment" invisible="kind != 'cohort'"><field name="sticky_cohort"/></group>
-                <notebook><page string="Paths" invisible="kind not in ['split','cohort']">
+                <notebook><page string="Sending" invisible="kind != 'email'">
+                    <group>
+                        <group string="Delivery settings"><field name="send_mode"/><field name="email_topic_id" placeholder="Use campaign consent" options="{'no_create':True}"/></group>
+                        <group string="Frequency limit" invisible="send_mode == 'suppress'"><field name="frequency_count"/><field name="frequency_hours" invisible="not frequency_count"/></group>
+                    </group>
+                </page><page string="Paths" invisible="kind not in ['split','cohort']">
                     <button name="action_distribute_evenly" type="object" string="Distribute evenly" class="btn btn-secondary mb-2"
                         invisible="kind != 'cohort'"/>
                     <field name="route_ids" nolabel="1"><list editable="bottom">
@@ -407,7 +412,12 @@
         <field name="model">oducustomer.delivery</field>
         <field name="arch" type="xml">
             <form>
+                <header>
+                    <button name="action_approve_email" type="object" string="Approve email" class="btn-primary" invisible="state != 'draft'" groups="oducustomer.group_marketer"/>
+                    <button name="action_skip_email" type="object" string="Skip email" invisible="state != 'draft'" groups="oducustomer.group_marketer"/>
+                </header>
                 <sheet>
+                    <div class="oe_title"><h1><field name="subject" readonly="1"/></h1></div>
                     <group>
                         <group string="Recipient">
                             <field name="profile_id" />
@@ -418,6 +428,8 @@
                             <field name="state" widget="badge" decoration-success="state == 'accepted'" />
                             <field name="detail" />
                             <field name="arm_id" invisible="not arm_id"/>
+                            <field name="reviewed_by" invisible="not reviewed_by"/>
+                            <field name="reviewed_at" invisible="not reviewed_at"/>
                         </group>
                     </group>
                     <notebook>
@@ -435,6 +447,12 @@
                 </sheet>
             </form>
         </field>
+    </record>
+    <record id="view_delivery_search" model="ir.ui.view">
+        <field name="name">Customer delivery search</field><field name="model">oducustomer.delivery</field>
+        <field name="arch" type="xml"><search><field name="subject"/><field name="campaign_id"/><field name="profile_id"/>
+            <filter name="awaiting_approval" string="Awaiting approval" domain="[('state','=','draft')]"/>
+        </search></field>
     </record>
     <record id="action_delivery" model="ir.actions.act_window">
         <field name="name">Delivery log</field>

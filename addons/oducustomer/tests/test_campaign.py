@@ -774,3 +774,97 @@ class TestEmailCampaign(TransactionCase):
         c.action_schedule()
         spec = c.revision[1]
         self.assertEqual(c.journey_ids._named_path(spec)[1], "Members")
+
+    def test_suppression_and_manual_review(self):
+        c = self.campaign(
+            [
+                dict(self.email(), send_mode="suppress"),
+                dict(self.email(), send_mode="draft"),
+                self.email(),
+            ]
+        )
+        c.action_schedule()
+        self.assertFalse(self.delivery.claim_batch())
+        self.assertEqual(c.delivery_ids.state, "skipped")
+        self.assertFalse(self.delivery.claim_batch())
+        draft = c.delivery_ids.filtered(lambda d: d.state == "draft")
+        self.assertEqual(c.journey_ids.state, "draft")
+        self.assertFalse(self.delivery.claim_batch())
+        with self.assertRaises(AccessError):
+            draft.with_user(self.user).action_approve_email()
+        self.user.group_ids = [
+            Command.link(self.env.ref("oducustomer.group_marketer").id)
+        ]
+        draft.with_user(self.user).action_skip_email()
+        draft.with_user(self.user).action_approve_email()
+        self.assertEqual(draft.reviewed_by, self.user)
+        self.assertEqual(draft.state, "skipped")
+        self.assertEqual(
+            c.journey_ids.visit_ids.mapped("outcome"), ["skipped", "skipped"]
+        )
+        (job,) = self.delivery.claim_batch()
+        self.assertEqual(
+            self.env["oducustomer.delivery"].browse(job["id"]).step_sequence, 3
+        )
+
+    def test_draft_approval_rechecks_topic_and_global_consent(self):
+        topic = self.env["oducustomer.topic"].create(dict(name="Product news"))
+        self.profile.topic_ids = [Command.link(topic.id)]
+        c = self.campaign(
+            [
+                dict(self.email(), send_mode="draft", email_topic_id=topic.id),
+                self.email(),
+            ]
+        )
+        c.action_schedule()
+        self.assertFalse(self.delivery.claim_batch())
+        draft = c.delivery_ids
+        self.user.group_ids = [
+            Command.link(self.env.ref("oducustomer.group_marketer").id)
+        ]
+        draft.with_user(self.user).action_approve_email()
+        draft.with_user(self.user).action_approve_email()
+        (job,) = self.delivery.claim_batch()
+        self.profile.topic_ids = [Command.clear()]
+        self.assertFalse(self.delivery.authorize_send(job["id"], job["claim"]))
+        self.assertEqual(draft.state, "skipped")
+        self.assertEqual(c.journey_ids.state, "waiting")
+        (next_job,) = self.delivery.claim_batch()
+        self.profile.subscribed = False
+        self.assertFalse(
+            self.delivery.authorize_send(next_job["id"], next_job["claim"])
+        )
+        self.assertEqual(c.journey_ids.state, "exit")
+
+    def test_frequency_reservation_across_campaigns_and_expiry(self):
+        first = self.campaign()
+        capped = self.campaign(
+            [dict(self.email(), frequency_count=1, frequency_hours=4)]
+        )
+        first.action_schedule()
+        capped.action_schedule()
+        jobs = self.delivery.claim_batch()
+        by_id = {j["id"]: j["claim"] for j in jobs}
+        self.assertTrue(
+            self.delivery.authorize_send(
+                first.delivery_ids.id, by_id[first.delivery_ids.id]
+            )
+        )
+        self.assertFalse(
+            self.delivery.authorize_send(
+                capped.delivery_ids.id, by_id[capped.delivery_ids.id]
+            )
+        )
+        self.assertEqual(capped.delivery_ids.state, "skipped")
+        self.delivery.finish(
+            first.delivery_ids.id, by_id[first.delivery_ids.id], "unknown"
+        )
+        against_unknown = capped.copy()
+        against_unknown.action_schedule()
+        (job,) = self.delivery.claim_batch()
+        self.assertFalse(self.delivery.authorize_send(job["id"], job["claim"]))
+        first.delivery_ids.claimed_at = fields.Datetime.now() - timedelta(hours=5)
+        later = capped.copy()
+        later.action_schedule()
+        (job,) = self.delivery.claim_batch()
+        self.assertTrue(self.delivery.authorize_send(job["id"], job["claim"]))
