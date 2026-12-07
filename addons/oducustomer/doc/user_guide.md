@@ -187,3 +187,9 @@ On a Wait Until card, click Condition met, any named path or Timeout to see who 
 On Random Cohort and Path experiment cards, click a path’s passed count to see the contacts who took it, including the holdout. Repeated entries on one path appear in the Passages column. If a cohort assigns the same contact to different paths on re-entry, the contact appears on each one. The winning path also counts new contacts who took it after winner selection. Open Path experiments for the original sample, conversion results and rollout figures.
 
 The percentage beside each passed count uses all distinct contacts who took any output at that step as its denominator. Hover over the output to see the two counts. For example, 3 of 5 contacts gives 60%. Percentages may add up to more than 100% if a contact took different paths on re-entry. Before anyone takes a path, the diagram shows a dash. Once someone has passed, an unused output shows 0%. The percentage beside a cohort path name is its configured allocation.
+
+## Workflow statistics
+
+The published diagram shows the latest saved statistics and the time they were calculated. While you view it, the service refreshes the campaign about once a minute. Refresh counts reads the latest snapshot. Dashes appear while the first snapshot is being prepared. Click a count for the current contact list, which can include activity since the snapshot.
+
+An Email card shows how many distinct contacts had a message accepted by SMTP at this step. Opened and Clicked show distinct contacts and their share of those accepted. Repeated sends, opens or clicks by one contact count once per metric. With no accepted contacts the rate is a dash. Tracking off means that the published step did not collect that metric.

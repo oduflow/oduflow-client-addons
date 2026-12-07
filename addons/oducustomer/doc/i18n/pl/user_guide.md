@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=90b0a770ecb0 lang=pl -->
+<!-- i18n source=user_guide.md sha=a7d0717947f1 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -188,3 +188,9 @@ Na karcie Wait Until kliknij Condition met, nazwę ścieżki lub Timeout, aby zo
 Na kartach Random Cohort i Path experiment kliknij licznik passed przy ścieżce, aby zobaczyć kontakty, które nią przeszły. Możesz również otworzyć grupę kontrolną. Kolumna Passages pokazuje powtórne przejścia tą samą ścieżką. Jeśli przy ponownym wejściu kontakt trafi na inną ścieżkę kohorty, pojawi się na obu listach. Zwycięska ścieżka uwzględnia również nowe kontakty, które trafiły na nią po wyborze zwycięzcy. W zakładce Path experiments sprawdzisz pierwotną próbę, wyniki konwersji i liczbę nowych kontaktów po wyborze zwycięzcy.
 
 Procent obok licznika passed odnosi się do wszystkich różnych kontaktów, które przeszły przez dowolne wyjście danego kroku. Najedź na wyjście, aby zobaczyć obie liczby. Na przykład 3 z 5 kontaktów to 60%. Suma procentów może przekroczyć 100%, jeśli przy ponownym wejściu kontakt wybrał inną ścieżkę. Dopóki nikt nie opuści kroku, schemat pokazuje kreskę. Po pierwszym przejściu niewykorzystane wyjście pokazuje 0%. Procent przy nazwie ścieżki kohorty oznacza skonfigurowany udział.
+
+## Statystyki schematu
+
+Opublikowany schemat pokazuje ostatnie zapisane statystyki i czas ich obliczenia. Podczas oglądania schematu usługa odświeża dane kampanii mniej więcej raz na minutę. Przycisk Refresh counts wczytuje ostatnie podsumowanie. Do pierwszego obliczenia widać kreski. Kliknięcie licznika otwiera aktualną listę kontaktów, która może już uwzględniać późniejsze zdarzenia.
+
+Karta Email pokazuje liczbę różnych kontaktów, dla których serwer SMTP przyjął wiadomość na tym kroku. Opened i Clicked podają liczbę kontaktów oraz ich udział wśród odbiorców, dla których SMTP przyjął wiadomość. Wielokrotne wysyłki, otwarcia lub kliknięcia jednego kontaktu liczą się raz w każdym wskaźniku. Gdy SMTP nie przyjął jeszcze żadnej wiadomości, zamiast procentu widać kreskę. Tracking off oznacza, że w opublikowanym kroku wyłączono śledzenie danego wskaźnika.

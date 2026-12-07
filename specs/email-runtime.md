@@ -160,7 +160,7 @@ Changed by uses the history record’s Odoo create_uid for direct writes and pro
 
 ## Waiting contacts on a workflow
 
-Each published step displays one count per distinct contact currently suspended there. The list and the diagram use the same grouping. A contact with concurrent enrollments can occupy multiple steps and can contribute at most one to each. The report includes timers, conditional and calendar waits, pending email work and batch processing. Counts update when the designer opens or the marketer selects Refresh counts. Opening the list reads current data.
+Each published step displays one count per distinct contact currently suspended there. The list and the diagram use the same grouping. A contact with concurrent enrollments can occupy multiple steps and can contribute at most one to each. The report includes timers, conditional and calendar waits, pending email work and batch processing. The designer and Refresh counts display the latest service snapshot. Opening the list reads current data.
 
 Branch and Multi-Split outputs show cumulative distinct contacts based on committed visits. Opening an output lists each contact once with the number of passages and their first and last recorded times. Re-entry through different outputs counts separately on each, including outputs that converge or lead to Finish. Publishing a copied campaign starts its counts at zero.
 
@@ -169,3 +169,5 @@ Wait Until reports cumulative distinct contacts on Condition met, each ordered p
 Random Cohort and Path experiment display the same clickable unique-contact counts on every output, including an empty path and a holdout leading to Finish. The counts reflect the recorded route on each entry and include winner rollout. Original sample conversion and rollout metrics remain available in Path experiments.
 
 Each published branch count shows its observed share of the distinct contacts with a recorded output on that step. A contact may appear on multiple outputs after re-entry and counts once in the denominator. Waiters with no resolved visit are excluded. Percentages use the same observations as the drill-down lists, including experiment rollout.
+
+Published diagrams read one saved snapshot per campaign. While the diagram is in use, the email service refreshes waiting counts, branch totals and Email results about once a minute. SMTP acceptance, opens and clicks count distinct contacts by step. The open and click percentages use accepted contacts as their denominator. Each metric links to its current contact list.
