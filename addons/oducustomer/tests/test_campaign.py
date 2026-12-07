@@ -63,6 +63,67 @@ class TestEmailCampaign(TransactionCase):
     def email(self):
         return dict(kind="email", template_id=self.template.id)
 
+    def test_service_preference_commit_precedes_smtp(self):
+        topic = self.env["oducustomer.topic"].create({"name": "Updates"})
+        c = self.campaign()
+        c.action_schedule()
+        (job,) = self.delivery.claim_batch()
+        token = self.profile.preference_token
+        self.assertEqual(
+            job["preferences"],
+            "https://tracking.example.test/oducustomer/preferences/" + token,
+        )
+        with self.assertRaises(AccessError):
+            self.delivery.with_user(self.env.ref("base.public_user")).preference_states(
+                [token]
+            )
+        state = self.delivery.preference_states([token])[token]
+        result = self.delivery.save_preferences(
+            token, state["version"], False, [topic.id]
+        )
+        self.assertEqual(result["status"], "saved")
+        self.assertFalse(self.delivery.authorize_send(job["id"], job["claim"]))
+        self.assertEqual(
+            self.delivery.save_preferences(token, state["version"], True, [])["status"],
+            "conflict",
+        )
+        self.assertEqual(
+            self.delivery.save_preferences(token, result["state"]["version"], True, [])[
+                "status"
+            ],
+            "saved",
+        )
+        self.assertTrue(self.profile.subscribed)
+
+    def test_scoped_service_ingress_time_and_replay(self):
+        rows = [
+            dict(
+                id="r1",
+                body={
+                    "profile_external_id": self.profile.external_id,
+                    "event_id": "gateway-1",
+                    "name": "checkout",
+                },
+                received="2026-12-01T10:00:00.234567",
+            )
+        ]
+        model = self.env["oducustomer.external.ingress"].with_user(self.user)
+        with self.assertRaises(AccessError):
+            model.apply_requests("events", rows)
+        self.user.group_ids = [
+            Command.link(self.env.ref(g).id)
+            for g in ["oducustomer.group_service_ingress", "oducustomer.group_marketer"]
+        ]
+        self.assertEqual(model.apply_requests("events", rows)[0]["status"], "applied")
+        self.assertEqual(model.apply_requests("events", rows)[0]["status"], "applied")
+        event = self.env["oducustomer.event"].search(
+            [("external_id", "=", "gateway-1")]
+        )
+        self.assertEqual(len(event), 1)
+        self.assertEqual(event.create_date.date().isoformat(), "2026-12-01")
+        with self.assertRaises(AccessError):
+            model.apply_requests("sends", rows)
+
     def test_journey_and_long_wait(self):
         steps = [
             dict(kind="wait", min_minutes=1, max_minutes=600),
@@ -297,7 +358,9 @@ class TestEmailCampaign(TransactionCase):
 
     def test_tracking_queue_last_report(self):
         snapshot = self.env.ref("oducustomer.tracking_queue")
-        snapshot.reported_at = False  # Simulate first startup on an already-used database.
+        snapshot.reported_at = (
+            False  # Simulate first startup on an already-used database.
+        )
         self.assertFalse(snapshot.reported_at)
         public = self.env.ref("base.public_user")
         with self.assertRaises(AccessError):

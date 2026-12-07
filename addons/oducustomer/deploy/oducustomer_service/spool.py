@@ -24,6 +24,12 @@ class Store:
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("PRAGMA synchronous=FULL")
         self.db.executescript("""
+            CREATE TABLE IF NOT EXISTS ingress(
+                receipt TEXT PRIMARY KEY, actor TEXT NOT NULL, scope TEXT NOT NULL, request_key TEXT NOT NULL,
+                body TEXT NOT NULL, received TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'queued',
+                result TEXT, completed INTEGER, UNIQUE(actor,scope,request_key));
+            CREATE INDEX IF NOT EXISTS ingress_status ON ingress(status);
+            CREATE INDEX IF NOT EXISTS ingress_completed ON ingress(completed) WHERE completed IS NOT NULL;
             CREATE TABLE IF NOT EXISTS target(token TEXT PRIMARY KEY, kind TEXT NOT NULL, destination TEXT);
             CREATE TABLE IF NOT EXISTS pending(token TEXT PRIMARY KEY, hits INTEGER NOT NULL, first_at TEXT NOT NULL, last_at TEXT NOT NULL);
             CREATE INDEX IF NOT EXISTS pending_first ON pending(first_at);
@@ -32,6 +38,68 @@ class Store:
             CREATE TABLE IF NOT EXISTS catalog(cursor INTEGER NOT NULL);
             INSERT INTO catalog SELECT 0 WHERE NOT EXISTS (SELECT 1 FROM catalog);
         """)
+
+    def admit(self, actor, scope, key, body):
+        payload = json.dumps(
+            body, separators=(",", ":"), sort_keys=True, allow_nan=False
+        )
+        with self.db:
+            row = self.db.execute(
+                "SELECT receipt,body FROM ingress WHERE actor=? AND scope=? AND request_key=?",
+                (actor, scope, key),
+            ).fetchone()
+            if row:
+                if row[1] != payload:
+                    return 409, None
+                return 200, self.receipt(actor, row[0])
+            if (
+                self.db.execute(
+                    "SELECT count(*) FROM ingress WHERE status='queued'"
+                ).fetchone()[0]
+                >= 10000
+            ):
+                return 503, None
+            receipt = uuid.uuid4().hex
+            received = (
+                datetime.now(timezone.utc)
+                .replace(tzinfo=None)
+                .isoformat(timespec="microseconds")
+            )
+            self.db.execute(
+                "INSERT INTO ingress(receipt,actor,scope,request_key,body,received) VALUES(?,?,?,?,?,?)",
+                (receipt, actor, scope, key, payload, received),
+            )
+        return 202, {"id": receipt, "status": "queued"}
+
+    def receipt(self, actor, receipt):
+        row = self.db.execute(
+            "SELECT status,result FROM ingress WHERE actor=? AND receipt=?",
+            (actor, receipt),
+        ).fetchone()
+        if row:
+            result = {"id": receipt, "status": row[0]}
+            if row[1] is not None:
+                result["result"] = json.loads(row[1])
+            return result
+
+    def ingress_batch(self):
+        rows = self.db.execute(
+            "SELECT receipt,actor,scope,body,received FROM ingress WHERE status='queued' ORDER BY rowid LIMIT 32"
+        ).fetchall()
+        group = []
+        for receipt, actor, scope, body, received in rows:
+            if (actor, scope) != rows[0][1:3]:
+                break
+            group.append(dict(id=receipt, body=json.loads(body), received=received))
+        return (rows[0][1], rows[0][2], group) if group else None
+
+    def finish_ingress(self, results):
+        with self.db:
+            self.db.executemany(
+                "UPDATE ingress SET status=?,result=?,completed=unixepoch() WHERE receipt=? AND status='queued'",
+                [(r["status"], json.dumps(r["result"]), r["id"]) for r in results],
+            )
+            self.db.execute("DELETE FROM ingress WHERE completed < unixepoch()-604800")
 
     def cursor(self):
         return self.db.execute("SELECT cursor FROM catalog").fetchone()[0]
@@ -126,6 +194,7 @@ class Store:
         return self.db.execute("""
             SELECT min(stamp) FROM (
                 SELECT min(first_at) AS stamp FROM pending
+                UNION ALL SELECT min(received) FROM ingress WHERE status='queued' AND scope='events'
                 UNION ALL
                 SELECT min(json_extract(r.value, '$.first_at'))
                 FROM batch b,json_each(b.payload) r

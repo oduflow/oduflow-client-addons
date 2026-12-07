@@ -2,6 +2,8 @@
 
 import asyncio
 import html
+import json
+from pathlib import Path
 import logging
 import os
 import re
@@ -12,6 +14,8 @@ import aiohttp
 import aiosmtplib
 
 from spool import Spool
+from gateway import Gateway
+
 
 MAILPIT = "oduflow-1-svc-oducustomer-mailpit"
 LOG = logging.getLogger("oducustomer_service")
@@ -51,7 +55,31 @@ async def run():
 
     spool = Spool(os.getenv("TRACKING_DB", "/var/lib/oducustomer/tracking.sqlite3"))
     await spool.start()
-    app = web.Application()
+    activity = asyncio.Event()
+    auth_file = Path(os.getenv("INTEGRATION_CONFIG", "/run/worker/integrations.json"))
+    gateway = Gateway(
+        spool, activity, json.loads(auth_file.read_text()) if auth_file.exists() else {}
+    )
+
+    @web.middleware
+    async def upstream_errors(request, handler):
+        try:
+            return await handler(request)
+        except aiohttp.ClientResponseError as exc:
+            status = exc.status if exc.status in (400, 401, 403, 404, 409, 422) else 503
+            return web.json_response(
+                {
+                    "error": "Request declined"
+                    if status < 500
+                    else "Service unavailable"
+                },
+                status=status,
+            )
+        except (aiohttp.ClientError, OSError, TimeoutError):
+            return web.json_response({"error": "Service unavailable"}, status=503)
+
+    app = web.Application(client_max_size=65536, middlewares=[upstream_errors])
+    gateway.routes(app)
     app.router.add_get("/livez", health)
     app.router.add_get(
         r"/oducustomer/track/{kind:open|click}/{token:[A-Za-z0-9_-]{43}}", spool.track
@@ -74,10 +102,14 @@ async def run():
     client = session(1)
     try:
 
-        async def rpc(method, args):
+        async def rpc(
+            method, args, *, model="oducustomer.delivery", integration_key=None
+        ):
             async with client.post(
-                f"{base}/json/2/oducustomer.delivery/{method}",
-                headers=headers,
+                f"{base}/json/2/{model}/{method}",
+                headers={**headers, "Authorization": "Bearer " + integration_key}
+                if integration_key
+                else headers,
                 json=args,
                 allow_redirects=False,
             ) as response:
@@ -139,14 +171,63 @@ async def run():
                             async for event in ws:
                                 if event.type == aiohttp.WSMsgType.TEXT:
                                     wake.set()
+                                    activity.set()
                     except (aiohttp.ClientError, OSError, TimeoutError):
                         LOG.info("Bus disconnected")
                     await asyncio.sleep(10)
 
         async with asyncio.TaskGroup() as tasks:
             tasks.create_task(listen())
+            smtp = None
+            sending = {}
+            retry_ingress_at = 0
+
+            async def send_group(jobs):
+                results = await asyncio.gather(*(deliver(job) for job in jobs))
+                activity.set()
+                return results
+
             while True:
                 try:
+                    activity.clear()
+                    if smtp is not None and smtp.done():
+                        await rpc("finish_batch", {"results": smtp.result()})
+                        smtp = None
+                        sending.clear()
+                        wake.set()
+                    await gateway.pump(rpc, sending)
+                    more_ingress = False
+                    if loop.time() >= retry_ingress_at and (
+                        batch := await spool.call("ingress_batch")
+                    ):
+                        actor, scope, rows = batch
+                        credential = gateway.credentials.get(actor)
+                        if credential and scope in credential["scopes"]:
+                            try:
+                                results = await rpc(
+                                    "apply_requests",
+                                    {"scope": scope, "rows": rows},
+                                    model="oducustomer.external.ingress",
+                                    integration_key=credential["odoo_key"],
+                                )
+                            except (aiohttp.ClientError, OSError, TimeoutError):
+                                retry_ingress_at = loop.time() + 5
+                            else:
+                                await spool.call("finish_ingress", results)
+                                more_ingress = True
+                        else:
+                            await spool.call(
+                                "finish_ingress",
+                                [
+                                    dict(
+                                        id=r["id"],
+                                        status="rejected",
+                                        result="Integration disabled.",
+                                    )
+                                    for r in rows
+                                ],
+                            )
+                            more_ingress = True
                     if loop.time() >= settings_at:
                         config = await rpc(
                             "service_settings",
@@ -181,18 +262,22 @@ async def run():
                         await rpc("refresh_segments", {})
                         refresh_at = loop.time() + 60
                     jobs = []
-                    if wake.is_set() or loop.time() >= claim_at:
+                    if smtp is None and (wake.is_set() or loop.time() >= claim_at):
                         wake.clear()
-                        jobs = await rpc(
+                        progress = await rpc(
                             "claim_batch",
                             {
+                                "include_progress": True,
                                 "tracking_pending_since": await spool.call(
                                     "pending_since"
-                                )
+                                ),
                             },
                         )
+                        jobs = progress["jobs"]
                         last_contact = loop.time()
-                        claim_at = loop.time() + (0 if jobs else 10)
+                        claim_at = loop.time() + (
+                            0 if jobs or progress["more_due"] else 10
+                        )
                     if jobs:
                         # Commit redirect destinations before SMTP can expose a tracking URL.
                         await spool.call(
@@ -203,11 +288,14 @@ async def run():
                             dict(id=job["id"], claim=job["claim"]) for job in jobs
                         ]
                         allowed = set(await rpc("authorize_batch", dict(claims=claims)))
-                        results = await asyncio.gather(
-                            *(deliver(job) for job in jobs if job["id"] in allowed)
-                        )
-                        if results:
-                            await rpc("finish_batch", dict(results=results))
+                        authorized = [job for job in jobs if job["id"] in allowed]
+                        if authorized:
+                            smtp = tasks.create_task(send_group(authorized))
+                            sending = {
+                                job["preferences"].rsplit("/", 1)[-1]: smtp
+                                for job in authorized
+                            }
+                    if gateway.pending or more_ingress:
                         continue
                 except (aiohttp.ClientError, OSError, TimeoutError):
                     LOG.warning("Odoo unavailable; tracking ingress remains local")
@@ -215,10 +303,16 @@ async def run():
                     continue
                 try:
                     await asyncio.wait_for(
-                        wake.wait(),
+                        activity.wait(),
                         timeout=max(
                             0.01,
-                            min(claim_at, settings_at, catalog_at, flush_at, refresh_at)
+                            min(
+                                claim_at if smtp is None else float("inf"),
+                                settings_at,
+                                catalog_at,
+                                flush_at,
+                                refresh_at,
+                            )
                             - loop.time(),
                         ),
                     )

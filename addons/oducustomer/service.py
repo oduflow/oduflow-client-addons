@@ -1,10 +1,11 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
+import hashlib
 import json
 from urllib.parse import urlsplit
 from uuid import UUID
 
 from odoo import api, fields, models
-from odoo.exceptions import ValidationError
+from odoo.exceptions import AccessError, ValidationError
 
 
 class ServiceConfig(models.Model):
@@ -12,7 +13,7 @@ class ServiceConfig(models.Model):
     _description = "Email service settings"
 
     name = fields.Char(default="Email service", required=True)
-    public_url = fields.Char(string="Public tracking URL")
+    public_url = fields.Char(string="Public service URL")
     connections = fields.Integer(
         string="Concurrent Odoo requests", default=1, required=True
     )
@@ -26,6 +27,14 @@ class ServiceConfig(models.Model):
         "CHECK(connections BETWEEN 1 AND 16 AND batch_size BETWEEN 1 AND 1000 AND interval BETWEEN 1 AND 300)",
         "Use 1–16 connections, 1–1000 targets per batch and a 1–300 second interval.",
     )
+
+    def _public_origin(self):
+        self.ensure_one()
+        if not self.public_url:
+            raise ValidationError(
+                self.env._("Configure the public service URL in Email service.")
+            )
+        return self.public_url.rstrip("/")
 
     @api.constrains("public_url")
     def _check_url(self):
@@ -86,6 +95,63 @@ class TrackingBatch(models.Model):
 
 class Delivery(models.Model):
     _inherit = "oducustomer.delivery"
+
+    @api.model
+    def preference_states(self, tokens):
+        self._worker()
+        if not isinstance(tokens, list) or not 1 <= len(tokens) <= 128:
+            raise ValidationError(self.env._("Invalid preference lookup."))
+        topics = self.env["oducustomer.topic"].sudo().search([], order="id")
+        catalog = [(t.id, t.name) for t in topics]
+        profiles = (
+            self.env["oducustomer.profile"]
+            .sudo()
+            .search([("preference_token", "in", tokens)])
+        )
+        return {
+            p.preference_token: self._preference_state(p, catalog) for p in profiles
+        }
+
+    def _preference_state(self, profile, catalog):
+        state = dict(
+            subscribed=profile.subscribed,
+            selected=sorted(profile.topic_ids.ids),
+            topics=catalog,
+        )
+        state["version"] = hashlib.sha256(
+            json.dumps(state, sort_keys=True).encode()
+        ).hexdigest()
+        return state
+
+    @api.model
+    def save_preferences(self, token, version, subscribed, topics):
+        self._worker()
+        if (
+            type(subscribed) is not bool
+            or not isinstance(topics, list)
+            or any(type(t) is not int for t in topics)
+        ):
+            raise ValidationError(self.env._("Invalid preferences."))
+        self.env.cr.execute(
+            "SELECT id FROM oducustomer_profile WHERE preference_token=%s FOR UPDATE",
+            [token],
+        )
+        row = self.env.cr.fetchone()
+        if not row:
+            return {"status": "missing"}
+        profile = self.env["oducustomer.profile"].sudo().browse(row[0])
+        catalog = [
+            (t.id, t.name)
+            for t in self.env["oducustomer.topic"].sudo().search([], order="id")
+        ]
+        state = self._preference_state(profile, catalog)
+        selected = sorted(set(topics))
+        if selected == state["selected"] and subscribed == state["subscribed"]:
+            return {"status": "saved", "state": state}
+        if version != state["version"] or not set(selected).issubset(dict(catalog)):
+            return {"status": "conflict", "state": state}
+        profile.write(dict(subscribed=subscribed, topic_ids=[(6, 0, selected)]))
+        return {"status": "saved", "state": self._preference_state(profile, catalog)}
 
     @api.model
     def service_settings(
@@ -173,3 +239,44 @@ class Delivery(models.Model):
         if journeys:
             self.env["oducustomer.journey"]._notify_waiters(journey=journeys)
         return True
+
+
+class ExternalIngress(models.AbstractModel):
+    _name = "oducustomer.external.ingress"
+    _description = "Private batch processing for the public email service"
+
+    @api.model
+    def apply_requests(self, scope, rows):
+        group = {
+            "events": "oducustomer.group_marketer",
+            "sends": "oducustomer.group_api_sender",
+        }.get(scope)
+        if (
+            not group
+            or not self.env.user.has_group(group)
+            or not self.env.user.has_group("oducustomer.group_service_ingress")
+        ):
+            raise AccessError(self.env._("Integration permission required."))
+        if not isinstance(rows, list) or not 1 <= len(rows) <= 32:
+            raise ValidationError(self.env._("Invalid request batch."))
+        results = []
+        for row in rows:
+            try:
+                with self.env.cr.savepoint():
+                    if scope == "events":
+                        received = datetime.fromisoformat(row["received"])
+                        result = self.env["oducustomer.event"]._track_received(
+                            **{"payload": None, **row["body"]}, received=received
+                        )
+                    else:
+                        result = self.env["oducustomer.send.request"].send(
+                            **row["body"]
+                        )
+                status = "applied"
+            except (TypeError, ValueError, ValidationError, AccessError):
+                status, result = (
+                    "rejected",
+                    "Invalid request or insufficient permission.",
+                )
+            results.append(dict(id=row["id"], status=status, result=result))
+        return results

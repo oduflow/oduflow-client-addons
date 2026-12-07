@@ -113,6 +113,9 @@ class Event(models.Model):
 
     @api.model
     def track(self, profile_external_id, event_id, name, payload=None):
+        return self._track_received(profile_external_id, event_id, name, payload, None)
+
+    def _track_received(self, profile_external_id, event_id, name, payload, received):
         self.check_access("create")
         profile = self.env["oducustomer.profile"].search(
             [("external_id", "=", profile_external_id)], limit=1
@@ -123,22 +126,30 @@ class Event(models.Model):
             raise ValidationError(
                 self.env._("Supply an existing profile, event ID and name.")
             )
-        self._record_event(profile, event_id, name, payload)
+        self._record_event(profile, event_id, name, payload, received=received)
         return True
 
     def _record_event(
-        self, profile, event_id, name, payload, journey=None, position=None
+        self,
+        profile,
+        event_id,
+        name,
+        payload,
+        journey=None,
+        position=None,
+        received=None,
     ):
         self.env.cr.execute(
             """
             INSERT INTO oducustomer_event (profile_id, external_id, name, create_date, create_uid, payload, source_journey_id, source_position)
-            VALUES (%s,%s,%s,statement_timestamp() AT TIME ZONE 'UTC',%s,%s::jsonb,%s,%s)
+            VALUES (%s,%s,%s,coalesce(%s::timestamp,statement_timestamp() AT TIME ZONE 'UTC'),%s,%s::jsonb,%s,%s)
             ON CONFLICT DO NOTHING RETURNING id
         """,
             [
                 profile.id,
                 event_id,
                 name,
+                received,
                 self.env.uid,
                 json.dumps(payload or {}),
                 journey.id if journey else None,
@@ -250,25 +261,25 @@ class Segment(models.Model):
             name=self.name,
             res_model="oducustomer.profile",
             views=[(False, "list"), (False, "form")],
-            domain=[("id", "in", self._audience().ids)],
+            domain=list(self._audience_domain()),
         )
 
-    def _audience(self, profile=None):
+    def _audience_domain(self):
         self.ensure_one()
+        domain = fields.Domain("subscribed", "=", True)
         if self.kind == "manual":
-            return (
-                self.profile_ids & profile if profile is not None else self.profile_ids
-            ).filtered("subscribed")
-        domain = [("subscribed", "=", True)]
-        if profile is not None:
-            domain.append(("id", "=", profile.id))
+            return domain & fields.Domain("segment_ids", "in", self.ids)
         if self.event_name:
-            domain.append(("event_ids.name", "=", self.event_name))
+            domain &= fields.Domain("event_ids.name", "=", self.event_name)
         if self.email_suffix:
-            domain.append(("email", "=ilike", "%" + self.email_suffix))
-        return self.env["oducustomer.profile"].search(
-            fields.Domain(domain) & self._rule_domain()
-        )
+            domain &= fields.Domain("email", "=ilike", "%" + self.email_suffix)
+        return domain & self._rule_domain()
+
+    def _audience(self, profile=None):
+        domain = self._audience_domain()
+        if profile is not None:
+            domain &= fields.Domain("id", "in", profile.ids)
+        return self.env["oducustomer.profile"].search(domain)
 
 
 class DesignBlock(models.Model):
@@ -916,7 +927,7 @@ class Delivery(models.Model):
         )
 
     @api.model
-    def claim_batch(self, tracking_pending_since=None):
+    def claim_batch(self, tracking_pending_since=None, include_progress=False):
         self._worker()
         self.env.flush_all()
         now = fields.Datetime.now()
@@ -928,11 +939,8 @@ class Delivery(models.Model):
                     ORDER BY due,id LIMIT 64 FOR UPDATE SKIP LOCKED""",
             [now, now, tracking_pending_since, tracking_pending_since],
         )
-        for journey in (
-            self.env["oducustomer.journey"]
-            .sudo()
-            .browse([row[0] for row in self.env.cr.fetchall()])
-        ):
+        journey_ids = [row[0] for row in self.env.cr.fetchall()]
+        for journey in self.env["oducustomer.journey"].sudo().browse(journey_ids):
             journey._advance(now)
         deliveries.flush_model()
         self.env.cr.execute(
@@ -997,11 +1005,15 @@ class Delivery(models.Model):
                     tracking_targets=record.tracker_ids.read(
                         ["token", "kind", "destination"]
                     ),
-                    preferences=profile.get_base_url()
+                    preferences=self.env.ref("oducustomer.service_config")
+                    .sudo()
+                    ._public_origin()
                     + "/oducustomer/preferences/"
                     + profile.preference_token,
                 )
             )
+        if include_progress:
+            return {"jobs": batch, "more_due": len(journey_ids) == 64}
         return batch
 
     @api.model

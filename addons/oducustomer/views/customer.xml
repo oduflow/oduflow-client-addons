@@ -606,8 +606,8 @@
             <form create="0" delete="0"><sheet>
                 <div class="oe_title"><h1>Email service</h1></div>
                 <widget name="oducustomer_tracking_queue"/>
-                <group><group string="Public tracking endpoint"><field name="public_url" placeholder="https://tracking.example.com"/>
-                    <p colspan="2" class="text-muted">Email clients request pixels and follow tracked links on this host.</p>
+                <group><group string="Public email service"><field name="public_url" placeholder="https://tracking.example.com"/>
+                    <p colspan="2" class="text-muted">Recipients use this host for email preferences, tracking pixels and links.</p>
                 </group><group string="Odoo workload"><field name="connections"/><field name="batch_size"/><field name="interval"/>
                     <p colspan="2" class="text-muted">One connection processes one batch at a time. Higher limits allow the service to use more Odoo workers.</p>
                 </group></group>
@@ -619,29 +619,4 @@
         <field name="view_mode">form</field><field name="res_id" ref="service_config"/>
     </record>
     <menuitem id="menu_service" name="Email service" parent="menu_customer" action="action_service_config" groups="base.group_system" sequence="90"/>
-    <template id="preferences" name="Email preferences">
-        <t t-call="web.layout">
-            <main class="container py-5">
-                <h1>Email preferences</h1>
-                <p t-if="saved" role="status">Your preferences have been saved.</p>
-                <form method="post">
-                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()" />
-                    <p>
-                        <label>
-                            <input type="checkbox" name="subscribed" t-att-checked="profile.subscribed" /> Receive email</label>
-                    </p>
-                    <fieldset>
-                        <legend>Topics</legend>
-                        <p t-foreach="topics" t-as="topic">
-                            <label>
-                                <input type="checkbox" t-att-name="'topic_%s' % topic.id" t-att-checked="topic in profile.topic_ids" />
-                                <t t-out="topic.name" />
-                            </label>
-                        </p>
-                    </fieldset>
-                    <button type="submit" class="btn btn-primary">Save preferences</button>
-                </form>
-            </main>
-        </t>
-    </template>
 </odoo>

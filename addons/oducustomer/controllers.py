@@ -12,31 +12,19 @@ class Preferences(http.Controller):
         sitemap=False,
     )
     def preferences(self, token, **values):
-        profile = (
-            request.env["oducustomer.profile"]
-            .sudo()
-            .search([("preference_token", "=", token)], limit=1)
-        )
-        if not profile:
+        if len(token) != 43:
             return request.not_found()
-        topics = request.env["oducustomer.topic"].sudo().search([])
-        saved = request.httprequest.method == "POST"
-        if saved:
-            selected = topics.filtered(
-                lambda topic: values.get(f"topic_{topic.id}") == "on"
-            )
-            profile.write(
-                {
-                    "subscribed": values.get("subscribed") == "on",
-                    "topic_ids": [(6, 0, selected.ids)],
-                }
-            )
-        response = request.render(
-            "oducustomer.preferences", dict(profile=profile, topics=topics, saved=saved)
+        origin = request.env.ref("oducustomer.service_config").sudo()._public_origin()
+        # A form opened before cutover must reload with a service-issued CSRF token.
+        return request.make_response(
+            b"",
+            status=303,
+            headers=[
+                ("Location", f"{origin}/oducustomer/preferences/{token}"),
+                ("Cache-Control", "no-store"),
+                ("Referrer-Policy", "no-referrer"),
+            ],
         )
-        response.headers["Cache-Control"] = "no-store"
-        response.headers["Referrer-Policy"] = "no-referrer"
-        return response
 
 
 class Engagement(http.Controller):

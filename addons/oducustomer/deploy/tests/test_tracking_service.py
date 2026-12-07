@@ -92,7 +92,9 @@ class TrackingServiceTest(unittest.IsolatedAsyncioTestCase):
                     reply = dict(connections=limit, batch_size=size, interval=1)
                 elif method == "bus_settings":
                     reply = dict(channel="qa", version="qa")
-                elif method in ("tracking_targets", "claim_batch"):
+                elif method == "claim_batch":
+                    reply = dict(jobs=[], more_due=False)
+                elif method == "tracking_targets":
                     reply = []
                 elif method == "apply_tracking_batch":
                     # Simulate the connection failing after the remote commit.
