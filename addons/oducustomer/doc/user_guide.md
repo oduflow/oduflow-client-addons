@@ -79,3 +79,11 @@ In Workflow designer, select Add experiment. Give the card a name and enter the 
 After scheduling, open Path experiments on the campaign. The Profiles column counts each person once per experiment, starting when they first reach its card. The same person follows the same path on re-entry. Converted counts people with at least one matching event recorded during their window. A holdout participant can convert after reaching Finish. Pending counts people who can still convert. Refresh the campaign to see new events.
 
 Conversion % is the share of assigned profiles that converted. The comparison column subtracts the holdout rate in percentage points. For example, 37.5% versus 25% gives +12.5 points. A dash means there is no comparison yet or the row is the baseline. Rates can change while observations are pending. To try a revised setup, duplicate the campaign and edit the new experiment.
+
+## Choose the winning path
+
+Open the scheduled campaign and select Path experiments. Compare the conversion rates and pending observations, then click Choose winner on the path you want to use. You can also choose the holdout to send new participants straight to Finish. Confirm the choice. The workflow designer marks the winning path.
+
+Everyone who first reaches this experiment after confirmation follows the winner, including people who entered the campaign earlier and were waiting upstream. People who have already reached the experiment keep their original path on re-entry. Rollout counts the new profiles separately. The original groups continue to accrue conversions until their individual measurement windows end.
+
+The decision is final for this experiment. To test a different allocation, duplicate the campaign and publish the copy.

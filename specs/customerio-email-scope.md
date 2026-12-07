@@ -24,3 +24,5 @@ The table above summarizes delivered workflows. The [December 7 editor inventory
 Email cards support manual approval, suppression, an additional subscription topic and rolling frequency limits across campaigns. The workflow retains its published successor when one of these per-email checks skips a send.
 
 Path experiments compare complete treatment routes against a no-email holdout. Success is a named profile event within a configurable window after initial assignment. Campaign results count unique participants, conversions and pending observations, and compare the treatment rates with the holdout.
+
+A marketer can confirm a winner, including the holdout. Odoo routes subsequent first-time participants to that path and tracks them separately from the original groups.

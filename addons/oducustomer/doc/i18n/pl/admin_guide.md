@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=3244003562f3 lang=pl -->
+<!-- i18n source=admin_guide.md sha=adf33ed106fb lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw i zablokuj publiczny bazowy URL, aby odnośniki do preferencji były poprawne. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -20,3 +20,5 @@ Odoo zapisuje termin oczekiwania w UTC. Po przerwie kliknięcia, otwarcia i zdar
 ## Rejestrowanie celu eksperymentu
 
 Przekaż nazwę zdarzenia ustawioną przez marketera dla właściwego profilu przez `oducustomer.event.track`. Na przykład integracja produktu może zarejestrować `trial_activated` po udanej aktywacji. Wysyłaj to zdarzenie dla wszystkich profili spełniających warunek, w tym dla osób, które nie otrzymały wiadomości z kampanii. Raport używa czasu rejestracji zdarzenia w UTC. Przy ponowieniu użyj tego samego identyfikatora zdarzenia. Okres pomiaru zaczyna się, gdy profil dotrze do karty eksperymentu.
+
+Użytkownik grupy Customer Marketing z uprawnieniami do edycji kampanii może potwierdzić zwycięzcę w zakładce Path experiments. Włącz opcjonalne kolumny Selected by i Selected at, aby sprawdzić, kto i kiedy podjął decyzję. W kopii kampanii przydział rozpoczyna się od nowa i można wybrać kolejnego zwycięzcę.

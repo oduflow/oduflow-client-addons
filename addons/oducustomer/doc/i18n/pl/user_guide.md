@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=615f4a4b94c0 lang=pl -->
+<!-- i18n source=user_guide.md sha=1fb35d63887a lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -80,3 +80,11 @@ W projektancie przepływu wybierz Add experiment. Nazwij kartę i wpisz zdarzeni
 Po zaplanowaniu kampanii otwórz zakładkę Path experiments. Kolumna Profiles liczy każdą osobę raz na eksperyment, od pierwszego dotarcia do karty. Przy ponownym wejściu osoba trafi na tę samą ścieżkę. Converted zlicza osoby z co najmniej jednym pasującym zdarzeniem zarejestrowanym w okresie pomiaru. Osoba z grupy kontrolnej może osiągnąć cel po dotarciu do Finish. Pending pokazuje liczbę osób, które wciąż mogą osiągnąć cel. Odśwież kampanię, aby zobaczyć nowe zdarzenia.
 
 Conversion % to odsetek przydzielonych profili, które osiągnęły cel. Kolumna porównania podaje różnicę względem grupy kontrolnej w punktach procentowych. Na przykład 37,5% wobec 25% daje +12,5 punktu. Kreska oznacza brak podstaw do porównania lub wiersz grupy kontrolnej. Wyniki mogą się zmienić, dopóki trwa obserwacja. Aby sprawdzić inne ustawienia, zduplikuj kampanię i edytuj nowy eksperyment.
+
+## Wybór zwycięskiej ścieżki
+
+Otwórz zaplanowaną kampanię i przejdź do zakładki Path experiments. Porównaj współczynniki konwersji oraz liczbę osób, które wciąż mają czas na osiągnięcie celu. Kliknij Choose winner w wierszu wybranej ścieżki. Możesz też wybrać grupę kontrolną, aby kierować nowych uczestników od razu do Finish. Potwierdź wybór. W edytorze scenariusza przy zwycięskiej ścieżce pojawi się oznaczenie Winner.
+
+Każdy, kto po potwierdzeniu po raz pierwszy dotrze do tego eksperymentu, trafi na zwycięską ścieżkę. Dotyczy to również osób, które wcześniej weszły do kampanii i czekają na poprzednim etapie. Przy ponownym udziale w eksperymencie uczestnik zachowuje pierwotną ścieżkę. Kolumna Rollout zlicza osobno nowe profile. Konwersje w pierwotnych grupach są nadal rejestrowane do końca indywidualnego okresu pomiaru.
+
+Decyzja jest ostateczna dla danego eksperymentu. Aby sprawdzić inny podział, utwórz i opublikuj kopię kampanii.
