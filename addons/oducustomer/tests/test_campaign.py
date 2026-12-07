@@ -177,6 +177,83 @@ class TestEmailCampaign(TransactionCase):
         self.assertNotIn("/oducustomer/track/", job["body"])
         self.assertFalse(campaign.delivery_ids.tracker_ids)
 
+    def test_independent_email_tracking(self):
+        from lxml import html
+
+        original = "https://example.test/workshop"
+        self.template.body = f'<p><a href="{original}">Workshop</a></p>'
+        modes = [(True, False), (False, True), (False, False), (True, True)]
+        campaign = self.campaign(
+            [dict(self.email(), track_opens=o, track_clicks=c) for o, c in modes]
+        )
+        campaign.action_schedule()
+        copy = campaign.copy()
+        copy.step_ids[0].track_opens = False
+        for opens, clicks in modes:
+            (job,) = self.delivery.claim_batch()
+            delivery = self.env["oducustomer.delivery"].browse(job["id"])
+            body = html.fromstring(job["body"])
+            self.assertEqual(
+                bool(body.xpath('//img[contains(@src, "/track/open/")]')), opens
+            )
+            self.assertEqual(body.xpath("//a/@href")[0] == original, not clicks)
+            self.assertEqual(
+                set(delivery.tracker_ids.mapped("kind")),
+                {k for k, enabled in (("open", opens), ("click", clicks)) if enabled},
+            )
+            self.assertEqual(delivery._outgoing_body(), job["body"])
+            self.assertTrue(self.delivery.authorize_send(job["id"], job["claim"]))
+            self.delivery.finish(job["id"], job["claim"], "accepted")
+
+    def test_preexisting_email_revision_tracking(self):
+        campaign = self.campaign()
+        campaign.action_schedule()
+        # A published revision from before per-email tracking.
+        self.env.cr.execute(
+            "UPDATE oducustomer_campaign SET revision = revision #- '{0,tracking}' WHERE id=%s",
+            [campaign.id],
+        )
+        campaign.invalidate_recordset(["revision"])
+        (job,) = self.delivery.claim_batch()
+        self.assertIn("/track/open/", job["body"])
+
+    def test_message_condition_requires_selected_email_metric(self):
+        from odoo.exceptions import ValidationError
+
+        campaign = self.campaign([dict(self.email(), track_clicks=False), self.email()])
+        earlier, later = campaign.step_ids
+        later.rule_ids = [
+            Command.create(
+                dict(source="message", message_id=earlier.id, metric="click")
+            )
+        ]
+        with self.assertRaises(ValidationError):
+            campaign.action_schedule()
+        later.rule_ids.metric = "open"
+        campaign.action_schedule()
+
+    def test_variant_tracking_uses_enabled_metric(self):
+        from odoo.exceptions import ValidationError
+
+        campaign = self.campaign(
+            [
+                dict(
+                    self.email(),
+                    alternate_id=self.template.copy().id,
+                    track_opens=False,
+                    track_clicks=False,
+                )
+            ]
+        )
+        with self.assertRaises(ValidationError):
+            campaign.action_schedule()
+        campaign.step_ids.track_clicks = True
+        campaign.action_schedule()
+        self.assertEqual(
+            campaign.revision[0]["tracking"], {"open": False, "click": True}
+        )
+        self.assertEqual(len(campaign.arm_ids), 2)
+
     def test_api_send_idempotency(self):
         from odoo.exceptions import ValidationError
 

@@ -198,10 +198,13 @@ class Rule(models.Model):
                 )
             if (
                 self.metric != "accepted"
-                and not self._owner_steps().campaign_id.track_engagement
+                and not self.message_id._email_tracking()[self.metric]
             ):
                 raise ValidationError(
-                    self.env._("Enable tracking for open and click conditions.")
+                    self.env._(
+                        "The selected email must track the requested metric: %s.",
+                        self.message_id.display_name,
+                    )
                 )
             r.update(position=index + 1, metric=self.metric)
         return r

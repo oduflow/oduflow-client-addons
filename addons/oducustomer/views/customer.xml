@@ -220,6 +220,15 @@
                         <group string="Delivery settings"><field name="send_mode"/><field name="email_topic_id" placeholder="Use campaign consent" options="{'no_create':True}"/></group>
                         <group string="Frequency limit" invisible="send_mode == 'suppress'"><field name="frequency_count"/><field name="frequency_hours" invisible="not frequency_count"/></group>
                     </group>
+                </page><page string="Tracking" invisible="kind != 'email'">
+                    <field name="campaign_tracking" invisible="1"/>
+                    <group string="Email engagement" invisible="not campaign_tracking">
+                        <group><field name="track_opens" widget="boolean_toggle"/>
+                            <div colspan="2" class="text-muted">Add a tracking pixel to record opens.</div></group>
+                        <group><field name="track_clicks" widget="boolean_toggle"/>
+                            <div colspan="2" class="text-muted">Use tracking links to record clicks.</div></group>
+                    </group>
+                    <p class="text-muted" invisible="campaign_tracking">Tracking is off for this campaign. Enable Track opens and clicks in the campaign to configure this email.</p>
                 </page><page string="Paths" invisible="kind not in ['split','cohort','experiment']">
                     <button name="action_distribute_evenly" type="object" string="Distribute evenly" class="btn btn-secondary mb-2"
                         invisible="kind not in ['cohort','experiment']"/>

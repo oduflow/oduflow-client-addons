@@ -527,10 +527,14 @@ class Step(models.Model):
             maximum=self.max_minutes,
             condition=self.condition_event,
         )
+        if self.kind == "email":
+            spec["tracking"] = self._email_tracking()
         if self.alternate_id:
-            if not self.campaign_id.track_engagement:
+            if not any(spec["tracking"].values()):
                 raise ValidationError(
-                    self.env._("Enable engagement tracking to compare email variants.")
+                    self.env._(
+                        "Enable open or click tracking on this email to compare variants."
+                    )
                 )
             arms = (
                 self.env["oducustomer.arm"]
@@ -836,6 +840,12 @@ class Delivery(models.Model):
     _description = "Scheduled email"
     _rec_name = "subject"
     _order = "due, id"
+
+    def _published_step(self):
+        self.ensure_one()
+        if not self.journey_id or not self.step_sequence:
+            return {}
+        return self.campaign_id.revision[self.step_sequence - 1]
 
     campaign_id = fields.Many2one(
         "oducustomer.campaign", required=True, ondelete="restrict"

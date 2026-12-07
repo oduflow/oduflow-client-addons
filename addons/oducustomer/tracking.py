@@ -57,13 +57,32 @@ class _EmailLinks(HTMLParser):
         self.parts.append("<a " + " ".join(rendered) + ">")
         self.end = start + len(self.get_starttag_text())
 
-    def render(self):
-        self.feed(self.source)
-        self.close()
-        self.parts.append(self.source[self.end :])
-        pixel = escape(self.tracker_url("open"), quote=True)
-        self.parts.append(f'<img src="{pixel}" width="1" height="1" alt="">')
-        return "".join(self.parts)
+    def render(self, track_opens=True, track_clicks=True):
+        body = self.source
+        if track_clicks:
+            self.feed(body)
+            self.close()
+            self.parts.append(body[self.end :])
+            body = "".join(self.parts)
+        if track_opens:
+            pixel = escape(self.tracker_url("open"), quote=True)
+            body += f'<img src="{pixel}" width="1" height="1" alt="">'
+        return body
+
+
+class Step(models.Model):
+    _inherit = "oducustomer.step"
+
+    campaign_tracking = fields.Boolean(related="campaign_id.track_engagement")
+    track_opens = fields.Boolean(string="Track opens", default=True)
+    track_clicks = fields.Boolean(string="Track clicks", default=True)
+
+    def _email_tracking(self):
+        self.ensure_one()
+        return dict(
+            open=self.campaign_tracking and self.track_opens,
+            click=self.campaign_tracking and self.track_clicks,
+        )
 
 
 class Campaign(models.Model):
@@ -98,6 +117,10 @@ class Delivery(models.Model):
         self.ensure_one()
         if not self.campaign_id.track_engagement:
             return self.body
+        # Older revisions and standalone deliveries inherit the campaign switch.
+        tracking = self._published_step().get("tracking", {"open": True, "click": True})
+        if not any(tracking.values()):
+            return self.body
         # Claims hold the delivery row lock. Reuse targets across lease recovery.
         trackers = {(t.kind, t.destination or ""): t for t in self.tracker_ids}
         base = self.get_base_url().rstrip("/") + "/oducustomer/track/"
@@ -110,7 +133,9 @@ class Delivery(models.Model):
                 )
             return base + kind + "/" + trackers[key].token
 
-        return _EmailLinks(str(self.body or ""), tracker_url).render()
+        return _EmailLinks(str(self.body or ""), tracker_url).render(
+            track_opens=tracking["open"], track_clicks=tracking["click"]
+        )
 
 
 class Tracker(models.Model):

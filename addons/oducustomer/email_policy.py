@@ -56,9 +56,7 @@ class Delivery(models.Model):
     )
 
     def _policy(self):
-        if not self.journey_id or not self.step_sequence:
-            return {}
-        return self.campaign_id.revision[self.step_sequence - 1].get("policy", {})
+        return self._published_step().get("policy", {})
 
     def _skip_step(self, reason, *, exit_journey=False):
         self.write(dict(state="skipped", detail=reason))
