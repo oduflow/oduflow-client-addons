@@ -301,7 +301,7 @@ class Journey(models.Model):
                 elif source == "entry":
                     attrs = self.entry_event_id.payload
                 else:
-                    attrs = self.request_id.attributes
+                    attrs = self.attributes
                 actual = attrs.get(rule["key"]) if isinstance(attrs, dict) else None
                 if rule["op"] == "exists":
                     value = actual is not None

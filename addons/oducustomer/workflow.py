@@ -44,7 +44,7 @@ class Campaign(models.Model):
         reachable = {0}
         revision = []
         traced = bool(
-            {"branch", "until", "window", "split", "cohort", "experiment"}
+            {"branch", "until", "window", "split", "cohort", "experiment", "set_attributes"}
             & set(steps.mapped("kind"))
         )
         traced = traced or any(
@@ -313,6 +313,7 @@ class Visit(models.Model):
     outcome = fields.Selection(
         [
             ("visited", "Visited"),
+            ("updated", "Attributes set"),
             ("skipped", "Skipped"),
             ("yes", "Yes"),
             ("no", "No"),

@@ -453,6 +453,7 @@ class Step(models.Model):
             ("split", "Multi-Split"),
             ("cohort", "Random Cohort"),
             ("experiment", "Path experiment"),
+            ("set_attributes", "Set Journey Attributes"),
         ],
         required=True,
         default="email",
@@ -527,7 +528,14 @@ class Step(models.Model):
         for step in self:
             if step.kind == "email":
                 step.summary = step.template_id.name or self.env._("Choose a template")
-            elif step.kind in ("until", "window", "split", "cohort", "experiment"):
+            elif step.kind in (
+                "until",
+                "window",
+                "split",
+                "cohort",
+                "experiment",
+                "set_attributes",
+            ):
                 step.summary = (
                     step.label
                     or dict(step._fields["kind"]._description_selection(self.env))[
@@ -697,6 +705,8 @@ class Journey(models.Model):
                 step.get("rules") and not self._matches_rules(step)
             ):
                 outcome = "skipped"
+            elif kind == "set_attributes":
+                outcome = self._assign_attributes(step["assignments"])
             elif kind == "window":
                 opening = self._window_due(step, now)
                 if opening > now:

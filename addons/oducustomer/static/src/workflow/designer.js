@@ -106,11 +106,11 @@ class WorkflowDesigner extends Component {
     }
 
     typeName(kind) {
-        return { email: _t("Email"), wait: _t("Wait"), branch: _t("Branch"), until: _t("Wait Until"), window: _t("Time Window"), split: _t("Multi-Split"), cohort: _t("Random Cohort"), experiment: _t("Path experiment"), finish: _t("Finish") }[kind];
+        return { email: _t("Email"), wait: _t("Wait"), branch: _t("Branch"), until: _t("Wait Until"), window: _t("Time Window"), split: _t("Multi-Split"), cohort: _t("Random Cohort"), experiment: _t("Path experiment"), set_attributes: _t("Set Journey Attributes"), finish: _t("Finish") }[kind];
     }
 
     addLabel(kind) {
-        return { email: _t("Add email"), wait: _t("Add wait"), branch: _t("Add branch"), until: _t("Add Wait Until"), window: _t("Add Time Window"), split: _t("Add Multi-Split"), cohort: _t("Add Random Cohort"), experiment: _t("Add experiment") }[kind];
+        return { email: _t("Add email"), wait: _t("Add wait"), branch: _t("Add branch"), until: _t("Add Wait Until"), window: _t("Add Time Window"), split: _t("Add Multi-Split"), cohort: _t("Add Random Cohort"), experiment: _t("Add experiment"), set_attributes: _t("Set Journey Attributes") }[kind];
     }
 
     portName(node, port) {

@@ -1062,3 +1062,109 @@ class TestEmailCampaign(TransactionCase):
         self.env.invalidate_all()
         self.assertEqual(c.path_result_ids.filtered("is_winner").rollout, 1)
         self.assertFalse(other.path_result_ids.filtered("has_winner"))
+
+    def test_journey_assignments_isolate_reentry_and_survive_wait(self):
+        def row(key, source, value):
+            return Command.create(dict(key=key, source=source, value=value))
+
+        self.profile.attributes = {"enabled": False, "tier": 0}
+        c = self.campaign(
+            [
+                dict(
+                    kind="set_attributes",
+                    assignment_ids=[
+                        row("interest", "text", "workshop"),
+                        row("original_interest", "journey", "interest"),
+                        row("bundle", "journey", "input"),
+                        row("enabled", "profile", "enabled"),
+                        row("tier", "profile", "tier"),
+                        row("keep", "entry", "absent"),
+                    ],
+                    rule_ids=[
+                        Command.create(dict(source="journey", key="apply", value="yes"))
+                    ],
+                ),
+                dict(kind="wait", min_minutes=10, max_minutes=10),
+                dict(
+                    kind="branch",
+                    rule_ids=[
+                        Command.create(
+                            dict(source="journey", key="interest", value="workshop")
+                        )
+                    ],
+                ),
+                self.email(),
+            ],
+            trigger="api",
+        )
+        setter, wait, branch, mail = c.step_ids
+        branch.yes_id = mail.id
+        c.action_schedule()
+        self.user.group_ids = [
+            Command.link(self.env.ref("oducustomer.group_api_sender").id)
+        ]
+        sender = self.env["oducustomer.send.request"].with_user(self.user)
+        initial = dict(interest="guide", keep="present", input=[1, 2])
+        for key in ["yes", "no"]:
+            vals = dict(initial, apply=key)
+            sender.send(c.id, key, self.profile.external_id, vals)
+            sender.send(c.id, key, self.profile.external_id, vals)
+        self.assertFalse(self.delivery.claim_batch())
+        self.env.invalidate_all()
+        updated, skipped = c.journey_ids.sorted("id")
+        self.assertEqual(
+            updated.attributes,
+            dict(
+                initial,
+                apply="yes",
+                interest="workshop",
+                original_interest="guide",
+                bundle=[1, 2],
+                enabled=False,
+                tier=0,
+            ),
+        )
+        self.assertEqual(skipped.attributes, dict(initial, apply="no"))
+        self.assertEqual(updated.visit_ids[0].outcome, "updated")
+        self.assertEqual(skipped.visit_ids[0].outcome, "skipped")
+        self.assertEqual(updated.request_id.attributes, dict(initial, apply="yes"))
+        self.assertEqual(self.profile.attributes, {"enabled": False, "tier": 0})
+        c.journey_ids.due = fields.Datetime.now()
+        self.assertEqual(len(self.delivery.claim_batch()), 1)
+        self.assertEqual(c.delivery_ids.journey_id, updated)
+        self.assertEqual(skipped.state, "done")
+
+    def test_event_assignment_and_publication_guards(self):
+        from odoo.exceptions import ValidationError, UserError
+
+        campaign = self.campaign(
+            [dict(kind="set_attributes"), self.email()],
+            trigger="event",
+            trigger_event="workshop-picked",
+        )
+        step = campaign.step_ids[0]
+        with self.assertRaises(ValidationError):
+            campaign.action_schedule()
+        step.assignment_ids = [
+            Command.create(dict(key=" plan ", source="entry", value=" sku ")),
+            Command.create(dict(key="plan", source="text", value="guide")),
+        ]
+        with self.assertRaises(ValidationError):
+            campaign.action_schedule()
+        step.assignment_ids[1].unlink()
+        campaign.action_schedule()
+        with self.assertRaises(UserError):
+            step.assignment_ids.value = "changed"
+        copy = campaign.copy()
+        copy.step_ids[0].assignment_ids.value = "different"
+        self.env["oducustomer.event"].track(
+            self.profile.external_id,
+            "event-assign",
+            "workshop-picked",
+            {"sku": {"id": 13}},
+        )
+        self.assertEqual(len(self.delivery.claim_batch()), 1)
+        self.assertEqual(campaign.journey_ids.attributes, {"plan": {"id": 13}})
+        self.assertEqual(
+            campaign.journey_ids.entry_event_id.payload, {"sku": {"id": 13}}
+        )
