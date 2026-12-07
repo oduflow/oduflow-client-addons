@@ -5,7 +5,7 @@
                 <section class="o_oc_tools">
                     <h2 class="h4 mb-0">Workflow designer</h2>
                     <div class="d-flex flex-wrap gap-2" t-if="this.state.graph.draft">
-                        <button t-foreach="['email','wait','until','window','branch','split','cohort','experiment','set_attributes']" t-as="kind" t-key="kind" type="button" class="btn btn-secondary" t-on-click="() => this.edit(kind)">
+                        <button t-foreach="['email','wait','until','window','branch','split','cohort','experiment','set_attributes','send_event']" t-as="kind" t-key="kind" type="button" class="btn btn-secondary" t-on-click="() => this.edit(kind)">
                             <t t-out="this.addLabel(kind)"/>
                         </button>
                     </div>

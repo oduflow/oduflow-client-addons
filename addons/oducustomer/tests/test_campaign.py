@@ -1168,3 +1168,139 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual(
             campaign.journey_ids.entry_event_id.payload, {"sku": {"id": 13}}
         )
+
+    def test_workflow_event_starts_campaign_and_respects_enrollment_identity(self):
+        downstream = self.campaign(
+            [
+                dict(
+                    self.email(),
+                    rule_ids=[
+                        Command.create(dict(source="entry", key="level", value="0"))
+                    ],
+                )
+            ],
+            trigger="event",
+            trigger_event="handoff",
+        )
+        downstream.action_schedule()
+        c = self.campaign(
+            [
+                dict(
+                    kind="send_event",
+                    emitted_name=" handoff ",
+                    assignment_ids=[
+                        Command.create(
+                            dict(key="level", source="journey", value="input")
+                        ),
+                        Command.create(
+                            dict(key="tier", source="profile", value="tier")
+                        ),
+                        Command.create(
+                            dict(key="absent", source="journey", value="missing")
+                        ),
+                    ],
+                ),
+                dict(self.email(), condition_event="handoff"),
+            ],
+            trigger="api",
+        )
+        c.action_schedule()
+        self.user.group_ids = [
+            Command.link(self.env.ref("oducustomer.group_api_sender").id)
+        ]
+        sender = self.env["oducustomer.send.request"].with_user(self.user)
+        self.profile.attributes = {"tier": "gold"}
+        for request in ("handoff-one", "handoff-one", "handoff-two"):
+            sender.send(c.id, request, self.profile.external_id, {"input": 0})
+        jobs = self.delivery.claim_batch()
+        self.assertEqual(len(jobs), 2)
+        original = c.journey_ids.sorted("id")[0]
+        events = c.journey_ids.visit_ids.emitted_event_id
+        self.assertEqual(len(events), 2)
+        self.assertEqual(events[0].payload, {"level": 0, "tier": "gold"})
+        self.profile.attributes = {"tier": "changed"}
+        self.assertEqual(
+            original._emit_event(c.revision[0], 1), original.visit_ids.emitted_event_id
+        )
+        self.assertEqual(original.visit_ids.emitted_event_id.payload["tier"], "gold")
+        self.assertEqual(len(downstream.journey_ids), 1)
+        self.assertIn(downstream.journey_ids.entry_event_id, events)
+        self.assertEqual(len(self.delivery.claim_batch()), 1)
+        self.assertEqual(len(downstream.delivery_ids), 1)
+
+    def test_workflow_event_targets_properties_and_goal_exit(self):
+        from odoo.exceptions import ValidationError
+
+        other = self.profile.copy(
+            dict(name="Other", external_id="target-other", email="other@example.test")
+        )
+        c = self.campaign(
+            [
+                dict(kind="send_event"),
+                dict(kind="send_event", emitted_name="stop-workflow"),
+                self.email(),
+            ],
+            goal_event="stop-workflow",
+        )
+        target = c.step_ids[0]
+        with self.assertRaises(ValidationError):
+            c.action_schedule()
+        target.write(
+            dict(
+                emitted_name="other-ready",
+                event_profile_id=other.id,
+                event_data_mode="json",
+            )
+        )
+        for invalid in ("[]", "{oops", '{"v":1e400}'):
+            target.event_json = invalid
+            with self.assertRaises(ValidationError):
+                c.action_schedule()
+        target.event_json = '{"enrolled":false,"values":[1,2]}'
+        c.action_schedule()
+        self.assertFalse(self.delivery.claim_batch())
+        j = c.journey_ids
+        self.assertEqual(j.state, "exit")
+        self.assertEqual(j.visit_ids.mapped("outcome"), ["emitted", "emitted"])
+        self.assertEqual(j.visit_ids[-1].destination, 0)
+        self.assertEqual(other.event_ids.payload, {"enrolled": False, "values": [1, 2]})
+        self.assertEqual(self.profile.event_ids.mapped("name"), ["stop-workflow"])
+        self.assertFalse(c.delivery_ids)
+
+    def test_workflow_event_condition_wait_and_experiment_conversion(self):
+        c = self.experiment_campaign()
+        c.action_schedule()
+        self.delivery.claim_batch()
+        waiting = self.campaign(
+            [
+                dict(
+                    kind="until",
+                    rule_ids=[Command.create(dict(source="event", key="activated"))],
+                ),
+                self.email(),
+            ]
+        )
+        waiting.step_ids[0].yes_id = waiting.step_ids[1]
+        waiting.action_schedule()
+        self.delivery.claim_batch()
+        self.assertTrue(waiting.journey_ids.wait_deadline)
+        source = self.campaign(
+            [
+                dict(
+                    kind="send_event",
+                    emitted_name="skipped-event",
+                    condition_event="absent",
+                ),
+                dict(kind="send_event", emitted_name="activated"),
+            ]
+        )
+        source.action_schedule()
+        self.delivery.claim_batch()
+        self.delivery.claim_batch()
+        self.assertEqual(
+            source.journey_ids.visit_ids.mapped("outcome"), ["skipped", "emitted"]
+        )
+        self.assertEqual(self.profile.event_ids.mapped("name"), ["activated"])
+        self.assertEqual(len(waiting.delivery_ids), 1)
+        self.env.invalidate_all()
+        self.assertEqual(sum(c.path_result_ids.mapped("converted")), 1)

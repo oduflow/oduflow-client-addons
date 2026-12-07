@@ -44,7 +44,16 @@ class Campaign(models.Model):
         reachable = {0}
         revision = []
         traced = bool(
-            {"branch", "until", "window", "split", "cohort", "experiment", "set_attributes"}
+            {
+                "branch",
+                "until",
+                "window",
+                "split",
+                "cohort",
+                "experiment",
+                "set_attributes",
+                "send_event",
+            }
             & set(steps.mapped("kind"))
         )
         traced = traced or any(
@@ -134,8 +143,7 @@ class Campaign(models.Model):
                 if step.kind == "experiment"
                 else [],
                 port_labels={
-                    route._port(): route._graph_label()
-                    for route in step.route_ids
+                    route._port(): route._graph_label() for route in step.route_ids
                 },
                 outputs={
                     port: target.id
@@ -262,6 +270,13 @@ class Journey(models.Model):
 
     has_named_routes = fields.Boolean(compute="_compute_has_named_routes")
 
+    has_emitted_events = fields.Boolean(compute="_compute_has_emitted_events")
+
+    @api.depends("visit_ids.emitted_event_id")
+    def _compute_has_emitted_events(self):
+        for journey in self:
+            journey.has_emitted_events = bool(journey.visit_ids.emitted_event_id)
+
     @api.depends("visit_ids.route_name")
     def _compute_has_named_routes(self):
         for journey in self:
@@ -314,6 +329,7 @@ class Visit(models.Model):
         [
             ("visited", "Visited"),
             ("updated", "Attributes set"),
+            ("emitted", "Event recorded"),
             ("skipped", "Skipped"),
             ("yes", "Yes"),
             ("no", "No"),
@@ -322,6 +338,9 @@ class Visit(models.Model):
             ("routed", "Path selected"),
         ],
         required=True,
+    )
+    emitted_event_id = fields.Many2one(
+        "oducustomer.event", string="Recorded event", ondelete="restrict"
     )
     route_name = fields.Char(string="Selected path")
     destination = fields.Integer(string="Next step")

@@ -10,3 +10,4 @@ from . import routes
 from . import email_policy
 from . import path_experiment
 from . import journey_attributes
+from . import workflow_event

@@ -55,7 +55,9 @@ class Step(models.Model):
 
     def _publish(self, position):
         spec = super()._publish(position)
-        if self.kind != "set_attributes":
+        if self.kind not in ("set_attributes", "send_event") or (
+            self.kind == "send_event" and self.event_data_mode == "json"
+        ):
             return spec
         assignments = {}
         for row in self.assignment_ids:
@@ -68,7 +70,7 @@ class Step(models.Model):
                     )
                 )
             assignments[key] = {"source": row.source, "value": value}
-        if not assignments:
+        if self.kind == "set_attributes" and not assignments:
             raise ValidationError(
                 self.env._("Add at least one journey attribute assignment.")
             )
@@ -89,7 +91,7 @@ class Journey(models.Model):
                 journey.attribute_overrides or {}
             )
 
-    def _assign_attributes(self, assignments):
+    def _resolve_assignments(self, assignments):
         # All sources see the state on entry to the card, including a key another row overwrites.
         sources = {
             "journey": self.attributes or {},
@@ -104,6 +106,10 @@ class Journey(models.Model):
                 value = attrs.get(value) if isinstance(attrs, dict) else None
             if value is not None:
                 updates[key] = value
+        return updates
+
+    def _assign_attributes(self, assignments):
+        updates = self._resolve_assignments(assignments)
         if updates:
             self.attribute_overrides = (self.attribute_overrides or {}) | updates
         return "updated" if updates else "skipped"

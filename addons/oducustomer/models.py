@@ -90,6 +90,18 @@ class Event(models.Model):
         "oducustomer.profile", required=True, index=True, ondelete="cascade"
     )
     payload = fields.Json(default=dict)
+    source_journey_id = fields.Many2one(
+        "oducustomer.journey",
+        string="Source enrollment",
+        readonly=True,
+        index="btree_not_null",
+        ondelete="restrict",
+    )
+    source_position = fields.Integer(string="Workflow step", readonly=True)
+    _one_emission = models.Constraint(
+        "UNIQUE(source_journey_id, source_position)",
+        "This enrollment has already emitted an event at this step.",
+    )
     _identity = models.Constraint("UNIQUE(external_id)", "Event ID already recorded.")
 
     @api.model
@@ -104,16 +116,31 @@ class Event(models.Model):
             raise ValidationError(
                 self.env._("Supply an existing profile, event ID and name.")
             )
+        self._record_event(profile, event_id, name, payload)
+        return True
+
+    def _record_event(
+        self, profile, event_id, name, payload, journey=None, position=None
+    ):
         self.env.cr.execute(
             """
-            INSERT INTO oducustomer_event (profile_id, external_id, name, create_date, create_uid, payload)
-            VALUES (%s,%s,%s,statement_timestamp() AT TIME ZONE 'UTC',%s,%s::jsonb)
-            ON CONFLICT (external_id) DO NOTHING RETURNING id
+            INSERT INTO oducustomer_event (profile_id, external_id, name, create_date, create_uid, payload, source_journey_id, source_position)
+            VALUES (%s,%s,%s,statement_timestamp() AT TIME ZONE 'UTC',%s,%s::jsonb,%s,%s)
+            ON CONFLICT DO NOTHING RETURNING id
         """,
-            [profile.id, event_id, name, self.env.uid, json.dumps(payload or {})],
+            [
+                profile.id,
+                event_id,
+                name,
+                self.env.uid,
+                json.dumps(payload or {}),
+                journey.id if journey else None,
+                position,
+            ],
         )
         inserted = self.env.cr.fetchone()
         if inserted:
+            profile.invalidate_recordset(["event_ids"])
             for campaign in self.env["oducustomer.campaign"].search(
                 [
                     ("state", "=", "running"),
@@ -136,17 +163,28 @@ class Event(models.Model):
             )
             waiting.write({"state": "exit"})
             self.env["oducustomer.delivery"]._wake()
+            return self.browse(inserted[0])
+        if journey:
+            previous = self.search(
+                [
+                    ("source_journey_id", "=", journey.id),
+                    ("source_position", "=", position),
+                ],
+                limit=1,
+            )
+            if previous:
+                return previous
         else:
             previous = self.search([("external_id", "=", event_id)], limit=1)
             if (
-                previous.profile_id != profile
-                or previous.name != name
-                or (previous.payload or {}) != (payload or {})
+                previous.profile_id == profile
+                and previous.name == name
+                and (previous.payload or {}) == (payload or {})
             ):
-                raise ValidationError(
-                    self.env._("Event ID already belongs to a different event.")
-                )
-        return True
+                return previous
+        raise ValidationError(
+            self.env._("Event ID already belongs to a different event.")
+        )
 
 
 class Segment(models.Model):
@@ -423,8 +461,12 @@ class Campaign(models.Model):
         self.invalidate_recordset()
         if self.state != "draft":
             return
-        if not self.step_ids or not any(step.kind == "email" for step in self.step_ids):
-            raise UserError(self.env._("Add an email step before scheduling."))
+        if not self.step_ids or not any(
+            step.kind in ("email", "send_event") for step in self.step_ids
+        ):
+            raise UserError(
+                self.env._("Add an email or Send Event step before scheduling.")
+            )
         if self.trigger == "event" and not self.trigger_event:
             raise ValidationError(self.env._("Choose a trigger event."))
         revision = self._publish_workflow()
@@ -454,6 +496,7 @@ class Step(models.Model):
             ("cohort", "Random Cohort"),
             ("experiment", "Path experiment"),
             ("set_attributes", "Set Journey Attributes"),
+            ("send_event", "Send Event"),
         ],
         required=True,
         default="email",
@@ -535,6 +578,7 @@ class Step(models.Model):
                 "cohort",
                 "experiment",
                 "set_attributes",
+                "send_event",
             ):
                 step.summary = (
                     step.label
@@ -707,6 +751,12 @@ class Journey(models.Model):
                 outcome = "skipped"
             elif kind == "set_attributes":
                 outcome = self._assign_attributes(step["assignments"])
+            elif kind == "send_event":
+                event = self._emit_event(step, offset + 1)
+                outcome = "emitted"
+                exposure["emitted_event_id"] = event.id
+                if event.profile_id == self.profile_id:
+                    events.add(event.name)
             elif kind == "window":
                 opening = self._window_due(step, now)
                 if opening > now:
@@ -726,9 +776,13 @@ class Journey(models.Model):
                         outcome=outcome,
                         route_name=route_name,
                         **exposure,
-                        destination=following + 1 if following < len(revision) else 0,
+                        destination=following + 1
+                        if self.state != "exit" and following < len(revision)
+                        else 0,
                     )
                 )
+            if outcome == "emitted" and self.state == "exit":
+                return
             if outcome == "visited" and kind == "wait":
                 due += timedelta(
                     minutes=random.randint(step["minimum"], step["maximum"])
