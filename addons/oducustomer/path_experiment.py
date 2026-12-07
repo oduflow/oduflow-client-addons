@@ -1,5 +1,6 @@
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
+from odoo.tools import SQL
 
 
 class Step(models.Model):
@@ -109,9 +110,10 @@ class PathResult(models.Model):
     difference = fields.Char(string="Δ vs holdout (pp)", readonly=True)
 
     @property
-    def _table_query(self):
+    def _table_sql(self):
         # A re-entry may send another email, but it does not restart measurement.
-        return """
+        return SQL(
+            """(
             WITH first_visits AS (
                 SELECT v.experiment_route_id AS route_id, j.profile_id, MIN(v.exposed_at) AS started
                   FROM oducustomer_visit v JOIN oducustomer_journey j ON j.id = v.journey_id
@@ -145,4 +147,6 @@ class PathResult(models.Model):
                    CASE WHEN is_control OR rate IS NULL OR baseline IS NULL THEN '—'
                         ELSE round(rate-baseline, 2)::text END AS difference
               FROM comparison
-        """
+        )""",
+            to_flush=super()._table_sql.to_flush,
+        )
