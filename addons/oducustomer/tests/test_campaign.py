@@ -130,6 +130,42 @@ class TestEmailCampaign(TransactionCase):
         c.delivery_ids.with_user(self.user).action_skip_email()
         self.assertEqual(counts(), [0, 0, 0])
 
+    def test_delay_followed_by_closed_window_keeps_distinct_counts(self):
+        c = self.campaign(
+            [
+                dict(kind="wait", min_minutes=5, max_minutes=5),
+                dict(
+                    kind="window",
+                    window_zone="UTC",
+                    window_start="09:00",
+                    window_end="17:00",
+                ),
+                dict(kind="send_event", emitted_name="window-opened"),
+            ],
+            trigger="api",
+        )
+        c.action_schedule()
+        start = fields.Datetime.to_datetime("2026-12-07 08:00:00")
+        j = self.env["oducustomer.journey"].create(
+            dict(
+                campaign_id=c.id, profile_id=self.profile.id, state="waiting", due=start
+            )
+        )
+
+        def counts():
+            return [n["waiting_count"] for n in c.workflow_graph()["nodes"]]
+
+        self.assertEqual(counts(), [0, 0, 0])
+        j._advance(start)
+        self.assertEqual(counts(), [1, 0, 0])
+        j._advance(j.due)
+        self.assertEqual(counts(), [0, 1, 0])
+        self.assertEqual(j.due, start + timedelta(hours=1))
+        j._advance(j.due)
+        self.assertEqual(counts(), [0, 0, 0])
+        with self.assertRaises(AccessError):
+            self.env["oducustomer.waiting.contact"].with_user(self.user).search([])
+
     def test_service_preference_commit_precedes_smtp(self):
         topic = self.env["oducustomer.topic"].create({"name": "Updates"})
         c = self.campaign()
@@ -438,6 +474,10 @@ class TestEmailCampaign(TransactionCase):
             j = source.journey_ids
             self.assertEqual(
                 (j.state, j.batch_total, j.batch_affected), ("batch", 3, 1)
+            )
+            self.assertEqual(
+                [n["waiting_count"] for n in source.workflow_graph()["nodes"]],
+                [1, 0, 0],
             )
             people[1].segment_ids = [Command.unlink(target.id)]
             people[2].subscribed = False
