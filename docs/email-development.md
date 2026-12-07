@@ -73,3 +73,7 @@ Use a synthetic segment, distinct Mailpit subjects and independent goal names fo
 ## Verify an ordered Wait Until
 
 Campaign 1296 sends an invitation to four synthetic workshop profiles. Verify that each reaches the wait, restart the worker and confirm the same deadlines. Register one, visit the invitation’s tracking link for another, and record both registration and a programme request for a third in one transaction. Allow the last deadline to expire. Compare participant paths with Mailpit by recipient and subject. Draft 1297 is the editable copy.
+
+## Verify trigger-relative waits
+
+Campaign 1411 uses eight synthetic profiles. The entry events use two representations of the same instant, an elapsed target, a future cancellation, missing and malformed fields, a target beyond the timeout and an after-event follow-up. Verify the persisted deadlines across a worker restart. Reconcile Mailpit messages by address and subject, checking that the timed messages arrive at or after the expected UTC instant. Campaign 1412 is the editable copy.

@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=66b64164cb96 lang=pl -->
+<!-- i18n source=user_guide.md sha=490da265adbc lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -118,3 +118,9 @@ W zakładce Path experiments wybierz Decision details, aby sprawdzić cel, minim
 W roboczym schemacie dodaj Wait Until, wybierz Ordered paths i ustaw czas oczekiwania w minutach. Na karcie Wait paths dodaj nazwaną ścieżkę, wybierz cel i dodaj co najmniej jeden warunek. Grupy reguł działają tak samo jak w rozgałęzieniach. Pusty cel kończy ścieżkę uczestnika. Osobno wybierz cel po upływie czasu.
 
 Przeciągnij ścieżki, aby ustalić ich priorytet. Przy każdym sprawdzeniu wygrywa pierwsza pasująca ścieżka. Dla zaproszenia na webinar umieść rejestrację nad prośbą o program. Rejestracja zakończy wtedy ścieżkę uczestnika także po spełnieniu obu warunków. Po upływie czasu skieruj uczestnika do przypomnienia. W Participants → View path zobaczysz nazwę wybranej ścieżki lub wpis Timed out.
+
+## Oczekiwanie na czas ze zdarzenia wyzwalającego
+
+W kampanii wyzwalanej zdarzeniem otwórz Wait Until → Ordered paths. Dodaj ścieżkę, wybierz Trigger event time i wpisz nazwę pola czasu na najwyższym poziomie, na przykład `starts_at`. Wybierz At event time, Before lub After. Dla Before i After podaj dodatnią liczbę minut. Wybierz cel i ustaw priorytet ścieżki względem anulowania oraz pozostałych warunków.
+
+Aby wysłać przypomnienie godzinę przed webinarem, wybierz Before i wpisz 60 minut. Podaj czas ze strefą czasową, na przykład `2026-12-07T18:00:00+02:00`. Jeżeli wyliczony termin już minął w chwili wejścia, ścieżka jest dostępna od razu. Gdy pole jest puste lub nieprawidłowe, pozostałe ścieżki są nadal dostępne. Jeżeli żadna nie pasuje przed końcem oczekiwania ani w chwili jego zakończenia, uczestnik przechodzi do celu wybranego dla limitu czasu.

@@ -117,3 +117,9 @@ Open Path experiments and select Decision details to see the goal, minimum, cuto
 In a draft workflow, add Wait Until, choose Ordered paths and set a timeout in minutes. Under Wait paths, add a named path, choose its destination and add at least one condition. Use the same rule groups as on a branch. Leave the destination empty to finish the journey. Choose the timeout destination separately.
 
 Drag the paths into priority order. On each check the first matching path wins. For a workshop invitation, place Registered above Requested programme. Registration can then finish the journey even when the programme condition also matches. Connect the timeout to a reminder. Participants → View path shows the selected name or Timed out.
+
+## Wait for a time from the triggering event
+
+In an event-triggered campaign, open Wait Until → Ordered paths. Add a path, choose Trigger event time and enter the name of a top-level timestamp field, for example `starts_at`. Select At event time, Before or After. For Before and After enter a positive number of minutes. Choose the destination and place the path in priority order alongside cancellation or other conditions.
+
+For example, set Before to 60 minutes to send a reminder an hour before the webinar. Include a time zone in each timestamp, such as `2026-12-07T18:00:00+02:00`. A target already reached on arrival is immediately eligible. A missing or invalid field leaves the other paths available. If no path qualifies by the timeout, the participant takes the timeout destination.

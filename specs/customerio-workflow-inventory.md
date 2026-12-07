@@ -90,3 +90,7 @@ The tenth card records an event on the current participant or a selected existin
 ## Ordered Wait Until paths delivered
 
 Wait Until now supports named paths with individual rule groups, priority ordering and a separate timeout. The workflow can finish or continue on each output. A matching path takes precedence over timeout for timestamped evidence within the deadline. Elapsed delays per path and waits relative to a trigger timestamp remain open.
+
+## Trigger event time delivered
+
+An ordered Wait Until path may release at a timestamp from the triggering event, or before or after it by a configured number of minutes. The editor displays the field, direction and offset. A cancellation path may take precedence. An independent elapsed delay per path remains open.

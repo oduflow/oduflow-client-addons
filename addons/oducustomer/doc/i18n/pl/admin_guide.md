@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=c378f90896c3 lang=pl -->
+<!-- i18n source=admin_guide.md sha=bc372beaae94 lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw i zablokuj publiczny bazowy URL, aby odnośniki do preferencji były poprawne. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -30,3 +30,5 @@ Kampania wyzwalana zdarzeniem stosuje reguły odbiorców i zapisów do profilu d
 Usługa wysyłki sprawdza zamknięte eksperymenty podczas odświeżania segmentów, zwykle raz na minutę. Jedno z kolejnych odświeżeń kończy ocenę po zamknięciu naboru i upływie wszystkich okresów pomiaru w próbie. Po ponownym uruchomieniu usługa wznawia oczekujące oceny. Raport zachowuje liczebność próby, liczbę konwersji oraz czas decyzji. Przy kopiowaniu eksperymentu ustaw nowy termin zamknięcia.
 
 Po ponownym uruchomieniu usługi dostarczania sprawdź termin oczekiwania i wybraną ścieżkę w widoku Participants. Oczekujący uczestnicy zachowują kolejność ścieżek z opublikowanej kampanii i pierwotny termin.
+
+Jeżeli wiadomość dotarła o nieoczekiwanej porze, porównaj wartość pola i strefę czasową zdarzenia wejściowego z ustawieniami opublikowanej ścieżki oraz terminem oczekiwania uczestnika. Różne strefy mogą wskazywać tę samą chwilę. Ponowne uruchomienie usługi zachowuje termin oczekiwania.

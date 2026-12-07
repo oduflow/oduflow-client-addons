@@ -29,3 +29,5 @@ An event-triggered campaign applies its published audience and enrollment rules 
 The delivery service checks closed automatic experiments during its regular segment refresh, normally once per minute. A later refresh completes the evaluation after the assignment boundary and all sampled observation windows have closed. A service restart resumes outstanding decisions. The report keeps the sample counts and time used for the decision. When duplicating an automatic experiment, set a new closing time on the copy.
 
 After restarting the delivery service, review the condition deadline and the selected path under Participants. Waiting enrollments resume using their original published path order and deadline.
+
+For an unexpectedly timed message, compare the entry event’s timestamp field and offset with the published path and the participant’s condition deadline. Different explicit time zones can represent the same instant. Restarting the service preserves the deadline.

@@ -34,3 +34,5 @@ Send Event bridges workflows through a named profile event. The downstream campa
 Automatic winner selection closes the statistical sample at a fixed time, waits for its last conversion window and selects a path only when its lead clears the required margin against every other path. The default is manual selection.
 
 Wait Until can check several named paths in order with separate conditions and a shared timeout. The participant history records the chosen path.
+
+Event-triggered campaigns can route a waiting participant by a timestamp in the enrollment event, with before and after offsets and a shared timeout.
