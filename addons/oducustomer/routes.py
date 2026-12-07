@@ -25,10 +25,17 @@ class Route(models.Model):
         MATCH_MODES, default="all", required=True, string="Match"
     )
     wait_kind = fields.Selection(
-        [("conditions", "Conditions"), ("event_time", "Trigger event time")],
+        [
+            ("conditions", "Conditions"),
+            ("event_time", "Trigger event time"),
+            ("elapsed", "Elapsed time"),
+        ],
         string="Path type",
         default="conditions",
         required=True,
+    )
+    elapsed_minutes = fields.Integer(
+        string="Minutes after entering this step", default=60
     )
     time_key = fields.Char(string="Timestamp field")
     time_direction = fields.Selection(
@@ -92,12 +99,18 @@ class Route(models.Model):
     @api.depends(
         "rule_ids.description",
         "wait_kind",
+        "elapsed_minutes",
         "time_key",
         "time_direction",
         "time_minutes",
     )
     def _compute_condition_summary(self):
         for route in self:
+            if route.wait_kind == "elapsed":
+                route.condition_summary = self.env._(
+                    "%s min after step entry", route.elapsed_minutes
+                )
+                continue
             if route.wait_kind == "event_time":
                 key = route.time_key or "…"
                 if route.time_direction == "at":
@@ -117,6 +130,19 @@ class Route(models.Model):
 
     def _freeze_wait_path(self, positions):
         self.ensure_one()
+        if self.wait_kind == "elapsed":
+            if not 1 <= self.elapsed_minutes <= self.step_id.timeout_minutes:
+                raise ValidationError(
+                    self.env._(
+                        "Choose a positive delay within the Wait Until timeout for path %s.",
+                        self.name,
+                    )
+                )
+            return dict(
+                name=self.name.strip(),
+                port=self._port(),
+                elapsed_minutes=self.elapsed_minutes,
+            )
         if self.wait_kind == "event_time":
             key = (self.time_key or "").strip()
             if self.step_id.campaign_id.trigger != "event" or not key:

@@ -139,6 +139,10 @@
                     <group string="Email" invisible="kind != 'email'">
                         <field name="template_id" required="kind == 'email'"/><field name="alternate_id"/><field name="b_share" invisible="not alternate_id"/>
                     </group>
+                    <group string="Segment membership" invisible="kind != 'segment_update'">
+                        <field name="target_segment_id" domain="[('kind','=','manual')]" options="{'no_create':True}" required="kind == 'segment_update'"/>
+                        <field name="membership_action" widget="radio"/>
+                    </group>
                     <group string="Profile event" invisible="kind != 'send_event'">
                         <field name="emitted_name" required="kind == 'send_event'" placeholder="e.g. workshop_requested"/>
                         <field name="event_profile_id" placeholder="Current participant" options="{'no_create':True}"/>
@@ -181,6 +185,9 @@
                                 <field name="match_mode" invisible="wait_kind != 'conditions'"/></group><group string="Path">
                                 <field name="target_id" placeholder="Finish" options="{'no_create':True}"
                                     domain="[('campaign_id','=',context.get('wait_campaign_id')),('id','!=',context.get('wait_step_id'))]"/></group></group>
+                            <group string="Timer" invisible="wait_kind != 'elapsed'">
+                                <field name="elapsed_minutes"/>
+                            </group>
                             <group string="Event timing" invisible="wait_kind != 'event_time'">
                                 <group><field name="time_key" placeholder="e.g. starts_at" required="wait_kind == 'event_time'"/>
                                     <field name="time_direction"/></group>

@@ -64,6 +64,7 @@ class Campaign(models.Model):
                 "experiment",
                 "set_attributes",
                 "send_event",
+                "segment_update",
             }
             & set(steps.mapped("kind"))
         )
@@ -346,6 +347,8 @@ class Visit(models.Model):
         [
             ("visited", "Visited"),
             ("updated", "Attributes set"),
+            ("segment_added", "Included in segment"),
+            ("segment_removed", "Excluded from segment"),
             ("emitted", "Event recorded"),
             ("skipped", "Skipped"),
             ("yes", "Yes"),

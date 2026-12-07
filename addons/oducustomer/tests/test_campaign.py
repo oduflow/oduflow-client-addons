@@ -976,6 +976,104 @@ class TestEmailCampaign(TransactionCase):
         self.assertFalse(j.visit_ids[0].route_name)
         self.assertFalse(j.wait_deadline)
 
+    def test_elapsed_path_restart_and_priority(self):
+        for timer_first in (True, False):
+            c = self.campaign(
+                [
+                    dict(kind="until", wait_mode="paths", timeout_minutes=3),
+                    self.email(),
+                ],
+                trigger="event",
+                trigger_event="enter-timer",
+            )
+            gate, mail = c.step_ids
+            gate.route_ids = [
+                Command.create(
+                    dict(
+                        name="Timer",
+                        sequence=1 if timer_first else 3,
+                        wait_kind="elapsed",
+                        elapsed_minutes=4,
+                        target_id=mail.id,
+                    )
+                ),
+                Command.create(
+                    dict(
+                        name="Signal",
+                        sequence=2,
+                        rule_ids=[
+                            Command.create(
+                                dict(source="event", key="signal-" + str(c.id))
+                            )
+                        ],
+                    )
+                ),
+            ]
+            timer = gate.route_ids.filtered(lambda r: r.wait_kind == "elapsed")
+            with self.assertRaises(ValidationError):
+                c.action_schedule()
+            timer.elapsed_minutes = 2
+            c.action_schedule()
+            self.env["oducustomer.event"].track(
+                self.profile.external_id, f"enter-{c.id}", "enter-timer"
+            )
+            j = c.journey_ids
+            now = fields.Datetime.now()
+            j._advance(now)
+            self.env.flush_all()
+            self.env.invalidate_all()
+            j._advance(now + timedelta(seconds=119))
+            self.assertEqual(j.due, now + timedelta(minutes=2))
+            self.assertFalse(j.visit_ids)
+            self.env["oducustomer.event"].track(
+                self.profile.external_id, f"signal-{c.id}", f"signal-{c.id}"
+            )
+            j._advance(now + timedelta(minutes=4))
+            self.assertEqual(
+                j.visit_ids[0].route_name, "Timer" if timer_first else "Signal"
+            )
+
+    def test_manual_segment_action(self):
+        segment = self.env["oducustomer.segment"].create(
+            dict(name="Qualified", kind="domain")
+        )
+
+        def action(operation, **extra):
+            return dict(
+                kind="segment_update",
+                target_segment_id=segment.id,
+                membership_action=operation,
+                **extra,
+            )
+
+        c = self.campaign(
+            [action("add"), action("add"), action("remove", condition_event="never")]
+        )
+        with self.assertRaises(ValidationError):
+            c.action_schedule()
+        segment.kind = "manual"
+        c.action_schedule()
+        self.delivery.claim_batch()
+        self.assertIn(segment, self.profile.segment_ids)
+        self.assertEqual(
+            c.journey_ids.visit_ids.mapped("outcome"),
+            ["segment_added", "segment_added", "skipped"],
+        )
+        removal = self.campaign([action("remove"), action("remove")])
+        removal.action_schedule()
+        self.delivery.claim_batch()
+        self.assertNotIn(segment, self.profile.segment_ids)
+        self.assertIn(self.segment, self.profile.segment_ids)
+        self.assertTrue(self.profile.subscribed)
+        self.assertEqual(
+            removal.journey_ids.visit_ids.mapped("outcome"), ["segment_removed"] * 2
+        )
+        converted = self.campaign([action("add")])
+        converted.action_schedule()
+        segment.kind = "domain"
+        self.delivery.claim_batch()
+        self.assertEqual(converted.journey_ids.visit_ids.outcome, "skipped")
+
     def test_trigger_time_parsing(self):
         from datetime import datetime
         from ..conditions import event_time_target

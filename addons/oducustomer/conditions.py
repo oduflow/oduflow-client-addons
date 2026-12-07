@@ -392,20 +392,25 @@ class Journey(models.Model):
         next_check = deadline
         if "wait_paths" in step:
             for path in step["wait_paths"]:
-                if "time_key" in path:
-                    target = event_time_target(
-                        self.entry_event_id.payload,
-                        path["time_key"],
-                        path["offset_minutes"],
-                    )
+                if "rules" in path:
+                    next_check = min(next_check, now + timedelta(seconds=30))
+                    if not self._matches_rules(path, cutoff):
+                        continue
+                else:
+                    if "elapsed_minutes" in path:
+                        target = deadline - timedelta(
+                            minutes=step["timeout_minutes"] - path["elapsed_minutes"]
+                        )
+                    else:
+                        target = event_time_target(
+                            self.entry_event_id.payload,
+                            path["time_key"],
+                            path["offset_minutes"],
+                        )
                     if target is None or target > deadline:
                         continue
                     if target > now:
                         next_check = min(next_check, target)
-                        continue
-                else:
-                    next_check = min(next_check, now + timedelta(seconds=30))
-                    if not self._matches_rules(path, cutoff):
                         continue
                 self.wait_deadline = False
                 return path["port"], path["name"]

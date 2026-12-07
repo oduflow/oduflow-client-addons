@@ -9,7 +9,7 @@ import random
 import uuid
 from datetime import timedelta
 
-from odoo import api, fields, models
+from odoo import Command, api, fields, models
 from odoo.addons.bus.websocket import WebsocketConnectionHandler
 from odoo.exceptions import AccessError, UserError, ValidationError
 
@@ -460,10 +460,13 @@ class Campaign(models.Model):
         if self.state != "draft":
             return
         if not self.step_ids or not any(
-            step.kind in ("email", "send_event") for step in self.step_ids
+            step.kind in ("email", "send_event", "segment_update")
+            for step in self.step_ids
         ):
             raise UserError(
-                self.env._("Add an email or Send Event step before scheduling.")
+                self.env._(
+                    "Add an email, Send Event or Manual Segment Update step before scheduling."
+                )
             )
         if self.trigger == "event" and not self.trigger_event:
             raise ValidationError(self.env._("Choose a trigger event."))
@@ -495,9 +498,19 @@ class Step(models.Model):
             ("experiment", "Path experiment"),
             ("set_attributes", "Set Journey Attributes"),
             ("send_event", "Send Event"),
+            ("segment_update", "Manual Segment Update"),
         ],
         required=True,
         default="email",
+    )
+    target_segment_id = fields.Many2one(
+        "oducustomer.segment", string="Manual segment", ondelete="restrict"
+    )
+    membership_action = fields.Selection(
+        [("add", "Add participant"), ("remove", "Remove participant")],
+        required=True,
+        default="add",
+        string="Membership change",
     )
     template_id = fields.Many2one("oducustomer.template", ondelete="restrict")
     alternate_id = fields.Many2one(
@@ -518,6 +531,12 @@ class Step(models.Model):
             maximum=self.max_minutes,
             condition=self.condition_event,
         )
+        if self.kind == "segment_update":
+            if self.target_segment_id.kind != "manual":
+                raise ValidationError(self.env._("Choose a manual segment."))
+            spec.update(
+                segment=self.target_segment_id.id, membership=self.membership_action
+            )
         if self.kind == "email":
             spec["tracking"] = self._email_tracking()
         if self.alternate_id:
@@ -581,6 +600,7 @@ class Step(models.Model):
                 "experiment",
                 "set_attributes",
                 "send_event",
+                "segment_update",
             ):
                 step.summary = (
                     step.label
@@ -773,6 +793,17 @@ class Journey(models.Model):
                 step.get("rules") and not self._matches_rules(step)
             ):
                 outcome = "skipped"
+            elif kind == "segment_update":
+                segment = self.env["oducustomer.segment"].browse(step["segment"])
+                if segment.kind != "manual":
+                    outcome = "skipped"
+                else:
+                    add = step["membership"] == "add"
+                    change = (
+                        Command.link(segment.id) if add else Command.unlink(segment.id)
+                    )
+                    self.profile_id.write({"segment_ids": [change]})
+                    outcome = "segment_added" if add else "segment_removed"
             elif kind == "set_attributes":
                 outcome = self._assign_attributes(step["assignments"])
             elif kind == "send_event":
