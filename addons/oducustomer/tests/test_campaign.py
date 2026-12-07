@@ -295,6 +295,45 @@ class TestEmailCampaign(TransactionCase):
             )
         )
 
+    def test_queued_click_can_release_expired_wait(self):
+        from uuid import uuid4
+
+        self.template.body = '<a href="https://example.test/workshop">Workshop</a>'
+        c = self.campaign(
+            [self.email(), dict(kind="until", timeout_minutes=1), self.email()]
+        )
+        invite, gate, follow = c.step_ids
+        gate.write(
+            dict(
+                yes_id=follow.id,
+                rule_ids=[
+                    Command.create(
+                        dict(source="message", message_id=invite.id, metric="click")
+                    )
+                ],
+            )
+        )
+        c.action_schedule()
+        (job,) = self.delivery.claim_batch()
+        self.delivery.authorize_send(job["id"], job["claim"])
+        self.delivery.finish(job["id"], job["claim"], "accepted")
+        self.assertFalse(self.delivery.claim_batch())
+        cutoff = fields.Datetime.now() - timedelta(seconds=5)
+        c.journey_ids.write(dict(wait_deadline=cutoff, due=cutoff))
+        recorded = (cutoff - timedelta(seconds=1)).isoformat()
+        self.assertFalse(self.delivery.claim_batch(tracking_pending_since=recorded))
+        self.assertEqual(c.journey_ids.wait_deadline, cutoff)
+        click = next(t for t in job["tracking_targets"] if t["kind"] == "click")
+        self.delivery.apply_tracking_batch(
+            str(uuid4()),
+            [dict(token=click["token"], hits=1, first_at=recorded, last_at=recorded)],
+        )
+        self.assertEqual(len(self.delivery.claim_batch()), 1)
+        self.assertEqual(
+            c.journey_ids.visit_ids.filtered(lambda v: v.position == 2).outcome,
+            "matched",
+        )
+
     def test_api_send_idempotency(self):
         from odoo.exceptions import ValidationError
 

@@ -25,6 +25,7 @@ class Store:
         self.db.executescript("""
             CREATE TABLE IF NOT EXISTS target(token TEXT PRIMARY KEY, kind TEXT NOT NULL, destination TEXT);
             CREATE TABLE IF NOT EXISTS pending(token TEXT PRIMARY KEY, hits INTEGER NOT NULL, first_at TEXT NOT NULL, last_at TEXT NOT NULL);
+            CREATE INDEX IF NOT EXISTS pending_first ON pending(first_at);
             CREATE TABLE IF NOT EXISTS batch(key TEXT PRIMARY KEY, payload TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS catalog(cursor INTEGER NOT NULL);
             INSERT INTO catalog SELECT 0 WHERE NOT EXISTS (SELECT 1 FROM catalog);
@@ -92,6 +93,17 @@ class Store:
                 )
                 result.append((key, payload))
         return result
+
+    def pending_since(self):
+        # The outbox holds at most one export wave. Include failed, unacknowledged batches.
+        return self.db.execute("""
+            SELECT min(stamp) FROM (
+                SELECT min(first_at) AS stamp FROM pending
+                UNION ALL
+                SELECT min(json_extract(r.value, '$.first_at'))
+                FROM batch b,json_each(b.payload) r
+            )
+        """).fetchone()[0]
 
     def ack(self, key):
         with self.db:

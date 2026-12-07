@@ -180,7 +180,14 @@ async def run():
                     jobs = []
                     if wake.is_set() or loop.time() >= claim_at:
                         wake.clear()
-                        jobs = await rpc("claim_batch", {})
+                        jobs = await rpc(
+                            "claim_batch",
+                            {
+                                "tracking_pending_since": await spool.call(
+                                    "pending_since"
+                                )
+                            },
+                        )
                         last_contact = loop.time()
                         claim_at = loop.time() + (0 if jobs else 10)
                     if jobs:

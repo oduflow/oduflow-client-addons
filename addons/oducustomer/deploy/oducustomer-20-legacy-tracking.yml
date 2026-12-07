@@ -1,0 +1,7 @@
+# Oduflow team 1 development stack. Route existing email URLs to the same worker.
+http:
+  routers:
+    oducustomer-20-legacy-tracking:
+      entryPoints: [web]
+      rule: 'Host(`oducustomer-20.oduflow.io`) && PathPrefix(`/oducustomer/track/`)'
+      service: oduflow-1-svc-oducustomer-service-route-2@docker
