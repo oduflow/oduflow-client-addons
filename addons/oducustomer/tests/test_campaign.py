@@ -2234,6 +2234,45 @@ class TestEmailCampaign(TransactionCase):
                 j._named_path(dict(spec, sticky=False))
                 draw.assert_called_with(gate.id, j.id)
 
+    def test_random_cohort_counts_repeated_passages_per_output(self):
+        from unittest.mock import patch
+
+        c = self.campaign(
+            [
+                dict(kind="cohort", sticky_cohort=False),
+                dict(kind="send_event", emitted_name="cohort-finished"),
+            ],
+            trigger="api",
+        )
+        gate, end = c.step_ids
+        gate.route_ids = [
+            Command.create(dict(name=name, share=share, target_id=end.id))
+            for name, share in [("A", 30), ("B", 30), ("C", 40)]
+        ]
+        c.action_schedule()
+        self.user.group_ids = [
+            Command.link(self.env.ref("oducustomer.group_api_sender").id)
+        ]
+        sender = self.env["oducustomer.send.request"].with_user(self.user)
+        for i, bucket in enumerate([0, 0, 50]):
+            sender.send(c.id, f"cohort-passage-{i}", self.profile.external_id)
+            with patch.object(type(c.journey_ids), "_bucket", return_value=bucket):
+                self.delivery.claim_batch()
+        a, b, unused = gate.route_ids
+        self.assertEqual(
+            c.workflow_graph()["nodes"][0]["passed_counts"],
+            {a._port(): 1, b._port(): 1},
+        )
+        rows = self.env["oducustomer.branch.contact"].search(
+            [("campaign_id", "=", c.id)]
+        )
+        self.assertEqual(rows.profile_id, self.profile)
+        self.assertEqual(
+            {row.branch_port: row.passages for row in rows},
+            {a._port(): 2, b._port(): 1},
+        )
+        self.assertFalse(rows.filtered(lambda row: row.branch_port == unused._port()))
+
     def test_split_segment_foreign_target_and_order(self):
         from odoo.exceptions import ValidationError
 
@@ -2530,6 +2569,18 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual(
             (treatment.participants, treatment.converted, treatment.rollout), (0, 0, 1)
         )
+        holdout_port, treatment_port = [route._port() for route in step.route_ids]
+        self.assertEqual(
+            campaign.workflow_graph()["nodes"][0]["passed_counts"],
+            {holdout_port: 1, treatment_port: 1},
+        )
+        rows = self.env["oducustomer.branch.contact"].search(
+            [("campaign_id", "=", campaign.id)]
+        )
+        self.assertEqual(
+            {row.branch_port: (row.profile_id, row.passages) for row in rows},
+            {holdout_port: (self.profile, 2), treatment_port: (new, 2)},
+        )
         self.assertTrue(treatment.is_winner)
         self.assertTrue(control.has_winner)
         self.assertFalse(control.is_winner)
@@ -2550,6 +2601,14 @@ class TestEmailCampaign(TransactionCase):
         self.env.invalidate_all()
         self.assertEqual(c.path_result_ids.filtered("is_winner").rollout, 1)
         self.assertFalse(other.path_result_ids.filtered("has_winner"))
+        holdout = c.step_ids[0].route_ids.filtered("is_control")
+        self.assertEqual(
+            c.workflow_graph()["nodes"][0]["passed_counts"], {holdout._port(): 1}
+        )
+        row = self.env["oducustomer.branch.contact"].search(
+            [("campaign_id", "=", c.id), ("branch_port", "=", holdout._port())]
+        )
+        self.assertEqual(row.action_open_contact()["res_id"], self.profile.id)
 
     def test_journey_assignments_isolate_reentry_and_survive_wait(self):
         def row(key, source, value):

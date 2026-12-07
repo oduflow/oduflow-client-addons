@@ -17,7 +17,7 @@ from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools import SQL
 
 
-BRANCH_REPORT_KINDS = {"branch", "split", "until"}
+BRANCH_REPORT_KINDS = {"branch", "split", "until", "cohort", "experiment"}
 
 
 class ProfileAttributes(fields.Json):
