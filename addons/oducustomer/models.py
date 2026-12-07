@@ -159,6 +159,7 @@ class Event(models.Model):
         inserted = self.env.cr.fetchone()
         if inserted:
             profile.invalidate_recordset(["event_ids"])
+            profile._mark_segment_changes()
             for campaign in self.env["oducustomer.campaign"].search(
                 [
                     ("state", "=", "running"),
@@ -449,27 +450,6 @@ class Campaign(models.Model):
             raise AccessError(self.env._("Use Schedule to publish a revision."))
         return super().write(values)
 
-    def _enroll(self, profile=None, request_id=None, entry_event_id=None):
-        audience = self.segment_id._audience(profile)
-        if not audience:
-            return 0
-        self.env.cr.execute(
-            """
-            INSERT INTO oducustomer_journey (campaign_id,profile_id,position,due,state,request_id,entry_event_id)
-            SELECT %s,id,0,%s,'waiting',%s,%s FROM unnest(%s::int[]) AS id
-            ON CONFLICT (campaign_id,profile_id,request_id) DO NOTHING
-        """,
-            [
-                self.id,
-                max(self.starts_at, fields.Datetime.now()),
-                request_id,
-                entry_event_id,
-                audience.ids,
-            ],
-        )
-
-        return self.env.cr.rowcount
-
     def action_schedule(self):
         self.ensure_one()
         self.check_access("write")
@@ -490,7 +470,7 @@ class Campaign(models.Model):
         revision = self._publish_workflow()
         super(Campaign, self).write({"state": "running", "revision": revision})
         if self.trigger in ("audience", "segment"):
-            self._enroll()
+            self._freeze_audience()
         self.env["oducustomer.delivery"]._wake()
 
 
@@ -732,12 +712,32 @@ class Journey(models.Model):
 
     def _advance(self, now):
         campaign = self.campaign_id
-        events = set(self.profile_id.event_ids.mapped("name"))
+        revision = campaign.revision
+        required = {campaign.goal_event} if campaign.goal_event else set()
+        for step in revision[self.position :]:
+            if step.get("condition"):
+                required.add(step["condition"])
+            if step.get("predicate") == "event":
+                required.add(step["event"])
+        events = (
+            {
+                name
+                for (name,) in self.env["oducustomer.event"]._read_group(
+                    [
+                        ("profile_id", "=", self.profile_id.id),
+                        ("name", "in", list(required)),
+                    ],
+                    ["name"],
+                    [],
+                )
+            }
+            if required
+            else set()
+        )
         if not self._eligible() or campaign.goal_event in events:
             self.state = "exit"
             return
         due = self.due
-        revision = campaign.revision
         offset = self.position
         while offset < len(revision):
             step = revision[offset]
@@ -905,13 +905,7 @@ class Delivery(models.Model):
     @api.model
     def refresh_segments(self):
         self._worker()
-        campaigns = (
-            self.env["oducustomer.campaign"]
-            .sudo()
-            .search([("state", "=", "running"), ("trigger", "=", "segment")])
-        )
-        for campaign in campaigns:
-            campaign._enroll()
+        self._admission_tick()
         self.env["oducustomer.step"].sudo()._evaluate_due_experiments()
         return True
 
@@ -930,6 +924,7 @@ class Delivery(models.Model):
     def claim_batch(self, tracking_pending_since=None, include_progress=False):
         self._worker()
         self.env.flush_all()
+        more_admissions = self._admission_tick() if include_progress else False
         now = fields.Datetime.now()
         deliveries = self.sudo()
         self.env.cr.execute(
@@ -945,14 +940,21 @@ class Delivery(models.Model):
         deliveries.flush_model()
         self.env.cr.execute(
             """UPDATE oducustomer_delivery SET state='pending', claim=NULL
-                               WHERE state='claimed' AND claimed_at < %s RETURNING id""",
+                               WHERE id IN (SELECT id FROM oducustomer_delivery
+                               WHERE state='claimed' AND claimed_at < %s
+                               ORDER BY claimed_at,id LIMIT 128 FOR UPDATE SKIP LOCKED) RETURNING id""",
             [now - timedelta(minutes=5)],
         )
         deliveries.browse(
             [row[0] for row in self.env.cr.fetchall()]
         ).invalidate_recordset(["state", "claim"], flush=False)
         stale = deliveries.search(
-            [("state", "=", "sending"), ("claimed_at", "<", now - timedelta(minutes=5))]
+            [
+                ("state", "=", "sending"),
+                ("claimed_at", "<", now - timedelta(minutes=5)),
+            ],
+            order="claimed_at,id",
+            limit=128,
         )
         if stale:
             self.env.cr.execute(
@@ -1013,7 +1015,10 @@ class Delivery(models.Model):
                 )
             )
         if include_progress:
-            return {"jobs": batch, "more_due": len(journey_ids) == 64}
+            return {
+                "jobs": batch,
+                "more_due": more_admissions or len(journey_ids) == 64,
+            }
         return batch
 
     @api.model
@@ -1039,7 +1044,9 @@ class Delivery(models.Model):
             )
             return False
         goal = delivery.campaign_id.goal_event
-        if goal and goal in delivery.profile_id.event_ids.mapped("name"):
+        if goal and self.env["oducustomer.event"].sudo().search_count(
+            [("profile_id", "=", delivery.profile_id.id), ("name", "=", goal)], limit=1
+        ):
             delivery._skip_step(
                 self.env._("Campaign exit event received."), exit_journey=True
             )

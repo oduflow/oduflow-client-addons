@@ -269,8 +269,8 @@ class ExternalIngress(models.AbstractModel):
                             **{"payload": None, **row["body"]}, received=received
                         )
                     else:
-                        result = self.env["oducustomer.send.request"].send(
-                            **row["body"]
+                        result = self.env["oducustomer.send.request"]._send(
+                            **row["body"], freeze=True
                         )
                 status = "applied"
             except (TypeError, ValueError, ValidationError, AccessError):

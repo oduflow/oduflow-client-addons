@@ -1,0 +1,231 @@
+"""Private, resumable enrollment work consumed by the email service."""
+
+from datetime import timedelta
+
+from odoo import api, fields, models
+from odoo.tools import SQL
+
+PAGE = 500
+
+
+class AdmissionPage(models.Model):
+    _name = "oducustomer.admission.page"
+    _description = "Frozen audience page"
+    _log_access = False
+
+    campaign_id = fields.Many2one(
+        "oducustomer.campaign", required=True, ondelete="cascade"
+    )
+    request_id = fields.Many2one("oducustomer.send.request", ondelete="cascade")
+    members = fields.Json(required=True)
+    due = fields.Datetime(required=True)
+
+
+class ChangedProfile(models.Model):
+    _name = "oducustomer.changed.profile"
+    _description = "Pending segment membership check"
+    _log_access = False
+
+    profile_id = fields.Many2one(
+        "oducustomer.profile", required=True, ondelete="cascade"
+    )
+    after_campaign = fields.Integer(default=0)
+    _unique_profile = models.Constraint("UNIQUE(profile_id)", "Already queued.")
+
+
+class Profile(models.Model):
+    _inherit = "oducustomer.profile"
+
+    def _mark_segment_changes(self):
+        if self:
+            self.env.cr.execute(
+                """
+                INSERT INTO oducustomer_changed_profile(profile_id,after_campaign)
+                SELECT p,0 FROM unnest(%s::int[]) p
+                WHERE EXISTS(SELECT 1 FROM oducustomer_campaign WHERE state='running' AND trigger='segment')
+                ON CONFLICT(profile_id) DO UPDATE SET after_campaign=0
+            """,
+                [self.ids],
+            )
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        records = super().create(vals_list)
+        records._mark_segment_changes()
+        return records
+
+    def write(self, values):
+        result = super().write(values)
+        self._mark_segment_changes()
+        return result
+
+
+class Segment(models.Model):
+    _inherit = "oducustomer.segment"
+
+    def write(self, values):
+        result = super().write(values)
+        if values.keys() - {"name"}:
+            self.env.cr.execute(
+                """
+                UPDATE oducustomer_campaign SET scan_after=0,scan_due=NULL
+                WHERE segment_id=ANY(%s) AND trigger='segment' AND state='running'
+            """,
+                [self.ids],
+            )
+        return result
+
+
+class Campaign(models.Model):
+    _inherit = "oducustomer.campaign"
+
+    scan_after = fields.Integer(readonly=True, copy=False)
+    scan_due = fields.Datetime(readonly=True, copy=False)
+
+    def _insert_members(self, members, due, request_id=None, entry_event_id=None):
+        self.env.execute_query(
+            SQL(
+                """
+            INSERT INTO oducustomer_journey (campaign_id,profile_id,position,due,state,request_id,entry_event_id)
+            SELECT %s,id,0,%s,'waiting',%s,%s FROM (%s) members
+            ON CONFLICT (campaign_id,profile_id,request_id) DO NOTHING
+        """,
+                self.id,
+                due,
+                request_id,
+                entry_event_id,
+                members,
+            )
+        )
+        return self.env.cr.rowcount
+
+    def _enroll(self, profile=None, request_id=None, entry_event_id=None):
+        domain = self.segment_id._audience_domain()
+        if profile is not None:
+            domain &= fields.Domain("id", "in", profile.ids)
+        members = self.env["oducustomer.profile"]._search(domain).select()
+        return self._insert_members(
+            members,
+            max(self.starts_at, fields.Datetime.now()),
+            request_id,
+            entry_event_id,
+        )
+
+    def _freeze_audience(self, request_id=None):
+        profiles = self.env["oducustomer.profile"]
+        domain = self.segment_id._audience_domain()
+        due = max(self.starts_at, fields.Datetime.now())
+        sample = profiles.search(domain, order="id", limit=PAGE + 1)
+        if len(sample) <= PAGE:
+            return self._insert_members(
+                SQL("SELECT unnest(%s::int[]) AS id", sample.ids), due, request_id
+            )
+        # One database snapshot at publication, without materializing the audience in Odoo.
+        rows = self.env.execute_query(
+            SQL(
+                """
+            INSERT INTO oducustomer_admission_page(campaign_id,request_id,due,members)
+            SELECT %s,%s,%s,jsonb_agg(id ORDER BY id)
+            FROM (SELECT id,(row_number() OVER (ORDER BY id)-1)/%s AS page FROM (%s) eligible) numbered
+            GROUP BY page ORDER BY page RETURNING jsonb_array_length(members)
+        """,
+                self.id,
+                request_id,
+                due,
+                PAGE,
+                profiles._search(domain).select(),
+            )
+        )
+        return sum(n for (n,) in rows)
+
+
+class Delivery(models.Model):
+    _inherit = "oducustomer.delivery"
+
+    def _admission_tick(self):
+        cr = self.env.cr
+        cr.execute(
+            "SELECT id,campaign_id,request_id,due,members FROM oducustomer_admission_page ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED"
+        )
+        page = cr.fetchone()
+        campaigns = self.env["oducustomer.campaign"].sudo()
+        if page:
+            page_id, cid, request_id, due, members = page
+            campaigns.browse(cid)._insert_members(
+                SQL("SELECT id FROM oducustomer_profile WHERE id=ANY(%s)", members),
+                due,
+                request_id,
+            )
+            cr.execute("DELETE FROM oducustomer_admission_page WHERE id=%s", [page_id])
+        dirty = self._refresh_changed_profiles(campaigns)
+        scan = self._reconcile_segment_page(campaigns)
+        return bool(page or dirty or scan)
+
+    def _refresh_changed_profiles(self, campaigns):
+        cr = self.env.cr
+        cr.execute("""
+            SELECT id,profile_id,after_campaign FROM oducustomer_changed_profile
+            WHERE after_campaign=(SELECT after_campaign FROM oducustomer_changed_profile ORDER BY id LIMIT 1)
+            ORDER BY id LIMIT 128 FOR UPDATE SKIP LOCKED
+        """)
+        rows = cr.fetchall()
+        if not rows:
+            return False
+        active = campaigns.search(
+            [
+                ("state", "=", "running"),
+                ("trigger", "=", "segment"),
+                ("id", ">", rows[0][2]),
+            ],
+            order="id",
+            limit=4,
+        )
+        profiles = (
+            self.env["oducustomer.profile"].sudo().browse([p for _, p, _ in rows])
+        )
+        for campaign in active:
+            campaign._enroll(profiles)
+        ids = [i for i, _, _ in rows]
+        if len(active) == 4:
+            cr.execute(
+                "UPDATE oducustomer_changed_profile SET after_campaign=%s WHERE id=ANY(%s)",
+                [active[-1].id, ids],
+            )
+        else:
+            cr.execute(
+                "DELETE FROM oducustomer_changed_profile WHERE id=ANY(%s)", [ids]
+            )
+        return True
+
+    def _reconcile_segment_page(self, campaigns):
+        now = fields.Datetime.now()
+        cr = self.env.cr
+        cr.execute(
+            """
+            SELECT id,coalesce(scan_after,0) FROM oducustomer_campaign
+            WHERE state='running' AND trigger='segment' AND (scan_due IS NULL OR scan_due<=%s)
+            ORDER BY scan_due NULLS FIRST,id LIMIT 1 FOR UPDATE SKIP LOCKED
+        """,
+            [now],
+        )
+        row = cr.fetchone()
+        if not row:
+            return False
+        cid, after = row
+        profiles = (
+            self.env["oducustomer.profile"]
+            .sudo()
+            .search([("id", ">", after)], order="id", limit=PAGE)
+        )
+        if profiles:
+            campaigns.browse(cid)._enroll(profiles)
+        more = len(profiles) == PAGE
+        cr.execute(
+            "UPDATE oducustomer_campaign SET scan_after=%s,scan_due=%s WHERE id=%s",
+            [
+                profiles[-1].id if more else 0,
+                now if more else now + timedelta(minutes=15),
+                cid,
+            ],
+        )
+        return True

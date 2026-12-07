@@ -124,6 +124,30 @@ class TestEmailCampaign(TransactionCase):
         with self.assertRaises(AccessError):
             model.apply_requests("sends", rows)
 
+    def test_paged_publication_preserves_original_members(self):
+        from unittest.mock import patch
+        from .. import admission
+
+        p2 = self.env["oducustomer.profile"].create(
+            dict(
+                name="Second",
+                email="p2@example.test",
+                external_id="snapshot-p2",
+                subscribed=True,
+            )
+        )
+        self.segment.write({"profile_ids": [Command.link(p2.id)]})
+        c = self.campaign()
+        with patch.object(admission, "PAGE", 1):
+            c.action_schedule()
+            self.assertFalse(c.journey_ids)
+            self.segment.write({"profile_ids": [Command.unlink(p2.id)]})
+            self.delivery._admission_tick()
+            self.delivery._admission_tick()
+            self.assertEqual(
+                set(c.journey_ids.profile_id.ids), {self.profile.id, p2.id}
+            )
+
     def test_journey_and_long_wait(self):
         steps = [
             dict(kind="wait", min_minutes=1, max_minutes=600),
@@ -466,10 +490,13 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual(len(campaign.journey_ids), 2)
 
     def test_untracked_markup_preserved(self):
-        from ..tracking import _EmailLinks
+        from ..tracking import _email_parts
 
         source = '<!-- header -->\n<div><a href="https://example.test/{{name}}">Hello {{name}}</a> &amp; <a href="#section">Section</a></div>'
-        result = _EmailLinks(source, lambda kind, destination="": "/pixel").render()
+        result = "".join(
+            "/pixel" if isinstance(part, tuple) else part
+            for part in _email_parts(source, {"open": True, "click": True})
+        )
         self.assertTrue(result.startswith(source))
 
     def test_experiment_snapshot_and_assignment(self):

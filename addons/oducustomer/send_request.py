@@ -23,6 +23,16 @@ class SendRequest(models.Model):
     @api.model
     def send(self, campaign_id, request_key, profile_external_id=None, attributes=None):
         """One external request per key, across all API campaigns in this database."""
+        return self._send(campaign_id, request_key, profile_external_id, attributes)
+
+    def _send(
+        self,
+        campaign_id,
+        request_key,
+        profile_external_id=None,
+        attributes=None,
+        freeze=False,
+    ):
         if not self.env.user.has_group("oducustomer.group_api_sender"):
             raise AccessError(self.env._("Email API sender access required."))
         if not isinstance(request_key, str) or not 1 <= len(request_key.strip()) <= 200:
@@ -71,7 +81,11 @@ class SendRequest(models.Model):
         inserted = self.env.cr.fetchone()
         if inserted:
             record = self.sudo().browse(inserted[0])
-            record.enrolled = campaign._enroll(profile, request_id=record.id)
+            record.enrolled = (
+                campaign._freeze_audience(record.id)
+                if freeze and profile is None
+                else campaign._enroll(profile, request_id=record.id)
+            )
             self.env["oducustomer.delivery"]._wake()
         else:
             record = self.sudo().search([("request_key", "=", request_key)], limit=1)

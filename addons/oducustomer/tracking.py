@@ -1,11 +1,11 @@
 import secrets
+from functools import lru_cache
 from html import escape
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
 
 
 from odoo import fields, models
-from odoo.exceptions import UserError
 
 
 def _trackable(url):
@@ -25,16 +25,11 @@ def _trackable(url):
         return False
 
 
-class _EmailLinks(HTMLParser):
-    """Replace only trackable anchor start tags, preserving all other email markup."""
-
-    def __init__(self, source, tracker_url):
+class _LinkPlan(HTMLParser):
+    def __init__(self, source):
         super().__init__(convert_charrefs=False)
         self.source = source
-        self.tracker_url = tracker_url
-        self.line_starts = [0] + [
-            index + 1 for index, char in enumerate(source) if char == "\n"
-        ]
+        self.line_starts = [0] + [i + 1 for i, c in enumerate(source) if c == "\n"]
         self.parts = []
         self.end = 0
 
@@ -44,31 +39,41 @@ class _EmailLinks(HTMLParser):
         destination = (dict(attrs).get("href") or "").strip()
         if not _trackable(destination):
             return
-        url = self.tracker_url("click", destination)
         line, column = self.getpos()
         start = self.line_starts[line - 1] + column
-        self.parts.append(self.source[self.end : start])
-        rendered = []
+        self.parts.extend((self.source[self.end : start], "<a"))
         for name, value in attrs:
             if name == "href":
-                value = url
-            rendered.append(
-                name if value is None else f'{name}="{escape(value, quote=True)}"'
-            )
-        self.parts.append("<a " + " ".join(rendered) + ">")
+                self.parts.extend((' href="', ("click", destination), '"'))
+            else:
+                self.parts.append(
+                    " " + name
+                    if value is None
+                    else f' {name}="{escape(value, quote=True)}"'
+                )
+        self.parts.append(">")
         self.end = start + len(self.get_starttag_text())
 
-    def render(self, track_opens=True, track_clicks=True):
-        body = self.source
-        if track_clicks:
-            self.feed(body)
-            self.close()
-            self.parts.append(body[self.end :])
-            body = "".join(self.parts)
-        if track_opens:
-            pixel = escape(self.tracker_url("open"), quote=True)
-            body += f'<img src="{pixel}" width="1" height="1" alt="">'
-        return body
+
+def _compile_links(body):
+    parser = _LinkPlan(body)
+    parser.feed(body)
+    parser.close()
+    return (*parser.parts, body[parser.end :])
+
+
+_cached_links = lru_cache(maxsize=64)(_compile_links)
+
+
+def _email_parts(body, tracking):
+    parts = (
+        (_cached_links(body) if len(body) <= 65536 else _compile_links(body))
+        if tracking["click"]
+        else (body,)
+    )
+    if tracking["open"]:
+        parts += ('<img src="', ("open", ""), '" width="1" height="1" alt="">')
+    return parts
 
 
 class Step(models.Model):
@@ -124,25 +129,27 @@ class Delivery(models.Model):
             return self.body
         # Claims hold the delivery row lock. Reuse targets across lease recovery.
         trackers = {(t.kind, t.destination or ""): t for t in self.tracker_ids}
-        service_url = self.env.ref("oducustomer.service_config").sudo().public_url
-        if not service_url:
-            raise UserError(
-                self.env._(
-                    "Configure the public tracking URL in Email service before sending tracked email."
-                )
-            )
-        base = service_url.rstrip("/") + "/oducustomer/track/"
-
-        def tracker_url(kind, destination=""):
-            key = (kind, destination)
-            if key not in trackers:
-                trackers[key] = self.env["oducustomer.tracker"].create(
+        base = (
+            self.env.ref("oducustomer.service_config").sudo()._public_origin()
+            + "/oducustomer/track/"
+        )
+        parts = _email_parts(str(self.body or ""), tracking)
+        missing = dict.fromkeys(
+            part for part in parts if isinstance(part, tuple) and part not in trackers
+        )
+        if missing:
+            records = self.env["oducustomer.tracker"].create(
+                [
                     {"delivery_id": self.id, "kind": kind, "destination": destination}
-                )
-            return base + kind + "/" + trackers[key].token
-
-        return _EmailLinks(str(self.body or ""), tracker_url).render(
-            track_opens=tracking["open"], track_clicks=tracking["click"]
+                    for kind, destination in missing
+                ]
+            )
+            trackers.update({(t.kind, t.destination or ""): t for t in records})
+        return "".join(
+            escape(base + part[0] + "/" + trackers[part].token, quote=True)
+            if isinstance(part, tuple)
+            else part
+            for part in parts
         )
 
 

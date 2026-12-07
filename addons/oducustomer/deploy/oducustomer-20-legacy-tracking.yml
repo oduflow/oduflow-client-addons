@@ -3,5 +3,5 @@ http:
   routers:
     oducustomer-20-legacy-tracking:
       entryPoints: [web]
-      rule: 'Host(`oducustomer-20.oduflow.io`) && PathPrefix(`/oducustomer/track/`)'
+      rule: 'Host(`oducustomer-20.oduflow.io`) && (PathPrefix(`/oducustomer/track/`) || PathPrefix(`/oducustomer/preferences/`) || Path(`/json/2/oducustomer.event/track`) || Path(`/json/2/oducustomer.send.request/send`))'
       service: oduflow-1-svc-oducustomer-service-route-2@docker
