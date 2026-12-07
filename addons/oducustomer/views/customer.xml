@@ -140,6 +140,8 @@
                     domain="[('campaign_id','=',campaign_id),('id','!=',id)]" options="{'no_create':True}"/></group></group>
                 <group string="Cohort assignment" invisible="kind != 'cohort'"><field name="sticky_cohort"/></group>
                 <notebook><page string="Paths" invisible="kind not in ['split','cohort']">
+                    <button name="action_distribute_evenly" type="object" string="Distribute evenly" class="btn btn-secondary mb-2"
+                        invisible="kind != 'cohort'"/>
                     <field name="route_ids" nolabel="1"><list editable="bottom">
                         <field name="sequence" widget="handle"/>
                         <field name="name" string="Path name"/>
@@ -149,8 +151,6 @@
                         <field name="share" column_invisible="parent.kind != 'cohort'" sum="Total"/>
                         <field name="target_id" placeholder="Finish" domain="[('campaign_id','=',parent.campaign_id),('id','!=',parent.id)]" options="{'no_create':True}"/>
                     </list></field>
-                    <button name="action_distribute_evenly" type="object" string="Distribute evenly" class="btn btn-secondary mt-2"
-                        invisible="kind != 'cohort'"/>
                 </page><page string="Conditions" invisible="kind in ['split','cohort']">
                     <group><field name="match_mode" string="Match"/></group>
                     <field name="rule_ids" nolabel="1"><list>

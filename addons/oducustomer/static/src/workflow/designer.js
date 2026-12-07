@@ -43,9 +43,16 @@ function arrange(steps) {
         for (const n of row) {
             n.x = left;
             n.y = 20 + ROW * level;
-            n.style = `left:${left}px;top:${n.y}px;width:${n.width}px;height:${HEIGHT}px`;
             left += n.width + GUTTER;
         }
+    }
+    for (const n of [...nodes].reverse()) {
+        const targets = Object.values(n.outputs).map(id => byId.get(id || 0)).filter(Boolean);
+        if (targets.length > 1 && levels.get(n.level).length === 1) {
+            const center = targets.reduce((sum, t) => sum + t.x + t.width / 2, 0) / targets.length;
+            n.x = Math.min(width - n.width, Math.max(0, center - n.width / 2));
+        }
+        n.style = `left:${n.x}px;top:${n.y}px;width:${n.width}px;height:${HEIGHT}px`;
     }
     const edges = [];
     for (const n of nodes) {
@@ -115,6 +122,7 @@ class WorkflowDesigner extends Component {
                 } : {}),
                 default_sequence: Math.max(0, ...graph.nodes.map((n) => n.sequence || 0)) + 10 },
             onRecordSaved: () => this.reload(),
+            onRecordDiscarded: () => this.reload(),
         });
     }
 
