@@ -26,8 +26,14 @@ class Campaign(models.Model):
                     if links:
                         copied.write(links)
                     for old, new in zip(step.route_ids, copied.route_ids, strict=True):
-                        if old.target_id:
-                            new.target_id = mapping[old.target_id.id]
+                        new.write(
+                            dict(
+                                name=old.name,
+                                target_id=mapping[old.target_id.id].id
+                                if old.target_id
+                                else False,
+                            )
+                        )
                     for rule in copied.rule_ids.filtered("message_id"):
                         rule.message_id = mapping.get(rule.message_id.id, False)
         return copies

@@ -689,6 +689,9 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual(
             copied.step_ids[0].route_ids.mapped("target_id"), copied.step_ids[1:3]
         )
+        self.assertEqual(
+            copied.step_ids[0].route_ids.mapped("name"), ["Pro", "Known tier"]
+        )
         self.assertEqual(copied.step_ids[0].no_id, copied.step_ids[-1])
         with self.assertRaises(UserError):
             split.route_ids[0].write(dict(name="Changed"))

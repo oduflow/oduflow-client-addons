@@ -23,9 +23,18 @@ function arrange(steps) {
             }
         }
     }
+    const finish = byId.get(0);
+    for (const n of nodes) {
+        const targets = Object.values(n.outputs);
+        if (targets.length && targets.every(id => !id)) {
+            n.level = finish.level - 1;
+        }
+    }
     const levels = Map.groupBy(nodes, (n) => n.level);
     for (const n of nodes) {
-        n.width = Math.max(CARD, Object.keys(n.outputs).length * 112);
+        const portCount = Object.keys(n.outputs).length;
+        const labelWidth = Math.max(0, ...Object.values(n.port_labels || {}).map(s => s.length * 8 + 30));
+        n.width = Math.max(CARD, portCount * Math.min(240, Math.max(112, labelWidth)));
     }
     const rowWidth = (row) => row.reduce((total, n) => total + n.width + GUTTER, 0);
     const width = Math.max(...Array.from(levels.values(), rowWidth));
