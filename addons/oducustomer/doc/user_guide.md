@@ -143,3 +143,11 @@ In the workflow designer choose Manual Segment Update. Select the manual segment
 Choose Profile event in the campaign's Schedule section and enter the event name. Open Entry filter to add rules for top-level properties of that event. For example, enter plan, select Equals and enter pro. Leave the filter empty to accept every event with the configured name.
 
 Use Contains for a case-sensitive substring, Exists for a value other than null and Negate to invert a rule. Give related rules the same group number and choose how to combine the groups under Match. The first qualifying event enrolls an eligible profile. Earlier events that fail the filter still appear in the profile history. Duplicate a scheduled campaign to edit its rules.
+
+## Create or update a person in a workflow
+
+Add Create or Update Person in the workflow designer. Choose Current participant, a fixed external ID or a top-level trigger event property containing the external ID. For an external ID, choose what happens if the profile is missing. To create it, provide a single email address or the event property containing it. The new profile uses the external ID as its initial name and starts with email consent off. The creation email applies only to new profiles.
+
+On Profile attributes, add a row for each key. Enter fixed text or copy a value from the triggering event, the participant’s existing attributes or the journey. A missing or null source leaves the target key alone. Select Remove to delete a key. The Conditions tab controls whether the card runs. View path shows whether the profile was created, updated, unchanged or skipped because required data was unavailable.
+
+To start a second campaign after an upgrade, create a dynamic segment. Set Profile attribute to plan and Equals text to pro, then select Enter segment in the second campaign. You can inspect the resulting attributes on the profile’s Profile attributes tab. Membership still requires email consent.

@@ -106,3 +106,7 @@ Ordered Wait Until paths now accept elapsed minutes measured from step entry. Th
 ## Entry event filters delivered
 
 Event-triggered campaigns can match named event properties using grouped Equals, Contains and Exists rules with optional negation. Campaign copies carry editable rules. Existing scheduled campaigns with an empty filter retain name-only entry.
+
+## Create or Update Person delivered
+
+The designer supports current-participant and external-ID targets, optional creation with an email, conditional execution and custom attribute assignment or removal. Dynamic segments can use an exact text attribute match to start another campaign.

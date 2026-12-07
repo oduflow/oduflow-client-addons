@@ -135,3 +135,9 @@ A segment_update step freezes its manual segment and membership operation. Stand
 ## Event payload admission
 
 An entry rule belongs to exactly one campaign and has source entry. The shared condition operators support scalar text comparisons, existence and negation. Rules are frozen in group and ID order with the selected grouping mode. Trigger evaluation uses the current event payload before creating a journey. A miss records the event and leaves that profile eligible for a later matching event. Once enrolled, the original entry event is preserved. These semantics apply both to external events admitted by the service and to Send Event steps.
+
+## Create or Update Person
+
+The person action targets the current participant, a fixed external ID or a non-empty string ID from the triggering event. A missing target may be skipped or created using a single fixed or event-sourced email. The external ID is the initial display name. Existing identity, email, topic choices and consent are preserved. Assignment values are evaluated against the current participant’s state on entry, even when a different person is the target. JSON values retain their types, and removal must be explicit. A repeated patch with identical values avoids a profile write. The visit records the outcome for missing identity, unusable creation email and incompatible legacy attribute data.
+
+Dynamic segments optionally combine an exact top-level text attribute match with existing predicates. Membership search, audience publication, point checks and bounded changed-profile admission share the PostgreSQL domain. A number, object, array, boolean or null does not match a text value.

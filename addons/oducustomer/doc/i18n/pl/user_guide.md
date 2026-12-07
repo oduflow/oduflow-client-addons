@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=45d7f9308e8b lang=pl -->
+<!-- i18n source=user_guide.md sha=93a64b907898 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -144,3 +144,11 @@ W edytorze wybierz Manual Segment Update. Wskaż segment ręczny i wybierz Add p
 W sekcji Schedule wybierz Profile event i podaj nazwę zdarzenia. W zakładce Entry filter dodaj reguły dotyczące właściwości najwyższego poziomu tego zdarzenia. Na przykład wpisz plan, wybierz Equals i podaj pro. Pusty filtr akceptuje każde zdarzenie o podanej nazwie.
 
 Contains wyszukuje fragment tekstu z uwzględnieniem wielkości liter, Exists sprawdza obecność wartości innej niż null, a Negate odwraca wynik reguły. Nadaj powiązanym regułom ten sam numer grupy i wybierz sposób łączenia grup w polu Match. Pierwsze pasujące zdarzenie włącza do kampanii profil spełniający warunki. Wcześniejsze zdarzenia niespełniające filtra pozostają w historii profilu. Aby zmienić reguły zaplanowanej kampanii, utwórz jej kopię.
+
+## Tworzenie i aktualizacja profilu w scenariuszu
+
+W edytorze dodaj Create or Update Person. Wybierz bieżącego uczestnika, stały identyfikator zewnętrzny lub pole najwyższego poziomu zdarzenia początkowego zawierające ten identyfikator. Przy identyfikatorze zewnętrznym określ, co zrobić, gdy profil nie istnieje. Aby go utworzyć, podaj pojedynczy adres e-mail lub pole zdarzenia z tym adresem. Nowy profil otrzyma identyfikator zewnętrzny jako początkową nazwę i będzie miał wyłączoną zgodę na e-mail. Adres do utworzenia profilu dotyczy tylko nowych profili.
+
+Na karcie Profile attributes dodaj wiersz dla każdego klucza. Wpisz stały tekst lub skopiuj wartość ze zdarzenia początkowego, z dotychczasowych atrybutów uczestnika albo ze scenariusza. Brak wartości źródłowej lub wartość null zachowuje dotychczasową wartość klucza. Zaznacz Remove, aby usunąć klucz. Zakładka Conditions określa warunki wykonania kroku. W View path sprawdzisz, czy profil utworzono, zaktualizowano, pozostawiono bez zmian lub pominięto z powodu braku danych.
+
+Aby uruchomić drugą kampanię po zmianie planu, utwórz segment dynamiczny. Wpisz plan w polu Profile attribute i pro w Equals text, a w drugiej kampanii wybierz Enter segment. Atrybuty profilu sprawdzisz na karcie Profile attributes. Członkostwo nadal wymaga zgody na e-mail.
