@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=b3ad57eeb0ee lang=pl -->
+<!-- i18n source=admin_guide.md sha=21f62b060fe1 lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw i zablokuj publiczny bazowy URL, aby odnośniki do preferencji były poprawne. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -40,3 +40,5 @@ Jako administrator systemu otwórz OduCustomer → Email service. Ustaw publiczn
 Przechowuj kolejkę śledzenia na trwałym wolumenie z prawem zapisu. Zachowuj katalog tokenów i niepotwierdzone partie podczas aktualizacji. Do wykonywania kopii używaj interfejsu kopii zapasowych SQLite. Opis wdrożenia zawiera regułę routingu dla starego hosta, sposób montowania poświadczeń oraz procedurę odtwarzania.
 
 W Email service sekcja Tracking queue pokazuje liczbę przyjętych otwarć i kliknięć oczekujących na potwierdzenie z Odoo. Każde powtórne żądanie liczy się osobno. Licznik obejmuje także zdarzenia w partiach oczekujących na odpowiedź lub ponowienie. Otwarty formularz odświeża się co dziesięć sekund i pokazuje czas ostatniego raportu w strefie czasowej użytkownika. Do chwili otrzymania pierwszego raportu wyświetla komunikat o oczekiwaniu. Po minucie bez raportu pojawia się ostrzeżenie, że widoczna liczba to ostatnia znana wartość. Zero w aktualnym raporcie oznacza, że w chwili pomiaru kolejka była pusta.
+
+Oldest waiting event pokazuje, jak długo najstarsze otwarcie lub kliknięcie czekało w chwili pomiaru. Uwzględnia zdarzenia w partiach oczekujących na ponowienie. Przy pustej kolejce widać „Queue empty”. Events confirmed in the last minute pokazuje liczbę pojedynczych zdarzeń potwierdzonych w ciągu ostatnich 60 sekund. Ponowienie partii nie podwaja wyniku. Po serii żądań kolejka może być już pusta, chociaż wskaźnik nadal jest dodatni. Po utracie połączenia formularz zachowuje wszystkie wartości z ostatniego raportu. Jeśli starsza wersja usługi zgłasza tylko długość kolejki, brakujące pomiary mają oznaczenie „Unavailable”.
