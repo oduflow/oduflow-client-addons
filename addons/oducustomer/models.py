@@ -1171,14 +1171,20 @@ class Delivery(models.Model):
         )
         if stale:
             self.env.cr.execute(
-                """UPDATE oducustomer_delivery SET state='unknown',finished_at=statement_timestamp() AT TIME ZONE 'UTC'
+                """UPDATE oducustomer_delivery SET state='unknown', detail=%s,
+                                          finished_at=statement_timestamp() AT TIME ZONE 'UTC'
                                    WHERE id = ANY(%s) AND state='sending' RETURNING journey_id""",
-                [stale.ids],
+                [
+                    self.env._(
+                        "The service did not confirm the send before its lease expired."
+                    ),
+                    stale.ids,
+                ],
             )
             self.env["oducustomer.journey"].sudo().browse(
                 [r[0] for r in self.env.cr.fetchall() if r[0]]
             ).write({"state": "review"})
-            stale.invalidate_recordset(["state", "finished_at"], flush=False)
+            stale.invalidate_recordset(["state", "detail", "finished_at"], flush=False)
         self.env.cr.execute(
             """
             SELECT d.id FROM oducustomer_delivery d

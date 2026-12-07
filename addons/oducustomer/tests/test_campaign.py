@@ -1113,6 +1113,8 @@ class TestEmailCampaign(TransactionCase):
         self.assertFalse(self.delivery.claim_batch())
         campaign.delivery_ids.invalidate_recordset()
         self.assertEqual(campaign.delivery_ids.state, "unknown")
+        self.assertIn("lease expired", campaign.delivery_ids.detail)
+        self.assertTrue(campaign.delivery_ids.finished_at)
         self.assertEqual(campaign.journey_ids.state, "review")
 
     def test_topic_and_dynamic_segment(self):
