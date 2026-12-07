@@ -2048,6 +2048,71 @@ class TestEmailCampaign(TransactionCase):
         (job,) = self.delivery.claim_batch()
         self.assertEqual(c.delivery_ids.step_sequence, 2)
 
+    def test_branch_contacts_count_distinct_profiles_by_published_output(self):
+        c = self.campaign(
+            [
+                dict(
+                    kind="branch",
+                    rule_ids=[
+                        Command.create(
+                            dict(source="journey", key="tier", comparison="exists")
+                        )
+                    ],
+                ),
+                dict(kind="split", split_source="journey", split_key="tier"),
+                dict(kind="send_event", emitted_name="branch-complete"),
+            ],
+            trigger="api",
+        )
+        branch, split, end = c.step_ids
+        branch.yes_id = split
+        split.write(
+            dict(
+                no_id=end.id,
+                route_ids=[
+                    Command.create(
+                        dict(name="All others", value="pro", target_id=end.id)
+                    ),
+                    Command.create(
+                        dict(name="Empty path", value="empty", target_id=end.id)
+                    ),
+                ],
+            )
+        )
+        self.assertIsNone(c.workflow_graph()["nodes"][0]["passed_counts"])
+        c.action_schedule()
+        self.user.group_ids = [
+            Command.link(self.env.ref("oducustomer.group_api_sender").id)
+        ]
+        sender = self.env["oducustomer.send.request"].with_user(self.user)
+        for i, attrs in enumerate(
+            [{"tier": "pro"}, {"tier": "pro"}, {"tier": "trial"}, {}]
+        ):
+            sender.send(
+                c.id, f"branch-test-{i}", self.profile.external_id, attributes=attrs
+            )
+        self.delivery.claim_batch()
+        self.assertEqual(set(c.journey_ids.mapped("state")), {"done"})
+        first_port = split.route_ids[0]._port()
+        nodes = c.workflow_graph()["nodes"]
+        self.assertEqual(nodes[0]["passed_counts"], {"yes": 1, "no": 1})
+        self.assertEqual(nodes[1]["passed_counts"], {first_port: 1, "otherwise": 1})
+        self.assertIsNone(nodes[2]["passed_counts"])
+        report = self.env["oducustomer.branch.contact"]
+        with self.assertRaises(AccessError):
+            report.with_user(self.user).search([])
+        domain = [("campaign_id", "=", c.id), ("step_number", "=", 2)]
+        named = report.search(domain + [("branch_port", "=", first_port)])
+        self.assertEqual((named.profile_id, named.passages), (self.profile, 2))
+        self.assertEqual(named.action_open_contact()["res_id"], self.profile.id)
+        self.assertTrue(named.first_passed <= named.last_passed)
+        self.assertEqual(
+            report.search(domain + [("branch_port", "=", "otherwise")]).passages, 1
+        )
+        self.assertFalse(
+            report.search(domain + [("branch_port", "=", split.route_ids[1]._port())])
+        )
+
     def test_multi_split_priority_copy_and_fallback(self):
         from odoo.exceptions import UserError
 

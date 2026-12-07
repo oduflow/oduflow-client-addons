@@ -46,3 +46,11 @@
     &.has-waiters { background: #dbefe9; color: #185646; font-weight: 600; }
     &:hover, &:focus-visible { text-decoration: underline; }
 }
+
+.o_oc_designer .o_oc_ports .o_oc_branch_count {
+    padding: 2px 6px;
+    line-height: 16px;
+    span, strong { display: block; overflow: hidden; text-overflow: ellipsis; }
+    strong { font-size: .82rem; }
+    &:hover strong, &:focus-visible strong { text-decoration: underline; }
+}

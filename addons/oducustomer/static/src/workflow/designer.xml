@@ -34,7 +34,17 @@
                                     t-on-click="() => this.openWaiting(n)">
                                 <i class="fa fa-clock-o me-1" aria-hidden="true"/><t t-out="this.waitingLabel(n)"/>
                             </button>
-                            <div class="o_oc_ports" t-if="n.id">
+                            <div class="o_oc_ports" t-if="n.passed_counts">
+                                <button t-foreach="Object.keys(n.outputs)" t-as="port" t-key="port" type="button"
+                                        class="o_oc_branch_count" t-att-data-port="port"
+                                        t-att-title="this.portName(n,port) + ' · ' + this.passedLabel(n,port)"
+                                        t-att-aria-label="n.name + ' · ' + this.portName(n,port) + ' · ' + this.passedLabel(n,port)"
+                                        t-on-click="() => this.openBranch(n,port)">
+                                    <span t-out="this.portName(n,port)"/>
+                                    <strong t-out="this.passedLabel(n,port)"/>
+                                </button>
+                            </div>
+                            <div class="o_oc_ports" t-elif="n.id">
                                 <button t-foreach="Object.keys(n.outputs)" t-as="port" t-key="port" type="button"
                                         t-att-disabled="!this.state.graph.draft || this.state.busy || n.locked_ports?.includes(port)" t-att-data-port="port" t-att-title="this.portName(n,port)"
                                         t-att-aria-label="n.name + ' · ' + this.portName(n,port)"

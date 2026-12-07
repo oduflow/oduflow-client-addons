@@ -995,6 +995,7 @@ class Journey(models.Model):
                         label=step["label"],
                         outcome=outcome,
                         route_name=route_name,
+                        branch_port=port if kind in ("branch", "split") else False,
                         **visit_values,
                         destination=following + 1
                         if self.state != "exit" and following < len(revision)

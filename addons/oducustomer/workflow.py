@@ -159,6 +159,18 @@ class Campaign(models.Model):
                     [("campaign_id", "=", self.id)], ["step_number"], ["__count"]
                 )
             )
+        passed = {}
+        if self.state != "draft" and any(
+            step.kind in ("branch", "split") for step in steps
+        ):
+            for number, port, total in self.env[
+                "oducustomer.branch.contact"
+            ]._read_group(
+                [("campaign_id", "=", self.id)],
+                ["step_number", "branch_port"],
+                ["__count"],
+            ):
+                passed.setdefault(number, {})[port] = total
         nodes = [
             dict(
                 id=step.id,
@@ -167,6 +179,9 @@ class Campaign(models.Model):
                 or step.display_name,
                 sequence=step.sequence,
                 waiting_count=counts.get(i + 1, 0),
+                passed_counts=passed.get(i + 1, {})
+                if self.state != "draft" and step.kind in ("branch", "split")
+                else None,
                 locked_ports=[r._port() for r in step.route_ids if r.is_control]
                 if step.kind == "experiment"
                 else [],
@@ -188,7 +203,29 @@ class Campaign(models.Model):
         )
 
 
+class WorkflowContact(models.AbstractModel):
+    _name = "oducustomer.workflow.contact"
+    _description = "Workflow contact report"
+    _rec_name = "profile_id"
+
+    campaign_id = fields.Many2one("oducustomer.campaign", readonly=True)
+    step_number = fields.Integer(readonly=True)
+    profile_id = fields.Many2one("oducustomer.profile", string="Contact", readonly=True)
+
+    def action_open_contact(self):
+        self.ensure_one()
+        self.check_access("read")
+        return dict(
+            type="ir.actions.act_window",
+            res_model="oducustomer.profile",
+            res_id=self.profile_id.id,
+            views=[(False, "form")],
+            name=self.profile_id.display_name,
+        )
+
+
 class WaitingContact(models.Model):
+    _inherit = "oducustomer.workflow.contact"
     _name = "oducustomer.waiting.contact"
     _description = "Contact waiting at a workflow step"
     _auto = False
@@ -206,9 +243,6 @@ class WaitingContact(models.Model):
         ]
     }
 
-    campaign_id = fields.Many2one("oducustomer.campaign", readonly=True)
-    step_number = fields.Integer(readonly=True)
-    profile_id = fields.Many2one("oducustomer.profile", string="Contact", readonly=True)
     enrollments = fields.Integer(string="Waiting journeys", readonly=True)
     next_check = fields.Datetime(string="Next check", readonly=True)
     deadline = fields.Datetime(string="Condition deadline", readonly=True)
@@ -230,15 +264,40 @@ class WaitingContact(models.Model):
             ),
         )
 
-    def action_open_contact(self):
-        self.ensure_one()
-        self.check_access("read")
-        return dict(
-            type="ir.actions.act_window",
-            res_model="oducustomer.profile",
-            res_id=self.profile_id.id,
-            views=[(False, "form")],
-            name=self.profile_id.display_name,
+
+class BranchContact(models.Model):
+    _name = "oducustomer.branch.contact"
+    _inherit = "oducustomer.workflow.contact"
+    _description = "Contact who passed a workflow branch"
+    _auto = False
+    _log_access = False
+    _order = "last_passed desc, id"
+    _depends = {
+        "oducustomer.visit": ["journey_id", "position", "branch_port", "create_date"],
+        "oducustomer.journey": ["campaign_id", "profile_id"],
+    }
+
+    branch_port = fields.Char(readonly=True)
+    passages = fields.Integer(string="Passages", readonly=True)
+    first_passed = fields.Datetime(string="First passed", readonly=True)
+    last_passed = fields.Datetime(string="Last passed", readonly=True)
+
+    @property
+    def _table_sql(self):
+        return SQL(
+            """(
+            SELECT min(v.id) AS id, j.campaign_id, j.profile_id, v.position AS step_number,
+                   v.branch_port, count(*) AS passages, min(v.create_date) AS first_passed,
+                   max(v.create_date) AS last_passed
+              FROM oducustomer_visit v JOIN oducustomer_journey j ON j.id = v.journey_id
+             WHERE v.branch_port IS NOT NULL
+             GROUP BY j.campaign_id, j.profile_id, v.position, v.branch_port
+        )""",
+            to_flush=(
+                self.env[m]._fields[f]
+                for m, names in self._depends.items()
+                for f in names
+            ),
         )
 
 
@@ -436,6 +495,10 @@ class Visit(models.Model):
     )
     emitted_event_id = fields.Many2one(
         "oducustomer.event", string="Recorded event", ondelete="restrict"
+    )
+    branch_port = fields.Char(string="Published branch output", readonly=True)
+    _branch_visits = models.Index(
+        "(journey_id, position, branch_port) WHERE branch_port IS NOT NULL"
     )
     route_name = fields.Char(string="Selected path")
     destination = fields.Integer(string="Next step")

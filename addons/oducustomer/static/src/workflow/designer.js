@@ -121,6 +121,20 @@ class WorkflowDesigner extends Component {
         });
     }
 
+    openBranch(node, port) {
+        return this.action.doAction({
+            type: "ir.actions.act_window",
+            name: _t("%s · %s", node.name, this.portName(node, port)),
+            res_model: "oducustomer.branch.contact",
+            views: [[false, "list"]],
+            domain: [["campaign_id", "=", this.campaign], ["step_number", "=", node.index + 1], ["branch_port", "=", port]],
+        });
+    }
+
+    passedLabel(node, port) {
+        return _t("%s passed", node.passed_counts[port] || 0);
+    }
+
     waitingLabel(node) {
         return _t("%s waiting", node.waiting_count);
     }
