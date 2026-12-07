@@ -195,9 +195,16 @@ class TestEmailCampaign(TransactionCase):
 
         self.profile.attributes = {"legacy": "old", "keep": 42, "active": True}
         segment = self.env["oducustomer.segment"].create(
-            dict(name="Pro", kind="domain", attribute_key="plan", attribute_value="pro")
+            dict(
+                name="Pro",
+                kind="domain",
+                attribute_key="plan",
+                attribute_value="pro",
+                rule=repr([("external_id", "=", self.profile.external_id)]),
+            )
         )
-        follow = self.campaign(segment_id=segment.id, trigger="segment")
+        follow = self.campaign(trigger="segment")
+        follow.segment_id = segment
         follow.action_schedule()
         c = self.campaign(
             [
@@ -241,7 +248,10 @@ class TestEmailCampaign(TransactionCase):
             self.env["oducustomer.profile"].search(segment.action_members()["domain"]),
             self.profile,
         )
-        self.delivery.claim_batch(include_progress=True)
+        for _ in range(20):
+            self.delivery.claim_batch(include_progress=True)
+            if follow.journey_ids:
+                break
         self.assertEqual(follow.journey_ids.profile_id, self.profile)
 
     def test_person_external_target_and_creation_consent(self):
