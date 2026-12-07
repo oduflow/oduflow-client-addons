@@ -1346,3 +1346,87 @@ class TestEmailCampaign(TransactionCase):
                     source_position=1,
                 )
             )
+
+    def test_auto_experiment_evidence_rule(self):
+        from ..path_experiment import compare_paths
+
+        self.assertEqual(compare_paths([(1, 20, 20), (2, 20, 0)], 20), (1, "winner"))
+        self.assertEqual(compare_paths([(1, 20, 0), (2, 20, 20)], 20), (2, "winner"))
+        self.assertEqual(compare_paths([(1, 20, 20), (2, 19, 0)], 20), (None, "small"))
+        self.assertEqual(
+            compare_paths([(1, 20, 11), (2, 20, 10)], 20), (None, "uncertain")
+        )
+        self.assertEqual(
+            compare_paths([(1, 20, 20), (2, 20, 20), (3, 20, 0)], 20),
+            (None, "uncertain"),
+        )
+        self.assertEqual(
+            compare_paths([(1, 100, 80), (2, 100, 1), (3, 100, 50)], 30), (1, "winner")
+        )
+
+    def test_auto_experiment_cutoff_maturity_and_manual_fallback(self):
+        from odoo.exceptions import ValidationError, UserError
+
+        campaign = self.experiment_campaign()
+        gate = campaign.step_ids[0]
+        now = fields.Datetime.now()
+        gate.write(dict(winner_mode="auto", minimum_profiles=2))
+        with self.assertRaises(ValidationError):
+            campaign.action_schedule()
+        gate.enrollment_end = now + timedelta(days=1)
+        gate.minimum_profiles = 0
+        with self.assertRaises(ValidationError):
+            campaign.action_schedule()
+        gate.minimum_profiles = 2
+        campaign.action_schedule()
+        self.delivery.claim_batch()
+        self.assertEqual(campaign.path_result_ids[0].auto_state, "collecting")
+        with self.assertRaises(UserError):
+            campaign.path_result_ids[0].action_choose_winner()
+
+        # Advance only this experiment's synthetic timeline. A conversion does
+        # not shorten its window, and first exposure at the cutoff is excluded.
+        cutoff = now - timedelta(hours=1)
+        self.env.cr.execute(
+            "UPDATE oducustomer_step SET enrollment_end=%s WHERE id=%s",
+            [cutoff, gate.id],
+        )
+        visit = campaign.journey_ids.visit_ids.filtered("experiment_route_id")
+        visit.exposed_at = cutoff
+        self.env.invalidate_all()
+        self.assertEqual(sum(campaign.path_result_ids.mapped("outside_sample")), 1)
+        visit.exposed_at = cutoff - timedelta(hours=1)
+        self.env["oducustomer.event"].track(
+            self.profile.external_id, "auto-early", "activated"
+        )
+        self.delivery.refresh_segments()
+        self.env.invalidate_all()
+        self.assertTrue(gate.check_after > now)
+        self.assertFalse(gate.evaluated_at)
+        self.assertEqual(sum(campaign.path_result_ids.mapped("converted")), 1)
+        self.assertEqual(campaign.path_result_ids[0].auto_state, "measuring")
+        self.delivery.refresh_segments()
+        self.assertFalse(gate.evaluated_at)
+
+        visit.exposed_at = cutoff - timedelta(days=3)
+        self.env.cr.execute(
+            "UPDATE oducustomer_step SET check_after=%s WHERE id=%s", [cutoff, gate.id]
+        )
+        self.env.invalidate_all()
+        self.delivery.refresh_segments()
+        self.env.invalidate_all()
+        self.assertEqual(gate.decision_evidence["result"], "small")
+        self.assertEqual(campaign.path_result_ids[0].auto_state, "none")
+        record = gate.decision_evidence
+        campaign.path_result_ids[0].action_choose_winner()
+        self.delivery.refresh_segments()
+        self.env.invalidate_all()
+        self.assertEqual(gate.decision_evidence, record)
+        self.assertEqual(campaign.path_result_ids[0].auto_state, "manual")
+        copied = campaign.copy().step_ids[0]
+        self.assertFalse(
+            copied.evaluated_at
+            or copied.check_after
+            or copied.decision_evidence
+            or copied.enrollment_end
+        )

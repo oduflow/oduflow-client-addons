@@ -1,6 +1,33 @@
+import json
+from math import log, sqrt
+
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools import SQL
+
+
+AUTO_STATES = [
+    ("collecting", "Collecting"),
+    ("measuring", "Measuring"),
+    ("winner", "Automatic winner"),
+    ("none", "No winner determined"),
+    ("manual", "Manually selected"),
+]
+
+
+def compare_paths(rows, minimum):
+    """Fixed-sample one-sided Hoeffding bounds for all ordered pairs at family alpha .05."""
+    if any(n < minimum for _, n, _ in rows):
+        return None, "small"
+    leader, n, hits = max(rows, key=lambda row: row[2] / row[1])
+    correction = log(len(rows) * (len(rows) - 1) / 0.05)
+    for route, other_n, other_hits in rows:
+        if route == leader:
+            continue
+        margin = sqrt(0.5 * (1 / n + 1 / other_n) * correction)
+        if hits / n - other_hits / other_n <= margin:
+            return None, "uncertain"
+    return leader, "winner"
 
 
 class Step(models.Model):
@@ -11,6 +38,51 @@ class Step(models.Model):
         help="Name of the profile event that counts as a conversion.",
     )
     attribution_days = fields.Integer(string="Measurement window (days)", default=7)
+
+    winner_mode = fields.Selection(
+        [("manual", "Manual"), ("auto", "Automatic")],
+        string="Winner selection",
+        required=True,
+        default="manual",
+    )
+    enrollment_end = fields.Datetime(string="Enrollment closes", copy=False)
+    minimum_profiles = fields.Integer(string="Minimum profiles per path", default=100)
+    check_after = fields.Datetime(copy=False, readonly=True)
+    evaluated_at = fields.Datetime(string="Evaluated at", copy=False, readonly=True)
+    decision_evidence = fields.Json(copy=False, readonly=True)
+    decision_summary = fields.Text(
+        string="Decision record", compute="_decision_summary"
+    )
+
+    @api.depends("decision_evidence")
+    def _decision_summary(self):
+        for step in self:
+            evidence = step.decision_evidence or {}
+            reason = {
+                "small": self.env._(
+                    "At least one path fell short of the minimum sample."
+                ),
+                "uncertain": self.env._(
+                    "The leading conversion rate did not clear the required margin against every other path."
+                ),
+                "winner": self.env._(
+                    "The winning conversion rate cleared the required margin against every other path."
+                ),
+            }.get(evidence.get("result"))
+            lines = [reason] if reason else []
+            for name, n, hits in evidence.get("paths", {}).values():
+                rate = f"{100 * hits / n:.2f}%" if n else "—"
+                lines.append(
+                    self.env._("%s · %s of %s converted (%s)", name, hits, n, rate)
+                )
+            step.decision_summary = "\n".join(lines)
+
+    @api.constrains("check_after", "evaluated_at", "decision_evidence")
+    def _protect_evaluation(self):
+        if any(s.check_after or s.evaluated_at or s.decision_evidence for s in self):
+            raise ValidationError(
+                self.env._("The experiment evaluator records the decision.")
+            )
 
     winner_route_id = fields.Many2one("oducustomer.route", copy=False, readonly=True)
     winner_uid = fields.Many2one("res.users", copy=False, readonly=True)
@@ -30,6 +102,24 @@ class Step(models.Model):
                 self.env._(
                     "Enter a success event and a measurement window of 1 to 365 days."
                 )
+            )
+        if self.winner_mode == "auto":
+            if not self.enrollment_end or self.enrollment_end <= max(
+                fields.Datetime.now(), self.campaign_id.starts_at
+            ):
+                raise ValidationError(
+                    self.env._(
+                        "Choose an enrollment deadline after publication and the campaign start."
+                    )
+                )
+            if self.minimum_profiles < 1:
+                raise ValidationError(
+                    self.env._("Enter a positive minimum number of profiles per path.")
+                )
+            spec.update(
+                winner_mode="auto",
+                enrollment_end=fields.Datetime.to_string(self.enrollment_end),
+                minimum_profiles=self.minimum_profiles,
             )
         control = self.route_ids.filtered("is_control")
         if len(control) != 1 or control.target_id:
@@ -51,6 +141,55 @@ class Step(models.Model):
             sticky=True,
             experiment_routes={r._port(): r.id for r in self.route_ids},
         )
+
+    @api.model
+    def _evaluate_due_experiments(self):
+        self.env.flush_all()
+        self.env.cr.execute("""
+            SELECT s.id FROM oducustomer_step s JOIN oducustomer_campaign c ON c.id=s.campaign_id
+             WHERE s.kind='experiment' AND s.winner_mode='auto' AND c.state='running'
+               AND s.evaluated_at IS NULL AND s.winner_route_id IS NULL
+               AND coalesce(s.check_after,s.enrollment_end) <= timezone('UTC',transaction_timestamp())
+             ORDER BY coalesce(s.check_after,s.enrollment_end),s.id LIMIT 16 FOR UPDATE OF s SKIP LOCKED
+        """)
+        steps = self.browse([row[0] for row in self.env.cr.fetchall()])
+        results = self.env["oducustomer.path.result"]
+        for step in steps:
+            paths = results.search([("step_id", "=", step.id)])
+            if not paths:
+                continue
+            deadline = max(
+                (p.matures_at for p in paths if p.matures_at),
+                default=step.enrollment_end,
+            )
+            # Close behind a row-lock barrier and take the final sample in a later worker
+            # transaction, after all pre-cutoff assignments are visible.
+            if not step.check_after or deadline > fields.Datetime.now():
+                self.env.cr.execute(
+                    "UPDATE oducustomer_step SET check_after=%s WHERE id=%s",
+                    [deadline, step.id],
+                )
+                step.invalidate_recordset(["check_after"])
+                continue
+            rows = [(p.id, p.participants, p.converted) for p in paths]
+            winner, result = compare_paths(rows, step.minimum_profiles)
+            evidence = dict(
+                result=result,
+                paths={str(p.id): (p.name, p.participants, p.converted) for p in paths},
+            )
+            self.env.cr.execute(
+                """
+                UPDATE oducustomer_step SET evaluated_at=timezone('UTC',statement_timestamp()),
+                    decision_evidence=%s::jsonb, winner_route_id=%s,
+                    winner_at=CASE WHEN %s THEN timezone('UTC',statement_timestamp()) END
+                 WHERE id=%s
+            """,
+                [json.dumps(evidence), winner, bool(winner), step.id],
+            )
+            step.invalidate_recordset(
+                ["evaluated_at", "decision_evidence", "winner_route_id", "winner_at"]
+            )
+        results.invalidate_model()
 
 
 class Route(models.Model):
@@ -128,6 +267,16 @@ class Event(models.Model):
 class Campaign(models.Model):
     _inherit = "oducustomer.campaign"
 
+    has_automatic_experiments = fields.Boolean(compute="_has_automatic_experiments")
+
+    @api.depends("step_ids.winner_mode", "step_ids.kind")
+    def _has_automatic_experiments(self):
+        for campaign in self:
+            campaign.has_automatic_experiments = any(
+                s.kind == "experiment" and s.winner_mode == "auto"
+                for s in campaign.step_ids
+            )
+
     path_result_ids = fields.One2many(
         "oducustomer.path.result", "campaign_id", string="Path experiments", copy=False
     )
@@ -145,6 +294,10 @@ class PathResult(models.Model):
             "kind",
             "success_event",
             "attribution_days",
+            "winner_mode",
+            "enrollment_end",
+            "evaluated_at",
+            "decision_evidence",
             "winner_route_id",
             "winner_uid",
             "winner_at",
@@ -190,6 +343,22 @@ class PathResult(models.Model):
     winner_uid = fields.Many2one("res.users", string="Selected by", readonly=True)
     winner_at = fields.Datetime(string="Selected at", readonly=True)
 
+    auto_state = fields.Selection(AUTO_STATES, string="Decision", readonly=True)
+    matures_at = fields.Datetime(string="Last window ends", readonly=True)
+    outside_sample = fields.Integer(string="After close", readonly=True)
+
+    def action_decision_details(self):
+        self.ensure_one()
+        self.check_access("read")
+        return dict(
+            type="ir.actions.act_window",
+            name=self.env._("Experiment decision"),
+            res_model="oducustomer.step",
+            res_id=self.step_id.id,
+            views=[(self.env.ref("oducustomer.view_experiment_decision").id, "form")],
+            target="new",
+        )
+
     def action_choose_winner(self):
         self.ensure_one()
         self.check_access("read")
@@ -197,6 +366,8 @@ class PathResult(models.Model):
             raise UserError(self.env._("Choose a path in a published experiment."))
         self.campaign_id.check_access("write")
         step = self.step_id
+        if step.winner_mode == "auto" and not step.evaluated_at:
+            raise UserError(self.env._("Automatic selection is still in progress."))
         self.env.cr.execute(
             """UPDATE oducustomer_step
                   SET winner_route_id=%s, winner_uid=%s, winner_at=timezone('UTC', statement_timestamp())
@@ -221,22 +392,36 @@ class PathResult(models.Model):
                   FROM oducustomer_visit v JOIN oducustomer_journey j ON j.id = v.journey_id
                  WHERE v.experiment_route_id IS NOT NULL
                  GROUP BY v.experiment_route_id, j.profile_id
+            ), classified AS (
+                SELECT f.*, NOT f.rollout AND (s.winner_mode IS DISTINCT FROM 'auto' OR f.started<s.enrollment_end) AS sampled
+                  FROM first_visits f JOIN oducustomer_route r ON r.id=f.route_id
+                  JOIN oducustomer_step s ON s.id=r.step_id
             ), totals AS (
                 SELECT r.id, r.step_id, r.name, r.is_control, r.sequence, r.share, s.campaign_id,
                        s.success_event, s.attribution_days, s.winner_route_id IS NOT NULL AS has_winner,
                        r.id=s.winner_route_id AS is_winner, s.winner_uid, s.winner_at,
+                       CASE WHEN s.winner_mode='auto' THEN CASE
+                            WHEN s.winner_uid IS NOT NULL THEN 'manual'
+                            WHEN s.winner_route_id IS NOT NULL THEN 'winner'
+                            WHEN s.evaluated_at IS NOT NULL THEN 'none'
+                            WHEN s.enrollment_end<=timezone('UTC',statement_timestamp()) THEN 'measuring'
+                            ELSE 'collecting' END END AS auto_state,
+                       max(f.started) FILTER (WHERE f.sampled) + s.attribution_days * interval '1 day' AS matures_at,
+                       count(f.profile_id) FILTER (WHERE NOT f.sampled AND NOT f.rollout) AS outside_sample,
                        count(f.profile_id) FILTER (WHERE f.rollout) AS rollout,
-                       count(f.profile_id) FILTER (WHERE NOT f.rollout) AS participants,
-                       count(hit.converted) AS converted,
-                       count(f.profile_id) FILTER (WHERE NOT f.rollout AND hit.converted IS NULL
+                       coalesce((s.decision_evidence->'paths'->r.id::text->>1)::bigint,
+                                count(f.profile_id) FILTER (WHERE f.sampled)) AS participants,
+                       coalesce((s.decision_evidence->'paths'->r.id::text->>2)::bigint,
+                                count(hit.converted)) AS converted,
+                       count(f.profile_id) FILTER (WHERE f.sampled AND hit.converted IS NULL
                            AND f.started + s.attribution_days * interval '1 day' > timezone('UTC', statement_timestamp())) AS pending
                   FROM oducustomer_route r
                   JOIN oducustomer_step s ON s.id=r.step_id AND s.kind='experiment'
                   JOIN oducustomer_campaign c ON c.id=s.campaign_id AND c.state='running'
-                  LEFT JOIN first_visits f ON f.route_id=r.id
+                  LEFT JOIN classified f ON f.route_id=r.id
                   LEFT JOIN LATERAL (
                         SELECT 1 AS converted FROM oducustomer_event e
-                         WHERE NOT f.rollout AND e.profile_id=f.profile_id AND e.name=s.success_event
+                         WHERE f.sampled AND e.profile_id=f.profile_id AND e.name=s.success_event
                            AND e.create_date >= f.started
                            AND e.create_date < f.started + s.attribution_days * interval '1 day'
                            AND e.create_date <= timezone('UTC', statement_timestamp())

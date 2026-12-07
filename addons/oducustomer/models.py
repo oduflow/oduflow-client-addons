@@ -889,6 +889,7 @@ class Delivery(models.Model):
         )
         for campaign in campaigns:
             campaign._enroll()
+        self.env["oducustomer.step"].sudo()._evaluate_due_experiments()
         return True
 
     def _channel(self):
