@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=8e6824045d6c lang=pl -->
+<!-- i18n source=user_guide.md sha=615f4a4b94c0 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -72,3 +72,11 @@ Otwórz kartę wiadomości w szkicu przepływu i wybierz Sending. Send automatic
 Additional required topic ogranicza tylko tę wiadomość do osób subskrybujących wybrany temat. Pozostaw puste pole, aby stosować zgody kampanii. Jeśli odbiorca nie subskrybuje tematu, pomija wiadomość i przechodzi dalej. Wycofanie ogólnej zgody lub rezygnacja z tematu kampanii kończy udział. Po zatwierdzeniu usługa ponownie sprawdza zgody przed wysyłką.
 
 Aby ograniczyć częstotliwość, wpisz maksymalną liczbę wiadomości na profil i długość ruchomego okresu w godzinach. Na przykład limit 2 w ciągu 24 godzin pomija wiadomość, gdy profil ma już dwie uwzględniane wysyłki we wszystkich kampaniach w ostatnich 24 godzinach. Autoryzowana wysyłka liczy się, gdy trwa, została przyjęta przez SMTP lub jej wynik jest niepotwierdzony. Zero wyłącza sprawdzanie na tym kroku. W Delivery log znajdziesz powód pominięcia, a w Participants następny krok.
+
+## Porównywanie ścieżek z grupą kontrolną
+
+W projektancie przepływu wybierz Add experiment. Nazwij kartę i wpisz zdarzenie profilu oznaczające sukces, na przykład aktywację okresu próbnego. Ustaw okres pomiaru w dniach. Na zakładce Paths nazwij warianty i przypisz im dodatnie całkowite udziały procentowe o sumie 100. Zaznacz dokładnie jeden wiersz jako Holdout. Prowadzi on bezpośrednio do Finish. Każdy pozostały wiersz połącz z pierwszym krokiem jego ścieżki. Możesz porównać jedną wiadomość z instrukcją, cykl dwóch wiadomości warsztatowych i grupę, która nie otrzyma żadnej z nich.
+
+Po zaplanowaniu kampanii otwórz zakładkę Path experiments. Kolumna Profiles liczy każdą osobę raz na eksperyment, od pierwszego dotarcia do karty. Przy ponownym wejściu osoba trafi na tę samą ścieżkę. Converted zlicza osoby z co najmniej jednym pasującym zdarzeniem zarejestrowanym w okresie pomiaru. Osoba z grupy kontrolnej może osiągnąć cel po dotarciu do Finish. Pending pokazuje liczbę osób, które wciąż mogą osiągnąć cel. Odśwież kampanię, aby zobaczyć nowe zdarzenia.
+
+Conversion % to odsetek przydzielonych profili, które osiągnęły cel. Kolumna porównania podaje różnicę względem grupy kontrolnej w punktach procentowych. Na przykład 37,5% wobec 25% daje +12,5 punktu. Kreska oznacza brak podstaw do porównania lub wiersz grupy kontrolnej. Wyniki mogą się zmienić, dopóki trwa obserwacja. Aby sprawdzić inne ustawienia, zduplikuj kampanię i edytuj nowy eksperyment.

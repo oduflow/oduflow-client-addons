@@ -15,3 +15,7 @@ Keep the public base URL reachable by email clients for tracking. Public trackin
 Pass an optional JSON object in `payload` to `oducustomer.event.track` for rules on the triggering event. Pass an optional JSON object in `attributes` to `oducustomer.send.request.send` for rules on an API enrollment. Reuse the same object with the same idempotency key on retry. Enter a top-level key in the rule. Equals and Contains compare scalar values as text. Exists checks for a non-null value.
 
 Odoo stores the waiting deadline in UTC. After an interruption, timestamped clicks, opens and profile events can still satisfy a wait if recorded by its deadline. Current profile attributes and segment membership have no historical snapshot. A wait relying solely on them takes the timeout route if it resumes after the deadline.
+
+## Recording an experiment goal
+
+Send the marketer's configured event name for the correct profile through `oducustomer.event.track`. For example, a product integration can record `trial_activated` when activation succeeds. Send this event for all qualifying profiles, including those who received no campaign email. The report uses the recorded event time in UTC. Reuse the same event ID on retry. The measurement window starts when the profile reaches the experiment card.

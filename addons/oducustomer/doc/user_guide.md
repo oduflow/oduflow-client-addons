@@ -71,3 +71,11 @@ Open an email card in a draft workflow and select Sending. Send automatically re
 Additional required topic restricts just this email to subscribers of that topic. Leave it empty to use campaign consent alone. If the topic is missing, the participant skips the email and continues. Withdrawing global consent or the campaign topic ends the journey. Approval still requires the worker to check consent before sending.
 
 To limit frequency, enter the maximum emails per profile and the rolling period in hours. For example, 2 in 24 hours skips this email if the profile already has two counted sends across campaigns during the preceding 24 hours. An authorized send counts while in progress, SMTP-accepted or unconfirmed. Zero disables the check on this step. Look in Delivery log for the reason a message was skipped and in Participants for the next step.
+
+## Compare paths with a holdout
+
+In Workflow designer, select Add experiment. Give the card a name and enter the profile event that signals success, such as a trial activation. Set the measurement window in days. On Paths, name the alternatives and assign positive whole percentages totaling 100. Mark exactly one row as Holdout. It leads directly to Finish. Connect every other row to the first step of its workflow path. For example, compare one setup email, a two-email workshop sequence and a group that receives neither.
+
+After scheduling, open Path experiments on the campaign. The Profiles column counts each person once per experiment, starting when they first reach its card. The same person follows the same path on re-entry. Converted counts people with at least one matching event recorded during their window. A holdout participant can convert after reaching Finish. Pending counts people who can still convert. Refresh the campaign to see new events.
+
+Conversion % is the share of assigned profiles that converted. The comparison column subtracts the holdout rate in percentage points. For example, 37.5% versus 25% gives +12.5 points. A dash means there is no comparison yet or the row is the baseline. Rates can change while observations are pending. To try a revised setup, duplicate the campaign and edit the new experiment.

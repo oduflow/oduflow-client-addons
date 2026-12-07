@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=fefa7ec75359 lang=pl -->
+<!-- i18n source=admin_guide.md sha=3244003562f3 lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw i zablokuj publiczny bazowy URL, aby odnośniki do preferencji były poprawne. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -16,3 +16,7 @@ Publiczny bazowy URL musi być dostępny dla klientów poczty. Śledzenie korzys
 Przekaż opcjonalny obiekt JSON w `payload` do `oducustomer.event.track`, aby sprawdzać dane zdarzenia początkowego. Dla zapisów przez API przekaż opcjonalny obiekt JSON w `attributes` do `oducustomer.send.request.send`. Przy ponowieniu wyślij ten sam obiekt z tym samym kluczem idempotencji. W regule wpisz klucz najwyższego poziomu. Equals i Contains porównują wartości skalarne jako tekst. Exists sprawdza, czy wartość istnieje i jest różna od null.
 
 Odoo zapisuje termin oczekiwania w UTC. Po przerwie kliknięcia, otwarcia i zdarzenia profilu mogą nadal spełnić warunek, jeśli zarejestrowano je najpóźniej w chwili upływu terminu. Atrybuty profilu i przynależność do segmentów nie mają historycznej migawki. Jeśli oczekiwanie zależy wyłącznie od nich i zostanie wznowione po terminie, uczestnik przejdzie ścieżką Timeout.
+
+## Rejestrowanie celu eksperymentu
+
+Przekaż nazwę zdarzenia ustawioną przez marketera dla właściwego profilu przez `oducustomer.event.track`. Na przykład integracja produktu może zarejestrować `trial_activated` po udanej aktywacji. Wysyłaj to zdarzenie dla wszystkich profili spełniających warunek, w tym dla osób, które nie otrzymały wiadomości z kampanii. Raport używa czasu rejestracji zdarzenia w UTC. Przy ponowieniu użyj tego samego identyfikatora zdarzenia. Okres pomiaru zaczyna się, gdy profil dotrze do karty eksperymentu.

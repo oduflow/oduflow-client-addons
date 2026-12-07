@@ -22,3 +22,5 @@ The reference workspace review on 2026-12-06 included People, Segments, Data ind
 The table above summarizes delivered workflows. The [December 7 editor inventory](customerio-workflow-inventory.md) compares all 26 palette entries with OduCustomer, including missing email workflow capabilities, channel setup screens, and partial matches.
 
 Email cards support manual approval, suppression, an additional subscription topic and rolling frequency limits across campaigns. The workflow retains its published successor when one of these per-email checks skips a send.
+
+Path experiments compare complete treatment routes against a no-email holdout. Success is a named profile event within a configurable window after initial assignment. Campaign results count unique participants, conversions and pending observations, and compare the treatment rates with the holdout.

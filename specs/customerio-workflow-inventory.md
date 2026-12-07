@@ -74,3 +74,7 @@ The editor now has seven card types. Multi-Split supports ordered attribute comp
 ## Per-email controls delivered
 
 Email cards now offer automatic sending, draft review and suppression, an optional additional subscription topic and a rolling per-profile frequency limit. The delivery log exposes the review action and reason for each skip. The next planned workflow feature is path experiments with a success metric and a holdout. Per-message tracking overrides and recommended send times remain open.
+
+## Path experiments delivered
+
+The email designer includes an eighth card, Path experiment. A marketer defines a profile event, measurement window, named treatment paths and a no-email holdout. Each treatment can contain multiple steps. The campaign compares observed event conversion across paths. Winner selection and automatic rollout remain open. The [December 7 verification](../log/2026-12-07-oducustomer-20-email.md) records the three-arm Mailpit run.
