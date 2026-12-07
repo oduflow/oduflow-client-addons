@@ -297,6 +297,7 @@ class TestEmailCampaign(TransactionCase):
 
     def test_tracking_queue_last_report(self):
         snapshot = self.env.ref("oducustomer.tracking_queue")
+        snapshot.reported_at = False  # Simulate first startup on an already-used database.
         self.assertFalse(snapshot.reported_at)
         public = self.env.ref("base.public_user")
         with self.assertRaises(AccessError):
