@@ -2,10 +2,12 @@
 
 import asyncio
 from collections import Counter
+from datetime import datetime, timezone
 import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import aiohttp
 from aiohttp import web
@@ -16,28 +18,50 @@ from worker import run
 
 
 class TrackingServiceTest(unittest.IsolatedAsyncioTestCase):
-    def test_monitor_counts_pending_and_unacknowledged_hits(self):
-        with tempfile.TemporaryDirectory() as temp:
+    def test_queue_report_through_ack_restart_and_window_expiry(self):
+        with tempfile.TemporaryDirectory() as temp, patch("spool.time.time") as clock:
             path = str(Path(temp) / "tracking.sqlite3")
             store = Store(path)
             store.register([dict(kind="open", token="a", destination="")])
-            hit = ("a", "open", "2026-12-07 12:00:00")
+            start = datetime(2026, 12, 7, 12, tzinfo=timezone.utc).timestamp()
+            clock.return_value = start + 8
+
+            def check(pending, age, confirmed):
+                self.assertEqual(
+                    store.queue_report(),
+                    dict(
+                        pending_events=pending,
+                        oldest_age_seconds=age,
+                        confirmed_per_minute=confirmed,
+                    ),
+                )
+
+            hit = ("a", "open", "2026-12-07T12:00:00.500000")
             store.capture(
                 [hit] * 5 + [("a", "open", None), ("unknown", "open", hit[2])]
             )
-            self.assertEqual(store.pending_events(), 5)
+            check(5, 7, 0)
             [(key, _)] = store.batches(1, 1)
-            store.capture([hit] * 2)
-            self.assertEqual(store.pending_events(), 7)
+            store.capture([("a", "open", "2026-12-07T12:00:08")] * 2)
+            check(7, 7, 0)
             store.db.close()
             store = Store(path)
-            self.assertEqual(store.pending_events(), 7)
             self.assertEqual(store.batches(1, 1)[0][0], key)
+            clock.return_value += 4
+            check(7, 11, 0)
             store.ack(key)
-            self.assertEqual(store.pending_events(), 2)
+            store.ack(key)
+            check(2, 4, 5)
+            clock.return_value += 10
             [(key, _)] = store.batches(1, 1)
             store.ack(key)
-            self.assertEqual(store.pending_events(), 0)
+            store.db.close()
+            store = Store(path)
+            check(0, None, 7)
+            clock.return_value = start + 72
+            check(0, None, 2)
+            clock.return_value += 10
+            check(0, None, 0)
             store.db.close()
 
     async def test_offline_restart_and_bounded_replay(self):

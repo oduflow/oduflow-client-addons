@@ -318,6 +318,28 @@ class TestEmailCampaign(TransactionCase):
         self.assertFalse(snapshot.stale)
         self.assertEqual(snapshot.pending_events, 0)
 
+    def test_tracking_queue_age_and_rate(self):
+        snapshot = self.env.ref("oducustomer.tracking_queue")
+        self.delivery.service_settings(
+            pending_events=15, oldest_age_seconds=0, confirmed_per_minute=21
+        )
+        self.assertTrue(snapshot.has_processing_metrics)
+        self.assertEqual(snapshot.oldest_age_seconds, 0)
+        self.assertEqual(snapshot.confirmed_per_minute, 21)
+        self.delivery.service_settings(
+            pending_events=15, oldest_age_seconds=97, confirmed_per_minute=0
+        )
+        self.delivery.service_settings()
+        self.assertEqual(snapshot.oldest_age_seconds, 97)
+        for args in [(0, 3, 5), (1, None, 5), (1, -3, 1), (1, 6, -1), (1, False, 2)]:
+            with self.assertRaises(ValidationError):
+                self.delivery.service_settings(*args)
+        self.delivery.service_settings(pending_events=0, confirmed_per_minute=15)
+        self.assertEqual(snapshot.confirmed_per_minute, 15)
+        self.assertEqual(snapshot.oldest_age_seconds, 0)
+        self.delivery.service_settings(pending_events=7)
+        self.assertFalse(snapshot.has_processing_metrics)
+
     def test_queued_click_can_release_expired_wait(self):
         from uuid import uuid4
 

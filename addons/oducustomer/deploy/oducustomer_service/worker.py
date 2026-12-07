@@ -150,7 +150,7 @@ async def run():
                     if loop.time() >= settings_at:
                         config = await rpc(
                             "service_settings",
-                            {"pending_events": await spool.call("pending_events")},
+                            await spool.call("queue_report"),
                         )
                         if config["connections"] != client.connector.limit:
                             # No RPCs are in flight between waves. Retire excess idle connections.

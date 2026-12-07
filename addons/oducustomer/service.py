@@ -60,6 +60,9 @@ class TrackingQueue(models.Model):
     _log_access = False
 
     pending_events = fields.Float(digits=(20, 0), readonly=True)
+    oldest_age_seconds = fields.Integer(readonly=True)
+    confirmed_per_minute = fields.Float(digits=(20, 0), readonly=True)
+    has_processing_metrics = fields.Boolean(readonly=True)
     reported_at = fields.Datetime(readonly=True)
     stale = fields.Boolean(compute="_compute_stale")
 
@@ -85,14 +88,34 @@ class Delivery(models.Model):
     _inherit = "oducustomer.delivery"
 
     @api.model
-    def service_settings(self, pending_events=None):
+    def service_settings(
+        self, pending_events=None, oldest_age_seconds=None, confirmed_per_minute=None
+    ):
         self._worker()
         if pending_events is not None:
             if type(pending_events) is not int or not 0 <= pending_events < 2**53:
                 raise ValidationError(self.env._("Invalid tracking event count."))
+            extended = confirmed_per_minute is not None
+            if extended and (
+                type(confirmed_per_minute) is not int
+                or not 0 <= confirmed_per_minute < 2**53
+            ):
+                raise ValidationError(self.env._("Invalid tracking confirmation rate."))
+            if oldest_age_seconds is not None and (
+                type(oldest_age_seconds) is not int
+                or not 0 <= oldest_age_seconds < 2**31
+            ):
+                raise ValidationError(self.env._("Invalid tracking event age."))
+            if (oldest_age_seconds is not None) != bool(extended and pending_events):
+                raise ValidationError(
+                    self.env._("Tracking event age does not match the queue.")
+                )
             self.env.ref("oducustomer.tracking_queue").sudo().write(
                 {
                     "pending_events": pending_events,
+                    "oldest_age_seconds": oldest_age_seconds or 0,
+                    "confirmed_per_minute": confirmed_per_minute or 0,
+                    "has_processing_metrics": extended,
                     "reported_at": fields.Datetime.now(),
                 }
             )

@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 import json
 import logging
 import sqlite3
+import time
 import uuid
 
 from aiohttp import web
@@ -27,6 +28,7 @@ class Store:
             CREATE TABLE IF NOT EXISTS pending(token TEXT PRIMARY KEY, hits INTEGER NOT NULL, first_at TEXT NOT NULL, last_at TEXT NOT NULL);
             CREATE INDEX IF NOT EXISTS pending_first ON pending(first_at);
             CREATE TABLE IF NOT EXISTS batch(key TEXT PRIMARY KEY, payload TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS confirmed(second INTEGER PRIMARY KEY, hits INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS catalog(cursor INTEGER NOT NULL);
             INSERT INTO catalog SELECT 0 WHERE NOT EXISTS (SELECT 1 FROM catalog);
         """)
@@ -94,13 +96,30 @@ class Store:
                 result.append((key, payload))
         return result
 
-    def pending_events(self):
-        # Count accepted GETs, including batches kept until Odoo acknowledges them.
-        return self.db.execute("""
-            SELECT coalesce((SELECT sum(hits) FROM pending), 0)
-                 + coalesce((SELECT sum(json_extract(r.value, '$.hits'))
-                             FROM batch b, json_each(b.payload) r), 0)
-        """).fetchone()[0]
+    def queue_report(self):
+        now = time.time()
+        second = int(now)
+        hits, oldest, confirmed = self.db.execute(
+            """
+            WITH sources AS (
+                SELECT sum(hits) AS hits, min(first_at) AS oldest FROM pending
+                UNION ALL
+                SELECT sum(json_extract(r.value, '$.hits')), min(json_extract(r.value, '$.first_at'))
+                FROM batch b, json_each(b.payload) r
+            )
+            SELECT coalesce(sum(hits), 0), min(oldest),
+                   (SELECT coalesce(sum(hits), 0) FROM confirmed WHERE second > ? AND second <= ?)
+            FROM sources
+        """,
+            (second - 60, second),
+        ).fetchone()
+        age = None
+        if oldest:
+            captured = datetime.fromisoformat(oldest).replace(tzinfo=timezone.utc)
+            age = max(0, int(now - captured.timestamp()))
+        return dict(
+            pending_events=hits, oldest_age_seconds=age, confirmed_per_minute=confirmed
+        )
 
     def pending_since(self):
         # The outbox holds at most one export wave. Include failed, unacknowledged batches.
@@ -115,6 +134,18 @@ class Store:
 
     def ack(self, key):
         with self.db:
+            second = int(time.time())
+            self.db.execute("DELETE FROM confirmed WHERE second <= ?", (second - 60,))
+            # Count a batch only when its durable outbox entry is retired.
+            self.db.execute(
+                """
+                INSERT INTO confirmed(second,hits)
+                SELECT ?, sum(json_extract(r.value, '$.hits'))
+                FROM batch b, json_each(b.payload) r WHERE b.key=? GROUP BY b.key
+                ON CONFLICT(second) DO UPDATE SET hits=hits+excluded.hits
+            """,
+                (second, key),
+            )
             self.db.execute("DELETE FROM batch WHERE key=?", (key,))
 
 

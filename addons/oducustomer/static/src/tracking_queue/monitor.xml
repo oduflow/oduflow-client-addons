@@ -2,15 +2,25 @@
     <t t-name="oducustomer.TrackingQueue">
         <section class="border rounded p-3 my-3" aria-label="Tracking queue">
             <h2 class="h4 mb-2">Tracking queue</h2>
-            <div t-if="this.state.snapshot?.reported_at" class="d-flex flex-wrap align-items-baseline gap-2">
-                <strong class="fs-2 lh-1" t-out="this.count"/>
-                <span>events awaiting confirmation from Odoo</span>
-            </div>
+            <dl t-if="this.state.snapshot?.reported_at" class="row gy-2 mb-0">
+                <div class="col-12 col-sm-4">
+                    <dt class="text-muted fw-normal">Events awaiting confirmation</dt>
+                    <dd class="fs-3 fw-bold mb-0" t-out="this.count"/>
+                </div>
+                <div class="col-12 col-sm-4">
+                    <dt class="text-muted fw-normal">Oldest waiting event</dt>
+                    <dd class="fs-3 fw-bold mb-0" t-out="this.oldestAge"/>
+                </div>
+                <div class="col-12 col-sm-4">
+                    <dt class="text-muted fw-normal">Events confirmed in the last minute</dt>
+                    <dd class="fs-3 fw-bold mb-0" t-out="this.rate"/>
+                </div>
+            </dl>
             <div t-if="this.state.snapshot?.reported_at" class="text-muted mt-2">
                 Last service report <span t-out="this.timestamp"/>
             </div>
             <div t-if="this.state.failed" class="text-warning">Queue status could not be refreshed.</div>
-            <div t-elif="this.state.snapshot?.stale" class="text-warning">Service report is overdue. Showing the last known count.</div>
+            <div t-elif="this.state.snapshot?.stale" class="text-warning">Service report is overdue. Showing the last known values.</div>
             <div t-elif="!this.state.snapshot?.reported_at" class="text-muted">
                 <t t-if="this.state.snapshot">Waiting for the first service report.</t>
                 <t t-else="">Loading queue status…</t>
