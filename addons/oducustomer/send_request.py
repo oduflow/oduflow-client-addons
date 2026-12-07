@@ -1,4 +1,6 @@
 import json
+from .trace_log import scoped
+
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, ValidationError
 
@@ -97,6 +99,14 @@ class SendRequest(models.Model):
                 raise ValidationError(
                     self.env._("Request key belongs to a different send.")
                 )
+        scoped(
+            "send.request",
+            campaign=campaign,
+            profile=profile,
+            request_id=record.id,
+            replay=not bool(inserted),
+            enrolled=record.enrolled,
+        )
         return {"request_id": record.id, "enrolled": record.enrolled}
 
 

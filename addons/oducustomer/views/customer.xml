@@ -41,6 +41,7 @@
                             <field name="starts_at" readonly="state != 'draft'" />
                             <field name="trigger" readonly="state != 'draft'" />
                             <field name="trigger_event" readonly="state != 'draft'" invisible="trigger != 'event'" />
+                            <field name="trace_enabled" widget="boolean_toggle"/>
                             <field name="goal_event" readonly="state != 'draft'" />
                         </group>
                     </group>
@@ -385,6 +386,7 @@
                     <group>
                         <group string="Identity">
                             <field name="external_id" string="External ID" />
+                            <field name="trace_enabled" widget="boolean_toggle"/>
                             <field name="partner_id" />
                         </group>
                         <group string="Email preferences">

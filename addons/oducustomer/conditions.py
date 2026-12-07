@@ -5,6 +5,8 @@ from functools import lru_cache
 from itertools import groupby
 from zoneinfo import ZoneInfo, available_timezones
 
+from .trace_log import scoped
+
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
@@ -195,7 +197,9 @@ class Rule(models.Model):
 
     def _freeze(self, positions):
         self.ensure_one()
-        r = dict(group=self.group_no, source=self.source, negate=self.negate)
+        r = dict(
+            id=self.id, group=self.group_no, source=self.source, negate=self.negate
+        )
         if self.source in ATTR_SOURCES or self.source == "event":
             if not (self.key or "").strip():
                 raise ValidationError(
@@ -256,11 +260,24 @@ class Campaign(models.Model):
             )
         return False
 
-    def _accepts_event_payload(self, payload):
+    def _accepts_event_payload(self, payload, profile=None, event_id=None):
         spec = self.published_entry_filter
-        return not spec or matches_groups(
-            spec, lambda rule: matches_attribute(payload, rule) != rule["negate"]
-        )
+
+        def match(rule):
+            result = matches_attribute(payload, rule) != rule["negate"]
+            scoped(
+                "entry.rule",
+                campaign=self,
+                profile=profile,
+                event_id=event_id,
+                rule_id=rule.get("id"),
+                group=rule["group"],
+                op=rule["op"],
+                matched=result,
+            )
+            return result
+
+        return not spec or matches_groups(spec, match)
 
 
 class Step(models.Model):
@@ -369,8 +386,8 @@ class Journey(models.Model):
     wait_deadline = fields.Datetime(string="Condition deadline", index="btree_not_null")
     entry_event_id = fields.Many2one("oducustomer.event", ondelete="restrict")
 
-    def _matches_rules(self, step, cutoff=None):
-        def match(rule):
+    def _matches_rules(self, step, cutoff=None, *, position=None):
+        def evaluate(rule):
             source = rule["source"]
             if cutoff and source in ("profile", "segment"):
                 # Mutable profile/segment data has no historical snapshot at the deadline.
@@ -418,6 +435,22 @@ class Journey(models.Model):
                 value = matches_attribute(attrs, rule)
             return value != rule["negate"]
 
+        def match(rule):
+            result = evaluate(rule)
+            scoped(
+                "node.rule",
+                journey=self,
+                step=position,
+                port=step.get("port"),
+                rule_id=rule.get("id"),
+                group=rule["group"],
+                source=rule["source"],
+                op=rule.get("op") or rule.get("metric"),
+                negate=rule.get("negate"),
+                matched=result,
+            )
+            return result
+
         return matches_groups(step, match)
 
     def _wait_route(self, step, offset, now):
@@ -430,7 +463,7 @@ class Journey(models.Model):
             for path in step["wait_paths"]:
                 if "rules" in path:
                     next_check = min(next_check, now + timedelta(seconds=30))
-                    if not self._matches_rules(path, cutoff):
+                    if not self._matches_rules(path, cutoff, position=offset + 1):
                         continue
                 else:
                     if "elapsed_minutes" in path:
@@ -451,7 +484,7 @@ class Journey(models.Model):
                 self.wait_deadline = False
                 return path["port"], path["name"]
         else:
-            if self._matches_rules(step, cutoff):
+            if self._matches_rules(step, cutoff, position=offset + 1):
                 self.wait_deadline = False
                 return "matched", False
             next_check = min(deadline, now + timedelta(seconds=30))

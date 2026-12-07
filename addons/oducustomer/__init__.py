@@ -14,3 +14,4 @@ from . import workflow_person
 from . import workflow_event
 from . import service
 from . import admission
+from . import trace

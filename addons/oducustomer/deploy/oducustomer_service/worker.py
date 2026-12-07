@@ -22,6 +22,14 @@ MAILPIT = "oduflow-1-svc-oducustomer-mailpit"
 LOG = logging.getLogger("oducustomer_service")
 
 
+def smtp_trace(job, event, outcome=None):
+    if context := job.get("trace"):
+        row = dict(context, event=event)
+        if outcome:
+            row["outcome"] = outcome
+        LOG.info("OC_TRACE %s", json.dumps(row, separators=(",", ":")))
+
+
 def message_for(job):
     address = job["email"].strip()
     if not re.fullmatch(r"[a-zA-Z0-9._+-]+@(?:[a-zA-Z0-9-]+\.)*example\.test", address):
@@ -92,6 +100,7 @@ async def run():
     bus_ready = asyncio.Event()
     bus = {}
     refresh_at = flush_at = settings_at = catalog_at = claim_at = 0
+    trace_ack = []
     config = dict(connections=1, batch_size=250, interval=5)
     timeout = aiohttp.ClientTimeout(total=30)
 
@@ -122,6 +131,7 @@ async def run():
                 await spool.call("ack", key)
 
         async def deliver(job):
+            smtp_trace(job, "smtp.start")
             try:
                 message = message_for(job)
             except ValueError:
@@ -141,6 +151,7 @@ async def run():
                     outcome, detail = "accepted", ""
                 except (aiosmtplib.SMTPException, OSError, TimeoutError) as exc:
                     outcome, detail = "unknown", type(exc).__name__
+            smtp_trace(job, "smtp.result", outcome)
             return dict(
                 delivery_id=job["id"],
                 claim=job["claim"],
@@ -269,15 +280,22 @@ async def run():
                             "claim_batch",
                             {
                                 "include_progress": True,
+                                "trace_ack": trace_ack,
                                 "tracking_pending_since": await spool.call(
                                     "pending_since"
                                 ),
                             },
                         )
+                        trace_rows = progress.get("trace_rows", [])
+                        for _, line in trace_rows:
+                            LOG.info("OC_TRACE %s", line)
+                        trace_ack = [row_id for row_id, _ in trace_rows]
                         jobs = progress["jobs"]
                         last_contact = loop.time()
                         claim_at = loop.time() + (
-                            0 if jobs or progress["more_due"] else 10
+                            0
+                            if jobs or progress["more_due"] or len(trace_ack) == 250
+                            else 10
                         )
                     if jobs:
                         # Commit redirect destinations before SMTP can expose a tracking URL.
@@ -290,6 +308,12 @@ async def run():
                         ]
                         allowed = set(await rpc("authorize_batch", dict(claims=claims)))
                         authorized = [job for job in jobs if job["id"] in allowed]
+                        for job in jobs:
+                            smtp_trace(
+                                job,
+                                "smtp.authorization",
+                                "allowed" if job["id"] in allowed else "declined",
+                            )
                         if authorized:
                             smtp = tasks.create_task(send_group(authorized))
                             sending = {

@@ -4,6 +4,8 @@ import json
 from urllib.parse import urlsplit
 from uuid import UUID
 
+from .trace_log import scoped
+
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, ValidationError
 
@@ -147,8 +149,10 @@ class Delivery(models.Model):
         state = self._preference_state(profile, catalog)
         selected = sorted(set(topics))
         if selected == state["selected"] and subscribed == state["subscribed"]:
+            scoped("preferences.unchanged", profile=profile)
             return {"status": "saved", "state": state}
         if version != state["version"] or not set(selected).issubset(dict(catalog)):
+            scoped("preferences.conflict", profile=profile)
             return {"status": "conflict", "state": state}
         profile.write(dict(subscribed=subscribed, topic_ids=[(6, 0, selected)]))
         return {"status": "saved", "state": self._preference_state(profile, catalog)}
@@ -222,7 +226,7 @@ class Delivery(models.Model):
             UPDATE oducustomer_tracker t SET hits=t.hits+b.hits,
                 first_at=least(t.first_at,b.first_at), last_at=greatest(t.last_at,b.last_at)
             FROM batch b WHERE t.token=b.token AND b.hits>0 AND b.first_at<=b.last_at
-            RETURNING t.id,t.delivery_id,t.hits=b.hits
+            RETURNING t.id,t.delivery_id,t.hits=b.hits,t.kind,b.hits,b.first_at,b.last_at
         """,
             [json.dumps(rows)],
         )
@@ -234,6 +238,17 @@ class Delivery(models.Model):
         self.env["oducustomer.tracker"].browse(
             [r[0] for r in updated]
         ).invalidate_recordset(["hits", "first_at", "last_at"], flush=False)
+        deliveries = {d.id: d for d in self.sudo().browse([r[1] for r in updated])}
+        for tracker_id, delivery_id, _, kind, hits, first, last in updated:
+            scoped(
+                "tracking.applied",
+                delivery=deliveries[delivery_id],
+                tracker_id=tracker_id,
+                kind=kind,
+                hits=hits,
+                first_at=str(first),
+                last_at=str(last),
+            )
         first_deliveries = self.sudo().browse([r[1] for r in updated if r[2]])
         journeys = first_deliveries.journey_id
         if journeys:

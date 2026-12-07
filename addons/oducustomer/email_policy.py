@@ -1,5 +1,7 @@
 from datetime import timedelta
 
+from .trace_log import scoped
+
 from odoo import fields, models
 from odoo.exceptions import AccessError
 
@@ -59,6 +61,9 @@ class Delivery(models.Model):
         return self._published_step().get("policy", {})
 
     def _skip_step(self, reason, *, exit_journey=False):
+        scoped(
+            "delivery.skipped", delivery=self, exit_journey=exit_journey, reason=reason
+        )
         self.write(dict(state="skipped", detail=reason))
         j = self.journey_id
         if j:

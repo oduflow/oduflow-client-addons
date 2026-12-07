@@ -2,6 +2,8 @@
 
 from datetime import timedelta
 
+from .trace_log import emit
+
 from odoo import api, fields, models
 from odoo.tools import SQL
 
@@ -56,7 +58,8 @@ class Profile(models.Model):
 
     def write(self, values):
         result = super().write(values)
-        self._mark_segment_changes()
+        if values.keys() - {"trace_enabled"}:
+            self._mark_segment_changes()
         return result
 
 
@@ -83,21 +86,38 @@ class Campaign(models.Model):
     scan_due = fields.Datetime(readonly=True, copy=False)
 
     def _insert_members(self, members, due, request_id=None, entry_event_id=None):
-        self.env.execute_query(
+        self.env["oducustomer.profile"].flush_model(["trace_enabled"])
+        [(count, traced)] = self.env.execute_query(
             SQL(
                 """
-            INSERT INTO oducustomer_journey (campaign_id,profile_id,position,due,state,request_id,entry_event_id)
-            SELECT %s,id,0,%s,'waiting',%s,%s FROM (%s) members
-            ON CONFLICT (campaign_id,profile_id,request_id) DO NOTHING
-        """,
+                WITH added AS (
+                    INSERT INTO oducustomer_journey (campaign_id,profile_id,position,due,state,request_id,entry_event_id)
+                    SELECT %s,id,0,%s,'waiting',%s,%s FROM (%s) members
+                    ON CONFLICT (campaign_id,profile_id,request_id) DO NOTHING RETURNING id,profile_id
+                )
+                SELECT count(*), json_agg(json_build_array(id,profile_id)) FILTER (
+                    WHERE %s OR profile_id IN (SELECT id FROM oducustomer_profile WHERE trace_enabled)
+                ) FROM added
+            """,
                 self.id,
                 due,
                 request_id,
                 entry_event_id,
                 members,
+                self.trace_enabled,
             )
         )
-        count = self.env.cr.rowcount
+        for journey_id, profile_id in traced or ():
+            emit(
+                self.env,
+                "journey.enrolled",
+                journey_id=journey_id,
+                profile_id=profile_id,
+                campaign_id=self.id,
+                trigger=self.trigger,
+                request_id=request_id,
+                event_id=entry_event_id,
+            )
         if count:
             self.invalidate_recordset(["journey_ids", "participant_count"], flush=False)
         return count

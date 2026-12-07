@@ -9,6 +9,8 @@ import random
 import uuid
 from datetime import timedelta
 
+from .trace_log import scoped
+
 from odoo import Command, api, fields, models
 from odoo.addons.bus.websocket import WebsocketConnectionHandler
 from odoo.exceptions import AccessError, UserError, ValidationError
@@ -184,6 +186,12 @@ class Event(models.Model):
         )
         inserted = self.env.cr.fetchone()
         if inserted:
+            scoped(
+                "event.recorded",
+                profile=profile,
+                event_id=inserted[0],
+                source_journey_id=journey.id if journey else None,
+            )
             profile.invalidate_recordset(["event_ids"])
             profile._mark_segment_changes()
             for campaign in self.env["oducustomer.campaign"].search_fetch(
@@ -194,7 +202,17 @@ class Event(models.Model):
                 ],
                 ["published_entry_filter"],
             ):
-                if campaign._accepts_event_payload(payload):
+                eligible = campaign._accepts_event_payload(
+                    payload, profile, inserted[0]
+                )
+                scoped(
+                    "event.entry_filter",
+                    campaign=campaign,
+                    profile=profile,
+                    event_id=inserted[0],
+                    matched=eligible,
+                )
+                if eligible:
                     campaign._enroll(profile, entry_event_id=inserted[0])
             self.env["oducustomer.journey"]._notify_waiters(profile=profile)
             waiting = (
@@ -228,6 +246,7 @@ class Event(models.Model):
                 and previous.name == name
                 and (previous.payload or {}) == (payload or {})
             ):
+                scoped("event.replayed", profile=profile, event_id=previous.id)
                 return previous
         raise ValidationError(
             self.env._("Event ID already belongs to a different event.")
@@ -490,7 +509,9 @@ class Campaign(models.Model):
             campaign.accepted_count = accepted.get(campaign, 0)
 
     def write(self, values):
-        if any(c.state == "running" for c in self):
+        if values.keys() - {"trace_enabled"} and any(
+            c.state == "running" for c in self
+        ):
             raise UserError(self.env._("Duplicate a scheduled campaign to revise it."))
         if {"revision", "state", "published_entry_filter"} & values.keys():
             raise AccessError(self.env._("Use Schedule to publish a revision."))
@@ -522,6 +543,7 @@ class Campaign(models.Model):
                 "published_entry_filter": self._freeze_entry_filter(),
             }
         )
+        scoped("campaign.published", campaign=self, trigger=self.trigger)
         if self.trigger in ("audience", "segment"):
             self._freeze_audience()
         self.env["oducustomer.delivery"]._wake()
@@ -752,10 +774,10 @@ class Journey(models.Model):
         key = f"{seed}:{member_id}".encode("ascii")
         return int.from_bytes(hashlib.sha256(key).digest()[:8], "big") % 100
 
-    def _named_path(self, step):
+    def _named_path(self, step, position=None):
         if step["kind"] == "split":
             for path in step["routes"]:
-                if self._matches_rules(path):
+                if self._matches_rules(path, position=position):
                     return path["port"], path["name"]
             return "otherwise", self.env._("All others")
         bucket = self._bucket(
@@ -807,6 +829,11 @@ class Journey(models.Model):
             else set()
         )
         if not self._eligible() or campaign.goal_event in events:
+            scoped(
+                "journey.exit",
+                journey=self,
+                reason="goal_event" if campaign.goal_event in events else "ineligible",
+            )
             self.state = "exit"
             return
         due = self.due
@@ -814,6 +841,7 @@ class Journey(models.Model):
         while offset < len(revision):
             step = revision[offset]
             kind = step["kind"]
+            port = "next"
             following = step.get("next", offset + 1)
             outcome = "visited"
             route_name = False
@@ -822,12 +850,20 @@ class Journey(models.Model):
                 if kind == "experiment":
                     port, route_name, visit_values = self._experiment_path(step)
                 else:
-                    port, route_name = self._named_path(step)
+                    port, route_name = self._named_path(step, offset + 1)
                 outcome = "routed"
                 following = step[port]
             elif kind == "until":
                 selected = self._wait_route(step, offset, now)
                 if selected is None:
+                    scoped(
+                        "node.wait",
+                        journey=self,
+                        step=offset + 1,
+                        kind=kind,
+                        due=str(self.due),
+                        deadline=str(self.wait_deadline),
+                    )
                     return
                 port, route_name = selected
                 outcome = "matched" if route_name else port
@@ -835,14 +871,15 @@ class Journey(models.Model):
                 due = now
             elif kind == "branch":
                 matched = (
-                    self._matches_rules(step)
+                    self._matches_rules(step, position=offset + 1)
                     if step.get("rules")
                     else self._branch_matches(step, events)
                 )
                 outcome = "yes" if matched else "no"
+                port = outcome
                 following = step[outcome]
             elif (step["condition"] and step["condition"] not in events) or (
-                step.get("rules") and not self._matches_rules(step)
+                step.get("rules") and not self._matches_rules(step, position=offset + 1)
             ):
                 outcome = "skipped"
             elif kind == "person":
@@ -869,6 +906,13 @@ class Journey(models.Model):
             elif kind == "window":
                 opening = self._window_due(step, now)
                 if opening > now:
+                    scoped(
+                        "node.wait",
+                        journey=self,
+                        step=offset + 1,
+                        kind=kind,
+                        due=str(opening),
+                    )
                     self.write(dict(position=offset, due=opening))
                     return
                 due = now
@@ -876,6 +920,15 @@ class Journey(models.Model):
                 raise ValidationError(
                     self.env._("Invalid published workflow transition.")
                 )
+            scoped(
+                "node.result",
+                journey=self,
+                step=offset + 1,
+                kind=kind,
+                outcome=outcome,
+                port=port,
+                next_step=following + 1 if following < len(revision) else 0,
+            )
             if "label" in step:
                 self.env["oducustomer.visit"].create(
                     dict(
@@ -897,6 +950,13 @@ class Journey(models.Model):
                     minutes=random.randint(step["minimum"], step["maximum"])
                 )
                 if due > now:
+                    scoped(
+                        "node.wait",
+                        journey=self,
+                        step=offset + 1,
+                        kind=kind,
+                        due=str(due),
+                    )
                     self.write(dict(position=following, due=due))
                     return
             elif outcome == "visited" and kind == "email":
@@ -1006,7 +1066,9 @@ class Delivery(models.Model):
         )
 
     @api.model
-    def claim_batch(self, tracking_pending_since=None, include_progress=False):
+    def claim_batch(
+        self, tracking_pending_since=None, include_progress=False, trace_ack=None
+    ):
         self._worker()
         self.env.flush_all()
         more_admissions = self._admission_tick() if include_progress else False
@@ -1083,6 +1145,19 @@ class Delivery(models.Model):
             batch.append(
                 dict(
                     id=record.id,
+                    **(
+                        {
+                            "trace": dict(
+                                profile_id=profile.id,
+                                campaign_id=record.campaign_id.id,
+                                journey_id=record.journey_id.id,
+                                step=record.step_sequence,
+                                delivery_id=record.id,
+                            )
+                        }
+                        if profile.trace_enabled or record.campaign_id.trace_enabled
+                        else {}
+                    ),
                     claim=token,
                     email=profile.email,
                     message_ref=record.message_ref,
@@ -1101,6 +1176,11 @@ class Delivery(models.Model):
             )
         if include_progress:
             return {
+                **(
+                    {"trace_rows": self.env["oducustomer.trace"]._exchange(trace_ack)}
+                    if trace_ack is not None
+                    else {}
+                ),
                 "jobs": batch,
                 "more_due": more_admissions or len(journey_ids) == 64,
             }
@@ -1171,6 +1251,12 @@ class Delivery(models.Model):
         )
         row = self.env.cr.fetchone()
         self.browse(delivery_id).invalidate_recordset(["state", "detail"], flush=False)
+        if row:
+            scoped(
+                "delivery.finished",
+                delivery=self.sudo().browse(delivery_id),
+                state=outcome,
+            )
         if row and row[0]:
             state = {
                 "accepted": "waiting",

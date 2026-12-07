@@ -1,5 +1,7 @@
 import json
 
+from .trace_log import scoped
+
 from odoo import fields, models
 from odoo.exceptions import ValidationError
 from odoo.tools import email_normalize
@@ -97,7 +99,7 @@ class Journey(models.Model):
                 address = email_normalize(email) if isinstance(email, str) else False
                 if not address:
                     return "missing_email"
-                profiles.create(
+                target = profiles.create(
                     dict(
                         name=external_id,
                         external_id=external_id,
@@ -106,7 +108,16 @@ class Journey(models.Model):
                         attributes=self._resolve_assignments(step["assignments"]),
                     )
                 )
+                scoped(
+                    "person.target",
+                    journey=self,
+                    target_profile_id=target.id,
+                    outcome="created",
+                )
                 return "person_created"
+        scoped(
+            "person.target", journey=self, target_profile_id=target.id, outcome="found"
+        )
         previous = target.attributes
         if previous is not False and not isinstance(previous, dict):
             return "invalid_attributes"

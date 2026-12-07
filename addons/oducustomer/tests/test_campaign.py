@@ -327,6 +327,101 @@ class TestEmailCampaign(TransactionCase):
         self.delivery.claim_batch()
         self.assertEqual(c.journey_ids.visit_ids.outcome, "person_unchanged")
 
+    def test_live_trace_scopes_and_relay(self):
+        import json
+        from odoo.exceptions import UserError
+
+        other = self.env["oducustomer.profile"].create(
+            dict(
+                name="Private Name",
+                external_id="scope-test",
+                email="scope@example.test",
+                subscribed=True,
+            )
+        )
+        self.segment.profile_ids = [Command.link(other.id)]
+        c = self.campaign(
+            [dict(kind="branch"), self.email()],
+            trigger="event",
+            trigger_event="trace-entry",
+        )
+        branch, mail = c.step_ids
+        branch.write(
+            dict(
+                yes_id=mail.id,
+                rule_ids=[
+                    Command.create(
+                        dict(source="entry", key="private-key", value="private-value")
+                    )
+                ],
+            )
+        )
+        c.action_schedule()
+        c.trace_enabled = True
+        with self.assertRaises(UserError):
+            c.write(dict(name="blocked", trace_enabled=False))
+        self.assertFalse(c.copy().trace_enabled)
+        with self.assertLogs("oducustomer.trace", level="INFO") as logs:
+            self.env["oducustomer.event"].track(
+                other.external_id,
+                "private-event-id",
+                "trace-entry",
+                {"private-key": "private-value"},
+            )
+            (job,) = self.delivery.claim_batch()
+            self.assertEqual(job["trace"]["profile_id"], other.id)
+            self.assertTrue(self.delivery.authorize_send(job["id"], job["claim"]))
+            self.delivery.finish(job["id"], job["claim"], "accepted")
+        lines = [json.loads(line.split("OC_TRACE ")[1]) for line in logs.output]
+        self.assertTrue(
+            any(
+                row["event"] == "node.rule" and row["matched"] and row["step"] == 1
+                for row in lines
+            )
+        )
+        self.assertTrue(
+            any(
+                row["event"] == "node.result"
+                and row["port"] == "yes"
+                and row["next_step"] == 2
+                for row in lines
+            )
+        )
+        self.assertTrue(any(row["event"] == "delivery.finished" for row in lines))
+        for private in (
+            other.email,
+            other.name,
+            "private-key",
+            "private-value",
+            "private-event-id",
+            job["claim"],
+        ):
+            self.assertNotIn(private, str(lines))
+        c.trace_enabled = False
+        self.profile.trace_enabled = True
+        with self.assertNoLogs("oducustomer.trace", level="INFO"):
+            self.env["oducustomer.event"].track(
+                other.external_id, "untraced-one", "unrelated"
+            )
+        with self.assertLogs("oducustomer.trace", level="INFO"):
+            self.env["oducustomer.event"].track(
+                self.profile.external_id, "profile-one", "unrelated"
+            )
+        self.profile.trace_enabled = False
+        self.env.cr.flush()
+        batch = self.delivery.claim_batch(include_progress=True, trace_ack=[])[
+            "trace_rows"
+        ]
+        ids = [i for i, _ in batch]
+        self.assertTrue(
+            {row["trace_id"] for row in lines}
+            <= {json.loads(line)["trace_id"] for _, line in batch}
+        )
+        self.assertEqual(self.env["oducustomer.trace"]._exchange([]), batch)
+        self.assertFalse(
+            set(ids) & {i for i, _ in self.env["oducustomer.trace"]._exchange(ids)}
+        )
+
     def test_scoped_service_ingress_time_and_replay(self):
         rows = [
             dict(
