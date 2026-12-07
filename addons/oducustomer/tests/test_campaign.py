@@ -1309,3 +1309,40 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual(len(waiting.delivery_ids), 1)
         self.env.invalidate_all()
         self.assertEqual(sum(c.path_result_ids.mapped("converted")), 1)
+
+    def test_event_preview_has_no_side_effect_and_origin_requires_workflow(self):
+        from odoo.exceptions import ValidationError
+
+        c = self.campaign(
+            [
+                dict(
+                    kind="send_event",
+                    emitted_name="demo",
+                    assignment_ids=[
+                        Command.create(dict(key="tier", source="profile", value="tier"))
+                    ],
+                )
+            ]
+        )
+        c.action_schedule()
+        self.profile.attributes = {"tier": "pro"}
+        step = c.step_ids
+        action = step.action_preview_event()
+        preview = (
+            self.env[action["res_model"]]
+            .with_context(**action["context"])
+            .new(dict(step_id=step.id, sample_id=c.journey_ids.id))
+        )
+        self.assertEqual(preview.profile_id, self.profile)
+        self.assertEqual(preview.payload, {"tier": "pro"})
+        self.assertFalse(self.profile.event_ids)
+        with self.assertRaises(ValidationError), self.env.cr.savepoint():
+            self.env["oducustomer.event"].create(
+                dict(
+                    profile_id=self.profile.id,
+                    name="demo",
+                    external_id="test-origin",
+                    source_journey_id=c.journey_ids.id,
+                    source_position=1,
+                )
+            )

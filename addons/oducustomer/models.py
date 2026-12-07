@@ -104,6 +104,13 @@ class Event(models.Model):
     )
     _identity = models.Constraint("UNIQUE(external_id)", "Event ID already recorded.")
 
+    @api.constrains("source_journey_id", "source_position")
+    def _check_workflow_origin(self):
+        if any(event.source_journey_id or event.source_position for event in self):
+            raise ValidationError(
+                self.env._("Only a workflow step can set an event's origin.")
+            )
+
     @api.model
     def track(self, profile_external_id, event_id, name, payload=None):
         self.check_access("create")
@@ -723,10 +730,10 @@ class Journey(models.Model):
             following = step.get("next", offset + 1)
             outcome = "visited"
             route_name = False
-            exposure = {}
+            visit_values = {}
             if kind in ("split", "cohort", "experiment"):
                 if kind == "experiment":
-                    port, route_name, exposure = self._experiment_path(step)
+                    port, route_name, visit_values = self._experiment_path(step)
                 else:
                     port, route_name = self._named_path(step)
                 outcome = "routed"
@@ -754,7 +761,7 @@ class Journey(models.Model):
             elif kind == "send_event":
                 event = self._emit_event(step, offset + 1)
                 outcome = "emitted"
-                exposure["emitted_event_id"] = event.id
+                visit_values["emitted_event_id"] = event.id
                 if event.profile_id == self.profile_id:
                     events.add(event.name)
             elif kind == "window":
@@ -775,7 +782,7 @@ class Journey(models.Model):
                         label=step["label"],
                         outcome=outcome,
                         route_name=route_name,
-                        **exposure,
+                        **visit_values,
                         destination=following + 1
                         if self.state != "exit" and following < len(revision)
                         else 0,

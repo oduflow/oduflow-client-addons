@@ -76,6 +76,25 @@ class Step(models.Model):
 class Journey(models.Model):
     _inherit = "oducustomer.journey"
 
+    @api.depends(
+        "profile_id.display_name", "campaign_id.name", "request_id.request_key"
+    )
+    @api.depends_context("event_preview_sample")
+    def _compute_display_name(self):
+        super()._compute_display_name()
+        if self.env.context.get("event_preview_sample"):
+            for journey in self:
+                journey.display_name = " · ".join(
+                    filter(
+                        None,
+                        [
+                            journey.profile_id.display_name,
+                            journey.campaign_id.name,
+                            journey.request_id.request_key,
+                        ],
+                    )
+                )
+
     def _event_values(self, step):
         profile = (
             self.env["oducustomer.profile"].browse(step["event_profile"])

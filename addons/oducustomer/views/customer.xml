@@ -161,13 +161,15 @@
                     <group><field name="attribution_days"/></group></group>
                 <group string="Cohort assignment" invisible="kind != 'cohort'"><field name="sticky_cohort"/></group>
                 <notebook><page string="Event properties" invisible="kind != 'send_event'">
-                    <group><field name="event_data_mode" widget="radio" options="{'horizontal':True}"/></group>
+                    <div class="d-flex align-items-center flex-wrap gap-3 mb-2">
+                        <field name="event_data_mode" widget="radio" options="{'horizontal':True}" class="mb-0"/>
+                        <button name="action_preview_event" string="Preview event" type="object" class="btn btn-secondary ms-auto"/>
+                    </div>
                     <field name="assignment_ids" nolabel="1" invisible="event_data_mode != 'fields'"><list editable="bottom">
                         <field name="key" string="Property" placeholder="e.g. interest"/>
                         <field name="source"/><field name="value" required="1"/>
                     </list></field>
                     <field name="event_json" nolabel="1" class="font-monospace" placeholder='{"interest": "workshop"}' invisible="event_data_mode != 'json'"/>
-                    <button name="action_preview_event" string="Preview event" type="object" class="btn btn-secondary mt-2"/>
                 </page><page string="Attributes" invisible="kind != 'set_attributes'">
                     <field name="assignment_ids" nolabel="1"><list editable="bottom">
                         <field name="key" placeholder="e.g. interest"/>
@@ -224,7 +226,7 @@
         <field name="arch" type="xml">
             <form><sheet>
                 <field name="step_id" invisible="1"/>
-                <group><group string="Preview input"><field name="sample_id" placeholder="Choose an enrollment for dynamic values" options="{'no_create':True}"/></group>
+                <group><group string="Preview input"><field name="sample_id" context="{'event_preview_sample':True}" placeholder="Choose an enrollment for dynamic values" options="{'no_create':True}"/></group>
                     <group string="Profile event"><field name="event_name"/><field name="profile_id" placeholder="Current participant"/></group></group>
                 <group string="Event properties"><field name="payload" widget="oducustomer_journey_attributes" nolabel="1" colspan="2"/></group>
             </sheet><footer><button string="Close" special="cancel" class="btn-primary"/></footer></form>
