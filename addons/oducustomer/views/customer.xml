@@ -462,10 +462,20 @@
     </record>
     <record id="view_attribute_edit" model="ir.ui.view">
         <field name="name">Edit contact attribute</field><field name="model">oducustomer.attribute.edit</field>
-        <field name="arch" type="xml"><form><group>
-            <field name="profile_id" invisible="1"/><field name="key"/><field name="operation"/>
-            <field name="value" invisible="operation == 'remove'" required="operation == 'json'"/>
-        </group><footer><button name="action_apply" type="object" string="Apply" class="btn-primary"/><button special="cancel" string="Cancel"/></footer></form></field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="profile_id" invisible="1"/>
+                    <field name="key"/>
+                    <field name="operation"/>
+                    <field name="value" invisible="operation == 'remove'" required="operation == 'json'"/>
+                </group>
+                <footer>
+                    <button name="action_apply" type="object" string="Apply" class="btn-primary"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
     </record>
     <record id="action_profile" model="ir.actions.act_window">
         <field name="name">People</field>
