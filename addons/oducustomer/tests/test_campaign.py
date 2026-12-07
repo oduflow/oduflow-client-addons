@@ -677,6 +677,114 @@ class TestEmailCampaign(TransactionCase):
         self.assertFalse(j.visit_ids[0].route_name)
         self.assertFalse(j.wait_deadline)
 
+    def test_trigger_time_parsing(self):
+        from datetime import datetime
+        from ..conditions import event_time_target
+
+        def target(value, offset=0):
+            return event_time_target({"starts_at": value}, "starts_at", offset)
+
+        reference = datetime(2026, 12, 7, 12)
+        self.assertEqual(target("2026-12-07T13:00:00Z", -60), reference)
+        self.assertEqual(target("2026-12-07T07:00:00-05:00"), reference)
+        self.assertEqual(target("2026-12-07T13:30:00+02:00", 30), reference)
+        self.assertEqual(
+            target("2026-12-07T12:00:00.001Z"), reference + timedelta(seconds=1)
+        )
+        for value in [
+            False,
+            {},
+            None,
+            "tomorrow",
+            "2026-12-07",
+            "2026-12-07T12:00:00",
+            "2026-02-31T12:00:00Z",
+            "2026-12-07T12:00:00+04:65",
+            "0001-01-01T00:00:00+12:00",
+        ]:
+            with self.subTest(value=value):
+                self.assertIsNone(target(value))
+
+    def test_trigger_time_deadline_and_first_event(self):
+        from odoo.exceptions import ValidationError
+
+        campaign = self.campaign(
+            [dict(kind="until", wait_mode="paths", timeout_minutes=1), self.email()],
+            trigger="event",
+            trigger_event="registered",
+        )
+        gate, mail = campaign.step_ids
+        gate.route_ids = [
+            Command.create(
+                dict(
+                    name="Reminder due",
+                    wait_kind="event_time",
+                    time_direction="before",
+                    time_minutes=60,
+                    target_id=mail.id,
+                )
+            )
+        ]
+        with self.assertRaises(ValidationError):
+            campaign.action_schedule()
+        gate.route_ids.time_key = "starts_at"
+        campaign.action_schedule()
+        draft = campaign.copy()
+        draft.trigger = "api"
+        with self.assertRaises(ValidationError):
+            draft.action_schedule()
+        now = fields.Datetime.now()
+        deadline = now + timedelta(minutes=1)
+        events = self.env["oducustomer.event"]
+        events.track(
+            self.profile.external_id,
+            "first-registration",
+            "registered",
+            {"starts_at": (deadline + timedelta(hours=1)).isoformat() + "Z"},
+        )
+        journey = campaign.journey_ids
+        journey._advance(now)
+        self.assertEqual((journey.wait_deadline, journey.due), (deadline, deadline))
+        events.track(
+            self.profile.external_id,
+            "other-event",
+            "unrelated",
+            {"starts_at": "2000-01-01T00:00:00Z"},
+        )
+        journey._advance(now + timedelta(seconds=59))
+        self.assertFalse(campaign.delivery_ids)
+        journey._advance(deadline + timedelta(seconds=10))
+        self.assertEqual(journey.visit_ids[0].route_name, "Reminder due")
+        self.assertEqual(len(campaign.delivery_ids), 1)
+
+    def test_late_trigger_time_loses_to_timeout_after_restart(self):
+        c = self.campaign(
+            [dict(kind="until", wait_mode="paths", timeout_minutes=1), self.email()],
+            trigger="event",
+            trigger_event="registered",
+        )
+        gate, mail = c.step_ids
+        gate.no_id = mail
+        gate.route_ids = [
+            Command.create(
+                dict(name="Timed path", wait_kind="event_time", time_key="starts_at")
+            )
+        ]
+        c.action_schedule()
+        now = fields.Datetime.now()
+        self.env["oducustomer.event"].track(
+            self.profile.external_id,
+            "future",
+            "registered",
+            {"starts_at": (now + timedelta(seconds=61)).isoformat() + "Z"},
+        )
+        j = c.journey_ids
+        j._advance(now)
+        self.assertEqual(j.due, now + timedelta(seconds=60))
+        j._advance(now + timedelta(seconds=62))
+        self.assertEqual(j.visit_ids[0].outcome, "timeout")
+        self.assertEqual(len(c.delivery_ids), 1)
+
     def test_event_payload_groups_timeout_and_late_event(self):
         from odoo.exceptions import ValidationError
 

@@ -1,6 +1,6 @@
 import json
 import re
-from datetime import timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from itertools import groupby
 from zoneinfo import ZoneInfo, available_timezones
@@ -14,6 +14,26 @@ MATCH_MODES = [
     ("any", "At least one rule in every group"),
 ]
 ATTR_SOURCES = {"profile", "entry", "journey"}
+
+
+def event_time_target(payload, key, offset_minutes):
+    """Return a UTC scheduler second from a timestamp with an explicit zone."""
+    value = payload.get(key) if isinstance(payload, dict) else None
+    if not isinstance(value, str) or not re.fullmatch(
+        r"\d{4}-\d{2}-\d{2}[Tt ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)",
+        value,
+    ):
+        return None
+    try:
+        instant = (
+            datetime.fromisoformat(value).astimezone(timezone.utc).replace(tzinfo=None)
+        )
+        target = instant + timedelta(minutes=offset_minutes)
+        if target.microsecond:
+            target = target.replace(microsecond=0) + timedelta(seconds=1)
+        return target
+    except (ValueError, OverflowError):
+        return None
 
 
 def minute_of_day(text, allow_midnight=False):
@@ -259,7 +279,7 @@ class Step(models.Model):
                 routes = self._ordered_wait_paths()
                 if not 1 <= len(routes) <= 19:
                     raise ValidationError(
-                        self.env._("Choose 1 to 19 condition paths plus the timeout.")
+                        self.env._("Choose 1 to 19 paths plus the timeout.")
                     )
                 self._check_path_names()
                 spec["wait_paths"] = [
@@ -366,20 +386,37 @@ class Journey(models.Model):
             minutes=step["timeout_minutes"]
         )
         cutoff = deadline if now >= deadline else None
+        next_check = deadline
         if "wait_paths" in step:
             for path in step["wait_paths"]:
-                if self._matches_rules(path, cutoff):
-                    self.wait_deadline = False
-                    return path["port"], path["name"]
-        elif self._matches_rules(step, cutoff):
-            self.wait_deadline = False
-            return "matched", False
+                if "time_key" in path:
+                    target = event_time_target(
+                        self.entry_event_id.payload,
+                        path["time_key"],
+                        path["offset_minutes"],
+                    )
+                    if target is None or target > deadline:
+                        continue
+                    if target > now:
+                        next_check = min(next_check, target)
+                        continue
+                else:
+                    next_check = min(next_check, now + timedelta(seconds=30))
+                    if not self._matches_rules(path, cutoff):
+                        continue
+                self.wait_deadline = False
+                return path["port"], path["name"]
+        else:
+            if self._matches_rules(step, cutoff):
+                self.wait_deadline = False
+                return "matched", False
+            next_check = min(deadline, now + timedelta(seconds=30))
         if now < deadline:
             self.write(
                 dict(
                     position=offset,
                     wait_deadline=deadline,
-                    due=min(deadline, now + timedelta(seconds=30)),
+                    due=next_check,
                 )
             )
             return None

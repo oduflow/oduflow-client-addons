@@ -24,6 +24,21 @@ class Route(models.Model):
     match_mode = fields.Selection(
         MATCH_MODES, default="all", required=True, string="Match"
     )
+    wait_kind = fields.Selection(
+        [("conditions", "Conditions"), ("event_time", "Trigger event time")],
+        string="Path type",
+        default="conditions",
+        required=True,
+    )
+    time_key = fields.Char(string="Timestamp field")
+    time_direction = fields.Selection(
+        [("at", "At event time"), ("before", "Before"), ("after", "After")],
+        string="Timing",
+        default="at",
+        required=True,
+    )
+    time_minutes = fields.Integer(string="Offset (minutes)", default=60)
+
     share = fields.Integer(string="Share (%)", default=50)
     comparison = fields.Selection(
         [("eq", "Equals"), ("contains", "Contains"), ("exists", "Exists")],
@@ -74,15 +89,60 @@ class Route(models.Model):
 
     condition_summary = fields.Char(compute="_compute_condition_summary")
 
-    @api.depends("rule_ids.description")
+    @api.depends(
+        "rule_ids.description",
+        "wait_kind",
+        "time_key",
+        "time_direction",
+        "time_minutes",
+    )
     def _compute_condition_summary(self):
         for route in self:
+            if route.wait_kind == "event_time":
+                key = route.time_key or "…"
+                if route.time_direction == "at":
+                    route.condition_summary = self.env._("At %s", key)
+                elif route.time_direction == "before":
+                    route.condition_summary = self.env._(
+                        "%s minutes before %s", route.time_minutes, key
+                    )
+                else:
+                    route.condition_summary = self.env._(
+                        "%s minutes after %s", route.time_minutes, key
+                    )
+                continue
             route.condition_summary = " · ".join(
                 filter(None, route.rule_ids.mapped("description"))
             )
 
     def _freeze_wait_path(self, positions):
         self.ensure_one()
+        if self.wait_kind == "event_time":
+            key = (self.time_key or "").strip()
+            if self.step_id.campaign_id.trigger != "event" or not key:
+                raise ValidationError(
+                    self.env._(
+                        "Choose an event trigger and enter its timestamp field for path %s.",
+                        self.name,
+                    )
+                )
+            offset = 0
+            if self.time_direction != "at":
+                if not 1 <= self.time_minutes <= 5256000:
+                    raise ValidationError(
+                        self.env._("Choose an offset of 1 to 5,256,000 minutes.")
+                    )
+                offset = (
+                    self.time_minutes
+                    if self.time_direction == "after"
+                    else -self.time_minutes
+                )
+            return dict(
+                name=self.name.strip(),
+                port=self._port(),
+                time_key=key,
+                offset_minutes=offset,
+            )
         if not self.rule_ids:
             raise ValidationError(self.env._("Add a condition to path %s.", self.name))
         return dict(

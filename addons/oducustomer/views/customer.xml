@@ -175,12 +175,19 @@
                     <p class="text-muted">When several paths match, the first one in this list wins. Drag paths to change their priority.</p>
                     <field name="route_ids" nolabel="1" context="{'wait_earlier_ids': earlier_email_ids, 'wait_campaign_id': campaign_id, 'wait_step_id': id}">
                         <list><field name="sequence" widget="handle"/><field name="name" string="Path"/>
-                            <field name="condition_summary" string="Conditions"/><field name="target_id" placeholder="Finish"/></list>
+                            <field name="condition_summary" string="When"/><field name="target_id" placeholder="Finish"/></list>
                         <form><sheet><div class="oe_title"><h1><field name="name" placeholder="Path name"/></h1></div>
-                            <group><group string="Conditions"><field name="match_mode"/></group><group string="Path">
+                            <group><group string="Wait for"><field name="wait_kind" widget="radio"/>
+                                <field name="match_mode" invisible="wait_kind != 'conditions'"/></group><group string="Path">
                                 <field name="target_id" placeholder="Finish" options="{'no_create':True}"
                                     domain="[('campaign_id','=',context.get('wait_campaign_id')),('id','!=',context.get('wait_step_id'))]"/></group></group>
-                            <field name="rule_ids" nolabel="1"><list><field name="group_no"/><field name="source"/><field name="description" string="Test"/></list>
+                            <group string="Event timing" invisible="wait_kind != 'event_time'">
+                                <group><field name="time_key" placeholder="e.g. starts_at" required="wait_kind == 'event_time'"/>
+                                    <field name="time_direction"/></group>
+                                <group><field name="time_minutes" invisible="time_direction == 'at'"/></group>
+                            </group>
+                            <p class="text-muted" invisible="wait_kind != 'event_time'">Use a timestamp from the triggering event with a time zone, such as 2026-12-07T18:00:00+02:00. If it is missing or invalid, other paths and the timeout still apply.</p>
+                            <field name="rule_ids" nolabel="1" invisible="wait_kind != 'conditions'"><list><field name="group_no"/><field name="source"/><field name="description" string="Test"/></list>
                             <form><sheet><group><group string="Condition"><field name="group_no"/><field name="source"/><field name="negate"/></group>
                         <group string="Test">
                             <field name="key" invisible="source in ['segment','message']" required="source not in ['segment','message']"/>
