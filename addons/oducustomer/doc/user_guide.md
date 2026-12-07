@@ -63,3 +63,11 @@ Add Multi-Split to a draft workflow to route people by a profile attribute, trig
 Add Random Cohort to divide participants among named paths by percentage. Enter whole positive shares totaling 100, or select Distribute evenly. Keep the same path on re-entry is enabled by default. Turn it off to draw again for each new enrollment. A small audience can have uneven counts even when the shares are equal.
 
 For either card, set a row's destination or select its outgoing arrow on the canvas and click a later card. A blank destination ends that path. In Participants, open View path to see the selected name and the subsequent steps.
+
+## Sending settings for an email
+
+Open an email card in a draft workflow and select Sending. Send automatically releases the message to the worker. Queue for review pauses the participant at this email. In Delivery log, filter by Awaiting approval, open the email and review its scheduled content. Approve email queues it for sending. Skip email continues the workflow. Suppress email skips the step automatically and records the reason.
+
+Additional required topic restricts just this email to subscribers of that topic. Leave it empty to use campaign consent alone. If the topic is missing, the participant skips the email and continues. Withdrawing global consent or the campaign topic ends the journey. Approval still requires the worker to check consent before sending.
+
+To limit frequency, enter the maximum emails per profile and the rolling period in hours. For example, 2 in 24 hours skips this email if the profile already has two counted sends across campaigns during the preceding 24 hours. An authorized send counts while in progress, SMTP-accepted or unconfirmed. Zero disables the check on this step. Look in Delivery log for the reason a message was skipped and in Participants for the next step.

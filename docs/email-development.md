@@ -47,3 +47,7 @@ For a separate calendar check, place Time Window before a test email for one syn
 Create an API-triggered campaign for a manual segment of synthetic example.test profiles. Use a Multi-Split on a profile attribute with overlapping comparisons and a fallback. Send the first route into a two-path Random Cohort, and connect the remaining paths to different terminal emails. Give each terminal email a distinct subject.
 
 Submit two audience requests with different keys and retry each with its original key. Compare Mailpit envelopes by address and subject against the recorded paths. Check the first matching route for overlapping rules, the fallback for a missing attribute and the same cohort on both enrollments. The mailbox should contain one envelope per enrollment. Exercise exact percentage boundaries with the module tests.
+
+## Verify email controls
+
+Use two new example.test profiles in a manual segment. Subscribe only the first to a dedicated test topic. Create a workflow with a review email, a suppressed email, a topic-specific email, an email capped at one per 24 hours and a final automatic email. Give each a distinct subject. After scheduling, verify two drafts and zero matching Mailpit envelopes. Approve the first draft and skip the second as a marketer. Compare each Mailpit envelope with the corresponding delivery record. The first profile should receive the approved email, the topic email and the final email. The second should receive the capped email and the final email. Check all skip reasons and verify that both participants completed.

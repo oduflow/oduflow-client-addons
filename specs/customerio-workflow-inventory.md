@@ -70,3 +70,7 @@ At this stage Multi-Split and Random Cohort were next in the proposed order. Mul
 ## Named routes delivered on December 7
 
 The editor now has seven card types. Multi-Split supports ordered attribute comparisons and segment membership with an All others path. Random Cohort supports named paths, whole-percentage shares, even distribution and optional reuse on re-entry. Both are visible in participant paths. The original comparison table describes the inspection baseline. The next email controls in the roadmap are per-message sending behavior, frequency limits and subscription handling within the workspace consent policy. Read-only journey attributes already exist for API enrollments. An action for writing attributes inside the workflow remains open.
+
+## Per-email controls delivered
+
+Email cards now offer automatic sending, draft review and suppression, an optional additional subscription topic and a rolling per-profile frequency limit. The delivery log exposes the review action and reason for each skip. The next planned workflow feature is path experiments with a success metric and a holdout. Per-message tracking overrides and recommended send times remain open.

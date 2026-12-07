@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=33d2713e52f9 lang=pl -->
+<!-- i18n source=user_guide.md sha=8e6824045d6c lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -64,3 +64,11 @@ Dodaj Multi-Split do szkicu, aby kierować uczestników według atrybutu profilu
 Dodaj Random Cohort, aby rozdzielić uczestników procentowo między nazwane ścieżki. Wpisz dodatnie liczby całkowite o sumie 100 albo wybierz Distribute evenly. Opcja Keep the same path on re-entry jest domyślnie włączona. Wyłącz ją, aby losować ponownie przy każdym nowym zapisie. W małej grupie liczebności mogą się różnić nawet przy równych udziałach.
 
 Na obu kartach ustaw cel w wierszu lub wybierz jego strzałkę na diagramie i kliknij późniejszą kartę. Puste pole celu kończy ścieżkę. W zakładce Participants otwórz View path, aby zobaczyć nazwę wybranej ścieżki oraz kolejne kroki.
+
+## Ustawienia wysyłki wiadomości
+
+Otwórz kartę wiadomości w szkicu przepływu i wybierz Sending. Send automatically przekazuje wiadomość do usługi wysyłkowej. Queue for review zatrzymuje uczestnika na tym kroku. W Delivery log ustaw filtr Awaiting approval, otwórz wiadomość i sprawdź jej zaplanowaną treść. Approve email przekazuje ją do wysyłki. Skip email pomija ją i wznawia przepływ. Suppress email automatycznie pomija krok i zapisuje przyczynę.
+
+Additional required topic ogranicza tylko tę wiadomość do osób subskrybujących wybrany temat. Pozostaw puste pole, aby stosować zgody kampanii. Jeśli odbiorca nie subskrybuje tematu, pomija wiadomość i przechodzi dalej. Wycofanie ogólnej zgody lub rezygnacja z tematu kampanii kończy udział. Po zatwierdzeniu usługa ponownie sprawdza zgody przed wysyłką.
+
+Aby ograniczyć częstotliwość, wpisz maksymalną liczbę wiadomości na profil i długość ruchomego okresu w godzinach. Na przykład limit 2 w ciągu 24 godzin pomija wiadomość, gdy profil ma już dwie uwzględniane wysyłki we wszystkich kampaniach w ostatnich 24 godzinach. Autoryzowana wysyłka liczy się, gdy trwa, została przyjęta przez SMTP lub jej wynik jest niepotwierdzony. Zero wyłącza sprawdzanie na tym kroku. W Delivery log znajdziesz powód pominięcia, a w Participants następny krok.

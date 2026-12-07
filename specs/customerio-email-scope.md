@@ -20,3 +20,5 @@ The reference workspace review on 2026-12-06 included People, Segments, Data ind
 ## Workflow editor coverage
 
 The table above summarizes delivered workflows. The [December 7 editor inventory](customerio-workflow-inventory.md) compares all 26 palette entries with OduCustomer, including missing email workflow capabilities, channel setup screens, and partial matches.
+
+Email cards support manual approval, suppression, an additional subscription topic and rolling frequency limits across campaigns. The workflow retains its published successor when one of these per-email checks skips a send.
