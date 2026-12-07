@@ -60,14 +60,19 @@ class Delivery(models.Model):
             return {}
         return self.campaign_id.revision[self.step_sequence - 1].get("policy", {})
 
-    def _skip_step(self, reason):
+    def _skip_step(self, reason, *, exit_journey=False):
         self.write(dict(state="skipped", detail=reason))
         j = self.journey_id
         if j:
             j.visit_ids.filtered(lambda v: v.position == self.step_sequence).write(
                 dict(outcome="skipped")
             )
-            j.write(dict(state="waiting", due=fields.Datetime.now()))
+            j.write(
+                dict(
+                    state="exit" if exit_journey else "waiting",
+                    due=fields.Datetime.now(),
+                )
+            )
         self._wake()
 
     def _review_draft(self, approve):

@@ -450,9 +450,12 @@
     </record>
     <record id="view_delivery_search" model="ir.ui.view">
         <field name="name">Customer delivery search</field><field name="model">oducustomer.delivery</field>
-        <field name="arch" type="xml"><search><field name="subject"/><field name="campaign_id"/><field name="profile_id"/>
-            <filter name="awaiting_approval" string="Awaiting approval" domain="[('state','=','draft')]"/>
-        </search></field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="subject"/><field name="campaign_id"/><field name="profile_id"/>
+                <filter name="awaiting_approval" string="Awaiting approval" domain="[('state','=','draft')]"/>
+            </search>
+        </field>
     </record>
     <record id="action_delivery" model="ir.actions.act_window">
         <field name="name">Delivery log</field>

@@ -880,8 +880,9 @@ class Delivery(models.Model):
             if not profile.subscribed or (
                 record.journey_id and not record.journey_id._eligible()
             ):
-                record.state = "skipped"
-                record.journey_id.state = "exit"
+                record._skip_step(
+                    self.env._("Campaign consent withdrawn."), exit_journey=True
+                )
                 continue
             token = uuid.uuid4().hex
             record.write(
@@ -925,13 +926,16 @@ class Delivery(models.Model):
             or not delivery.profile_id.subscribed
             or (delivery.journey_id and not delivery.journey_id._eligible())
         ):
-            delivery.state = "skipped"
-            delivery.journey_id.state = "exit"
+            delivery._skip_step(
+                self.env._("Recipient address or campaign consent changed."),
+                exit_journey=True,
+            )
             return False
         goal = delivery.campaign_id.goal_event
         if goal and goal in delivery.profile_id.event_ids.mapped("name"):
-            delivery.state = "skipped"
-            delivery.journey_id.state = "exit"
+            delivery._skip_step(
+                self.env._("Campaign exit event received."), exit_journey=True
+            )
             return False
         now = fields.Datetime.now()
         if not delivery._authorize_policy(now):
