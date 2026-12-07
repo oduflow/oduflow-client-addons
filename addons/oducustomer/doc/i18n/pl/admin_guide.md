@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=38c9e2d9a90e lang=pl -->
+<!-- i18n source=admin_guide.md sha=b6cf373eb99c lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw publiczny adres HTTPS usługi w Email service. Wszystkie odnośniki modułu przeznaczone dla odbiorców korzystają z tego adresu. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -44,3 +44,17 @@ W Email service sekcja Tracking queue pokazuje liczbę przyjętych otwarć i kli
 Oldest waiting event pokazuje, jak długo najstarsze otwarcie lub kliknięcie czekało w chwili pomiaru. Uwzględnia zdarzenia w partiach oczekujących na ponowienie. Przy pustej kolejce widać „Queue empty”. Events confirmed in the last minute pokazuje liczbę pojedynczych zdarzeń potwierdzonych w ciągu ostatnich 60 sekund. Ponowienie partii nie podwaja wyniku. Po serii żądań kolejka może być już pusta, chociaż wskaźnik nadal jest dodatni. Po utracie połączenia formularz zachowuje wszystkie wartości z ostatniego raportu. Jeśli starsza wersja usługi zgłasza tylko długość kolejki, brakujące pomiary mają oznaczenie „Unavailable”.
 
 Integracje asynchroniczne wysyłają zdarzenia na `/api/v1/events`, a żądania wysyłki na `/api/v1/sends`. Otwórz adres potwierdzenia z odpowiedzi, używając tego samego tokenu. Status queued oznacza trwałe przyjęcie żądania. Status applied udostępnia wynik operacji w Odoo. Przy dużej wysyłce skład grupy odbiorców jest ustalany przed zakończeniem zapisywania uczestników w tle. Administratorzy korzystają z prywatnego adresu Odoo. Klucze i przejście na VPN opisuje [instrukcja wdrożenia](../deploy/README.md).
+
+## Odczytywanie śladu scenariusza
+
+Filtruj dzienniki Odoo i procesu roboczego według OC_TRACE. Każdy wpis zawiera obiekt JSON. Użyj profile_id dla kontaktu we wszystkich kampaniach, campaign_id dla kampanii lub journey_id dla jednego udziału w kampanii. Pole delivery_id łączy pobranie zlecenia, autoryzację i wynik SMTP. Numeracja kroków zaczyna się od jedynki, a next_step równy zero oznacza Finish. Dziennik uwzględnia tylko faktycznie sprawdzone warunki. W starszych wersjach scenariusza może brakować identyfikatora reguły lub nazwy kroku.
+
+W Oduflow użyj dziennika środowiska Odoo i dziennika kontenera oducustomer-service. Na hoście deweloperskim poniższe polecenie wybiera przebieg z ostatniej godziny. Zastąp 18504 identyfikatorem udziału.
+
+```sh
+docker logs --since 1h oduflow-1-svc-oducustomer-service 2>&1 | sed -n 's/^.*OC_TRACE //p' | jq -c 'select(.journey_id == 18504)'
+```
+
+Odoo zapisuje obserwacje od razu. Usługa kopiuje zatwierdzone wpisy podczas zwykłego pobierania zadań. Pole trace_id pozwala rozpoznać kopie i powtórzenia. Własne wpisy SMTP usługi mają origin service. Przy śledzeniu kliknięć i otwarć czas rejestracji może różnić się od czasu przetworzenia partii. Przerwa w pracy usługi może opóźnić kopiowanie. Po 24 godzinach okresowe czyszczenie może usunąć oczekujące wpisy. Retencję dzienników aplikacji określa konfiguracja hosta. Pobrana już wysyłka może zakończyć rejestrację z ustawieniem obowiązującym w chwili pobrania.
+
+Dzienniki zawierają wewnętrzne identyfikatory rekordów i nazwy kroków ze scenariusza. Unikaj danych osobowych w tych nazwach. Pola śladu pomijają treść wiadomości, adresy odbiorców, dane zdarzeń, wartości porównań, adresy śledzące i dane uwierzytelniające. Śledzenie dużej kampanii zwiększa liczbę wpisów dla każdego uczestnika.

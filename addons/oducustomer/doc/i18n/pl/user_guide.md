@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=93a64b907898 lang=pl -->
+<!-- i18n source=user_guide.md sha=fbe33742eab0 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -152,3 +152,9 @@ W edytorze dodaj Create or Update Person. Wybierz bieżącego uczestnika, stały
 Na karcie Profile attributes dodaj wiersz dla każdego klucza. Wpisz stały tekst lub skopiuj wartość ze zdarzenia początkowego, z dotychczasowych atrybutów uczestnika albo ze scenariusza. Brak wartości źródłowej lub wartość null zachowuje dotychczasową wartość klucza. Zaznacz Remove, aby usunąć klucz. Zakładka Conditions określa warunki wykonania kroku. W View path sprawdzisz, czy profil utworzono, zaktualizowano, pozostawiono bez zmian lub pominięto z powodu braku danych.
 
 Aby uruchomić drugą kampanię po zmianie planu, utwórz segment dynamiczny. Wpisz plan w polu Profile attribute i pro w Equals text, a w drugiej kampanii wybierz Enter segment. Atrybuty profilu sprawdzisz na karcie Profile attributes. Członkostwo nadal wymaga zgody na e-mail.
+
+## Śledzenie kampanii lub kontaktu
+
+Włącz Trace campaign w sekcji Schedule kampanii, aby śledzić jej uczestników. Przełącznik działa również po zaplanowaniu kampanii. Aby śledzić jedną osobę w wielu kampaniach, włącz Trace contact w sekcji Identity jej profilu. Wystarczy jeden z tych przełączników. Domyślnie oba są wyłączone. Wyłącz śledzenie po zakończeniu analizy. Rejestracja zaczyna się od następnej zaobserwowanej aktywności.
+
+W Participants → View path znajdziesz historię uczestnika. Aby zbadać szczegóły, podaj administratorowi identyfikator rekordu z adresu Odoo i przybliżony czas. W dziennikach widać sprawdzone warunki, wybraną ścieżkę, następny krok, oczekiwanie i wynik wysyłki.

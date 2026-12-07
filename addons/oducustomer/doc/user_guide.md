@@ -151,3 +151,9 @@ Add Create or Update Person in the workflow designer. Choose Current participant
 On Profile attributes, add a row for each key. Enter fixed text or copy a value from the triggering event, the participant’s existing attributes or the journey. A missing or null source leaves the target key alone. Select Remove to delete a key. The Conditions tab controls whether the card runs. View path shows whether the profile was created, updated, unchanged or skipped because required data was unavailable.
 
 To start a second campaign after an upgrade, create a dynamic segment. Set Profile attribute to plan and Equals text to pro, then select Enter segment in the second campaign. You can inspect the resulting attributes on the profile’s Profile attributes tab. Membership still requires email consent.
+
+## Trace a campaign or a contact
+
+Turn on Trace campaign in the campaign's Schedule section to follow its participants, including in an already scheduled campaign. For one person across campaigns, turn on Trace contact in the profile's Identity section. Either switch enables diagnostics for matching work. Both are off by default. Switch tracing off after investigating. It starts with the next observed activity.
+
+Use Participants → View path for the recorded business history. For a detailed investigation, give the administrator the record ID from the Odoo URL and the approximate time. The logs show the evaluated conditions, chosen route, next step, waits and delivery outcomes.

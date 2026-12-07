@@ -43,3 +43,17 @@ In Email service, Tracking queue shows the number of accepted opens and clicks a
 Oldest waiting event shows how long the earliest open or click had waited at the time of the report, including events in a batch being retried. An empty queue shows “Queue empty”. Events confirmed in the last minute counts individual hits acknowledged during the preceding 60 seconds. A batch retry counts once. After a burst, the queue can be empty while the rate is still positive. During an outage the form keeps all values from the last report. A worker that reports only the queue count shows “Unavailable” for the missing measurements.
 
 For asynchronous integrations, submit an event to `/api/v1/events` or a send to `/api/v1/sends`. Follow the receipt URL in the response with the same credential. A queued receipt means durable acceptance. An applied receipt includes the outcome in Odoo. For a large broadcast the audience is fixed before background enrollment finishes. Administrators use the private Odoo address. See the [deployment overview](../deploy/README.md) for credentials and the VPN cutover.
+
+## Read workflow traces
+
+Filter the Odoo and worker logs for OC_TRACE. Each line contains a JSON object. Use profile_id to follow a contact across campaigns, campaign_id to follow a campaign and journey_id to isolate one enrollment. Use delivery_id to join the claim, authorization and SMTP result. Node positions start at one and next_step zero means Finish. The rule result records only predicates actually evaluated. For older revisions a rule ID or node label may be absent.
+
+In Oduflow, use the environment log for Odoo and the oducustomer-service container log for the worker. On the development host, this command selects a single journey from the last hour. Replace 18504 with the enrollment ID.
+
+```sh
+docker logs --since 1h oduflow-1-svc-oducustomer-service 2>&1 | sed -n 's/^.*OC_TRACE //p' | jq -c 'select(.journey_id == 18504)'
+```
+
+Odoo logs observations immediately. The service mirrors committed observations on its normal claim poll. Match trace_id to identify a repeated or mirrored record. Native SMTP records have origin service. Capture time and batch processing time can differ for engagement events. A service interruption can delay the mirror. Pending rows become eligible for periodic cleanup after 24 hours. Application log retention is managed by the host. A delivery already claimed can finish logging with its original trace setting.
+
+Logs include internal record IDs and configured workflow labels. Keep personal information out of those labels. Message bodies, recipient addresses, event payloads, comparison values, tracking URLs and credentials are excluded from trace fields. Tracing a large campaign increases log volume for every participant.
