@@ -55,3 +55,11 @@ In Workflow designer, open a card and select Add a line under Conditions. Choose
 On an email or a delay, a failed condition skips the step and follows Next. A branch evaluates the rules when the participant arrives. To give someone time to respond, add Wait Until, enter a timeout in minutes and connect Condition met and Timeout to different destinations. For example, wait for a click on the invitation, send instructions on a match and send a reminder when time expires. View path shows which outcome each participant took.
 
 Add Time Window before a step that should begin during specific hours. Select the local time zone, opening and closing times and the days on which the window starts. A Friday window from 22:00 to 02:00 includes early Saturday. The closing minute belongs to the next closed period. Use 00:00 to 24:00 for a full day. A participant who arrives outside the window waits until it opens.
+
+## Multi-Split and Random Cohort
+
+Add Multi-Split to a draft workflow to route people by a profile attribute, trigger event attribute, journey attribute or segment membership. For an attribute, enter its top-level key. In Paths, name each row and choose Equals, Contains or Exists, or pick the segment when splitting by membership. Drag the rows into priority order. The first matching row wins. Choose the All others destination for people who match no row. For example, put the Professional path above a broader rule that matches anyone with a known tier.
+
+Add Random Cohort to divide participants among named paths by percentage. Enter whole positive shares totaling 100, or select Distribute evenly. Keep the same path on re-entry is enabled by default. Turn it off to draw again for each new enrollment. A small audience can have uneven counts even when the shares are equal.
+
+For either card, set a row's destination or select its outgoing arrow on the canvas and click a later card. A blank destination ends that path. In Participants, open View path to see the selected name and the subsequent steps.

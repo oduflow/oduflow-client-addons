@@ -12,7 +12,7 @@ and add an index row. Record unknown or inapplicable details explicitly.
 
 | Date (UTC) | Environment | Scope | Result / provenance |
 | --- | --- | --- | --- |
-| 2026-12-07 | oducustomer-20 | [Email workflow conditions and calendar windows](2026-12-07-oducustomer-20-email.md) | Verified two conditional wait paths, worker restart and local-time release using Mailpit. |
+| 2026-12-07 | oducustomer-20 | [Email workflow conditions and calendar windows](2026-12-07-oducustomer-20-email.md) | Verified conditional waits, worker restart, local-time release, named splits and sticky cohorts using Mailpit. |
 | 2026-12-06 | oducustomer-20 | [Email development stack](2026-12-06-oducustomer-20-email.md) | Odoo 20, async email delivery, engagement, API sends, A/B tests, saved reports, design blocks and visual workflow branches verified with Mailpit. |
 | 2026-09-19 | terrific-squid-qa | [Odoo 19 PR verification](2026-09-19-terrific-squid-qa-odoo.md) | Fresh installation and 76 module tests passed; environment retained for user testing. |
 | 2026-09-18 | odulogin-test | [Odoo 19 test environment](2026-09-18-odulogin-test-odoo.md) | Fresh installation and 8 module tests passed; retrospective entry imported on 2026-09-19. |

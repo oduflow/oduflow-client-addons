@@ -65,4 +65,8 @@ These are proposed additions to the email roadmap. The workspace setup screens a
 
 The Odoo editor now has five card types. Email, fixed or randomized Wait, Branch, Wait Until and Time Window support the shared condition editor. A branch can use groups of rules. Wait Until offers one matching path and one timeout path. Time Window supports selected start days, overnight times and an explicit time zone. The email outcomes available as predicates are SMTP acceptance, opened and clicked. Event payload and API enrollment attributes are available to predicates. See the [runtime specification](email-runtime.md) and [December 7 verification](../log/2026-12-07-oducustomer-20-email.md).
 
-Multi-Split and Random Cohort are next in the proposed order. Multiple competing Wait Until paths, trigger-relative time paths, in-workflow attribute writes and provider-specific email outcomes remain open.
+At this stage Multi-Split and Random Cohort were next in the proposed order. Multiple competing Wait Until paths, trigger-relative time paths, in-workflow attribute writes and provider-specific email outcomes remain open.
+
+## Named routes delivered on December 7
+
+The editor now has seven card types. Multi-Split supports ordered attribute comparisons and segment membership with an All others path. Random Cohort supports named paths, whole-percentage shares, even distribution and optional reuse on re-entry. Both are visible in participant paths. The original comparison table describes the inspection baseline. The next email controls in the roadmap are per-message sending behavior, frequency limits and subscription handling within the workspace consent policy. Read-only journey attributes already exist for API enrollments. An action for writing attributes inside the workflow remains open.

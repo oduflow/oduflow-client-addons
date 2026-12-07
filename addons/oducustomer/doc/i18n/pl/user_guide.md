@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=76285a05b15e lang=pl -->
+<!-- i18n source=user_guide.md sha=33d2713e52f9 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -56,3 +56,11 @@ W projektancie przepływu otwórz kartę i na zakładce Conditions wybierz Add a
 Jeśli warunek wiadomości lub opóźnienia nie jest spełniony, uczestnik pomija krok i przechodzi do Next. Rozgałęzienie sprawdza reguły w chwili dotarcia uczestnika. Aby dać mu czas na reakcję, dodaj Wait Until, wpisz limit w minutach i połącz wyjścia Condition met i Timeout z różnymi celami. Możesz poczekać na kliknięcie w zaproszeniu, po kliknięciu wysłać instrukcję, a po upływie czasu wysłać przypomnienie. W View path zobaczysz, którą drogę wybrał system dla danej osoby.
 
 Dodaj Time Window przed krokiem, który powinien rozpocząć się w określonych godzinach. Wybierz strefę czasową, godziny otwarcia i zamknięcia oraz dni rozpoczęcia okna. Piątkowe okno od 22:00 do 02:00 obejmuje także początek soboty. W minucie zamknięcia okno jest już zamknięte. Ustaw 00:00 i 24:00, aby objąć całą dobę. Uczestnik, który dotrze poza tymi godzinami, poczeka na otwarcie.
+
+## Multi-Split i Random Cohort
+
+Dodaj Multi-Split do szkicu, aby kierować uczestników według atrybutu profilu, zdarzenia początkowego, przebiegu lub przynależności do segmentu. Dla atrybutu wpisz klucz najwyższego poziomu. W zakładce Paths nazwij każdy wiersz i wybierz Equals, Contains albo Exists. Przy podziale według przynależności wybierz segment. Ustaw kolejność priorytetów, przeciągając wiersze. Wygrywa pierwszy pasujący wiersz. Wybierz cel All others dla osób, które nie pasują do żadnego wiersza. Na przykład umieść ścieżkę Professional nad ogólniejszą regułą obejmującą każdą osobę z określonym planem.
+
+Dodaj Random Cohort, aby rozdzielić uczestników procentowo między nazwane ścieżki. Wpisz dodatnie liczby całkowite o sumie 100 albo wybierz Distribute evenly. Opcja Keep the same path on re-entry jest domyślnie włączona. Wyłącz ją, aby losować ponownie przy każdym nowym zapisie. W małej grupie liczebności mogą się różnić nawet przy równych udziałach.
+
+Na obu kartach ustaw cel w wierszu lub wybierz jego strzałkę na diagramie i kliknij późniejszą kartę. Puste pole celu kończy ścieżkę. W zakładce Participants otwórz View path, aby zobaczyć nazwę wybranej ścieżki oraz kolejne kroki.

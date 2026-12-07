@@ -41,3 +41,9 @@ Use a segment with two subscribed example.test profiles. Add an invitation with 
 Use two new subscribed example.test profiles in a manual segment. Set Wait Until to two minutes and select the tracked invitation under Specific email. Route a match through an open Time Window to the guide and the timeout to a reminder. End both routes after their email. Publish, read the two invitations from the internal Mailpit API and request only the first recipient's tracked link. Confirm that the guide arrives before the other participant's recorded deadline. Restart the delivery service while the second participant is waiting. After that deadline, check for one reminder and compare both participant paths with the four envelopes.
 
 For a separate calendar check, place Time Window before a test email for one synthetic profile. Choose a start day of today and a local opening about two minutes ahead. Before opening, inspect the waiting participant's UTC due time and verify there is no delivery. After opening, compare the Mailpit capture timestamp with the local interval. The tests in the module cover spring-forward, fall-back and overnight boundaries.
+
+## Verify named routes
+
+Create an API-triggered campaign for a manual segment of synthetic example.test profiles. Use a Multi-Split on a profile attribute with overlapping comparisons and a fallback. Send the first route into a two-path Random Cohort, and connect the remaining paths to different terminal emails. Give each terminal email a distinct subject.
+
+Submit two audience requests with different keys and retry each with its original key. Compare Mailpit envelopes by address and subject against the recorded paths. Check the first matching route for overlapping rules, the fallback for a missing attribute and the same cohort on both enrollments. The mailbox should contain one envelope per enrollment. Exercise exact percentage boundaries with the module tests.
