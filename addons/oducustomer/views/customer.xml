@@ -433,7 +433,7 @@
                         </group>
                     </group>
                     <notebook>
-                        <page string="Engagement">
+                        <page string="Engagement" invisible="state == 'draft'">
                             <field name="tracker_ids" readonly="1"><list>
                                 <field name="kind"/><field name="destination"/><field name="hits"/>
                                 <field name="first_at"/><field name="last_at"/>
