@@ -165,3 +165,5 @@ Each published step displays one count per distinct contact currently suspended 
 Branch and Multi-Split outputs show cumulative distinct contacts based on committed visits. Opening an output lists each contact once with the number of passages and their first and last recorded times. Re-entry through different outputs counts separately on each, including outputs that converge or lead to Finish. Publishing a copied campaign starts its counts at zero.
 
 Wait Until reports cumulative distinct contacts on Condition met, each ordered path and Timeout. A contact waiting on the step enters an output list only when the workflow commits that decision. An elapsed-time or trigger-relative path uses its own published output. The timeout list includes only visits resolved by timeout.
+
+Random Cohort and Path experiment display the same clickable unique-contact counts on every output, including an empty path and a holdout leading to Finish. The counts reflect the recorded route on each entry and include winner rollout. Original sample conversion and rollout metrics remain available in Path experiments.

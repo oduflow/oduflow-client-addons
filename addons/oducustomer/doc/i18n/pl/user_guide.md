@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=715ef226db96 lang=pl -->
+<!-- i18n source=user_guide.md sha=286d25b0c68b lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -184,3 +184,5 @@ Na opublikowanym schemacie każde wyjście z kroku Branch i Multi-Split pokazuje
 Kontakt, który podczas dwóch przebiegów wybrał to samo wyjście, jest liczony na schemacie raz, a na liście ma dwa przejścia. Jeśli przeszedł różnymi ścieżkami, pojawia się na liście każdej z nich. Licznik uwzględnia zakończone przebiegi.
 
 Na karcie Wait Until kliknij Condition met, nazwę ścieżki lub Timeout, aby zobaczyć, kto opuścił krok tym wyjściem. Licznik waiting pokazuje kontakty, które nadal czekają. Przejście jest liczone, gdy proces zapisze wybrane wyjście. Jeśli jednocześnie pasuje kilka uporządkowanych ścieżek, przejście przypada pierwszej pasującej ścieżce.
+
+Na kartach Random Cohort i Path experiment kliknij licznik passed przy ścieżce, aby zobaczyć kontakty, które nią przeszły. Możesz również otworzyć grupę kontrolną. Kolumna Passages pokazuje powtórne przejścia tą samą ścieżką. Jeśli przy ponownym wejściu kontakt trafi na inną ścieżkę kohorty, pojawi się na obu listach. Zwycięska ścieżka uwzględnia również nowe kontakty, które trafiły na nią po wyborze zwycięzcy. W zakładce Path experiments sprawdzisz pierwotną próbę, wyniki konwersji i liczbę nowych kontaktów po wyborze zwycięzcy.

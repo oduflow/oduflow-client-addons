@@ -71,3 +71,5 @@ Customer Marketing users can open waiting contacts from the workflow designer. C
 The branch report uses recorded workflow decisions and is available to Customer Marketing. The upgrade also matches earlier Multi-Split visits against their published path labels and destinations. If an old custom path called All others shared its destination with the fallback, visits that cannot be distinguished are omitted from the output counts.
 
 The upgrade adds earlier Wait Until decisions to the branch report using the recorded outcome and the path names frozen at publication.
+
+Upgrading restores historical Random Cohort and Path experiment output counts from recorded assignments, including holdout and rollout visits. The report uses the private Odoo database and requires Customer Marketing access.

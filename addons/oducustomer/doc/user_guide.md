@@ -183,3 +183,5 @@ On a published diagram, each Branch and Multi-Split output shows how many distin
 A contact who takes the same output on two enrollments counts once on the diagram and has two passages in the list. A contact who takes different outputs appears on each of them. The count includes completed journeys.
 
 On a Wait Until card, click Condition met, any named path or Timeout to see who left the wait through that output. The waiting badge shows contacts still at the step. Their passage is counted when the workflow records which output they took. If multiple ordered paths match, only the first matching path receives the passage.
+
+On Random Cohort and Path experiment cards, click a path’s passed count to see the contacts who took it, including the holdout. Repeated entries on one path appear in the Passages column. If a cohort assigns the same contact to different paths on re-entry, the contact appears on each one. The winning path also counts new contacts who took it after winner selection. Open Path experiments for the original sample, conversion results and rollout figures.
