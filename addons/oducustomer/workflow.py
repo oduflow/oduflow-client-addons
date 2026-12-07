@@ -2,6 +2,8 @@ from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools import SQL
 
+from .models import BRANCH_REPORT_KINDS
+
 
 class Campaign(models.Model):
     _inherit = "oducustomer.campaign"
@@ -161,7 +163,7 @@ class Campaign(models.Model):
             )
         passed = {}
         if self.state != "draft" and any(
-            step.kind in ("branch", "split") for step in steps
+            step.kind in BRANCH_REPORT_KINDS for step in steps
         ):
             for number, port, total in self.env[
                 "oducustomer.branch.contact"
@@ -180,7 +182,7 @@ class Campaign(models.Model):
                 sequence=step.sequence,
                 waiting_count=counts.get(i + 1, 0),
                 passed_counts=passed.get(i + 1, {})
-                if self.state != "draft" and step.kind in ("branch", "split")
+                if self.state != "draft" and step.kind in BRANCH_REPORT_KINDS
                 else None,
                 locked_ports=[r._port() for r in step.route_ids if r.is_control]
                 if step.kind == "experiment"

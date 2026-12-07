@@ -109,6 +109,7 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual(rows.action_open_contact()["res_id"], self.profile.id)
         j._advance(j.due)
         self.assertEqual(counts(), [1, 1, 0])
+        self.assertEqual(c.workflow_graph()["nodes"][1]["passed_counts"], {})
         self.env.invalidate_all()
         row = contacts.search([("campaign_id", "=", c.id), ("step_number", "=", 2)])
         self.assertEqual((row.next_check, row.deadline), (j.due, j.wait_deadline))
@@ -124,6 +125,19 @@ class TestEmailCampaign(TransactionCase):
         repeat._advance(repeat.due)
         self.assertEqual(repeat.state, "draft")
         self.assertEqual(counts(), [0, 0, 1])
+        self.assertEqual(
+            c.workflow_graph()["nodes"][1]["passed_counts"],
+            {"matched": 1, "timeout": 1},
+        )
+        for port in ("matched", "timeout"):
+            row = self.env["oducustomer.branch.contact"].search(
+                [
+                    ("campaign_id", "=", c.id),
+                    ("step_number", "=", 2),
+                    ("branch_port", "=", port),
+                ]
+            )
+            self.assertEqual((row.profile_id, row.passages), (self.profile, 1))
         self.user.group_ids = [
             Command.link(self.env.ref("oducustomer.group_marketer").id)
         ]
@@ -1726,6 +1740,10 @@ class TestEmailCampaign(TransactionCase):
         for c, name in [(campaign, "Registered"), (draft, "Clicked")]:
             visit = c.journey_ids.visit_ids.filtered(lambda v: v.position == 2)
             self.assertEqual((visit.outcome, visit.route_name), ("matched", name))
+            winner = c.step_ids[1].route_ids.filtered(lambda r: r.name == name)
+            self.assertEqual(
+                c.workflow_graph()["nodes"][1]["passed_counts"], {winner._port(): 1}
+            )
             self.assertFalse(c.journey_ids.wait_deadline)
         self.assertEqual(len(campaign.delivery_ids), 1)
         self.assertEqual(len(draft.delivery_ids), 2)
@@ -1768,6 +1786,9 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual(len(self.delivery.claim_batch()), 1)
         self.assertEqual(j.visit_ids[0].outcome, "timeout")
         self.assertFalse(j.visit_ids[0].route_name)
+        self.assertEqual(
+            c.workflow_graph()["nodes"][0]["passed_counts"], {"timeout": 1}
+        )
         self.assertFalse(j.wait_deadline)
 
     def test_elapsed_path_restart_and_priority(self):
@@ -1819,12 +1840,17 @@ class TestEmailCampaign(TransactionCase):
             j._advance(now + timedelta(seconds=119))
             self.assertEqual(j.due, now + timedelta(minutes=2))
             self.assertFalse(j.visit_ids)
+            self.assertEqual(c.workflow_graph()["nodes"][0]["passed_counts"], {})
             self.env["oducustomer.event"].track(
                 self.profile.external_id, f"signal-{c.id}", f"signal-{c.id}"
             )
             j._advance(now + timedelta(minutes=4))
             self.assertEqual(
                 j.visit_ids[0].route_name, "Timer" if timer_first else "Signal"
+            )
+            self.assertEqual(
+                c.workflow_graph()["nodes"][0]["passed_counts"],
+                {gate._ordered_wait_paths()[0]._port(): 1},
             )
 
     def test_manual_segment_action(self):

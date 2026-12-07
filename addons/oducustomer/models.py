@@ -17,6 +17,9 @@ from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools import SQL
 
 
+BRANCH_REPORT_KINDS = {"branch", "split", "until"}
+
+
 class ProfileAttributes(fields.Json):
     """Expose top-level text properties to ordinary Odoo search domains."""
 
@@ -995,7 +998,7 @@ class Journey(models.Model):
                         label=step["label"],
                         outcome=outcome,
                         route_name=route_name,
-                        branch_port=port if kind in ("branch", "split") else False,
+                        branch_port=port if kind in BRANCH_REPORT_KINDS else False,
                         **visit_values,
                         destination=following + 1
                         if self.state != "exit" and following < len(revision)
