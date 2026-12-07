@@ -61,3 +61,7 @@ On the Odoo 20 test environment, campaign 648 demonstrates a winning email path 
 ## Verify journey attribute writes
 
 Run two API enrollments for one synthetic profile with the same initial interest and distinct request keys. Place Wait Until after an invitation, with a tracked click leading to Set Journey Attributes. Preserve the previous interest in one assignment and set the new interest in another. Connect both the assignment and timeout to Multi-Split on the journey interest. Open just one enrollment’s tracked invitation link from Mailpit. Check the two paths and compare the individual subjects with both enrollments. Campaign 731 on the development stack contains this example and 732 is an editable draft.
+
+## Verify an event-triggered follow-up
+
+Publish a follow-up email campaign for an isolated synthetic segment using a unique event trigger. Publish a source API campaign with a conditional Send Event step targeting the current participant. Submit two synthetic profiles with different interests and replay the matching request with its original key. Compare the source visits, profile event properties, follow-up entry event and Mailpit captures. Preview the event using the matching enrollment and verify that the event count stays the same. Development campaigns 872 and 871 contain the source and follow-up. Campaign 873 is an editable example.

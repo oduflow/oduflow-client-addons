@@ -82,3 +82,7 @@ The email designer includes an eighth card, Path experiment. A marketer defines 
 ## Set Journey Attributes delivered
 
 A ninth card writes fixed text or copies top-level profile, entry event and journey values into the current enrollment. Existing conditions, branches and Multi-Split read the effective values. The participant path displays them. Send Event remains an open workflow action.
+
+## Send Event delivered
+
+The tenth card records an event on the current participant or a selected existing profile. It supports attribute rows, fixed JSON properties, conditional execution and a sample-enrollment preview. Event intake can enroll a downstream campaign, release a conditional wait or satisfy an experiment goal. Published and editable examples are recorded in the [December 7 verification](../log/2026-12-07-oducustomer-20-email.md).

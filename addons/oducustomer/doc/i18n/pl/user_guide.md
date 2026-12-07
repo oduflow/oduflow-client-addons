@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=e84bf320b0b0 lang=pl -->
+<!-- i18n source=user_guide.md sha=69accadbaf9f lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -96,3 +96,11 @@ W edytorze scenariusza wybierz Set Journey Attributes. W zakładce Attributes do
 Na przykład połącz wyjście Wait Until odpowiadające kliknięciu w zaproszenie z kartą przypisującą atrybutowi `interest` wartość `workshop`. W następnym rozgałęzieniu Multi-Split wybierz Journey attribute i porównaj `interest` z wartością `workshop`. Osoba, która kliknie zaproszenie, może otrzymać szczegóły warsztatu, a ścieżka po upływie czasu oczekiwania może prowadzić do wysyłki poradnika.
 
 Każdy przebieg przechowuje własne wartości. Wszystkie wiersze odczytują stan z chwili wejścia do karty. Jeśli klucz źródłowy nie istnieje lub ma wartość null, dotychczasowa wartość docelowa zostaje zachowana. W zakładce Participants wybierz View path, aby sprawdzić wynik kroku i bieżące atrybuty przebiegu.
+
+## Rejestrowanie zdarzenia profilu
+
+W edytorze scenariusza dodaj kartę Send Event i wpisz nazwę zdarzenia. Pozostaw pole Record on puste, aby zapisać zdarzenie dla bieżącego uczestnika, lub wybierz istniejący profil. W zakładce Event properties dodaj wiersze z tekstem lub wartościami z profilu uczestnika, zdarzenia początkowego albo przebiegu. Brak klucza źródłowego lub wartość null powoduje pominięcie właściwości. Wybierz JSON object, aby podać stałe dane strukturalne. Zdarzenie może mieć pusty zestaw właściwości.
+
+Kliknij Preview event, aby sprawdzić profil docelowy i właściwości. Wybierz przykładowy przebieg, aby podstawić jego dane. Podgląd jedynie wyświetla zdarzenie. W zakładce Conditions możesz określić warunki rejestracji.
+
+Na przykład zarejestruj zdarzenie `workshop_requested` z właściwością interest i użyj jego nazwy jako wyzwalacza kolejnej kampanii. Przed wysłaniem wiadomości kampania może sprawdzić zainteresowanie zapisane w zdarzeniu początkowym. Zdarzenie może też zakończyć oczekiwanie w kroku Wait Until lub zostać zaliczone jako osiągnięcie celu eksperymentu. W Participants → View path widać wynik kroku — Event recorded lub Skipped. Zdarzenie i jego właściwości są dostępne w zakładce Events profilu docelowego.

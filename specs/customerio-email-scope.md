@@ -28,3 +28,5 @@ Path experiments compare complete treatment routes against a no-email holdout. S
 A marketer can confirm a winner, including the holdout. Odoo routes subsequent first-time participants to that path and tracks them separately from the original groups.
 
 The workflow can also write per-enrollment attributes and use them in later conditions and named branches. Participants exposes the effective values and whether an assignment ran.
+
+Send Event bridges workflows through a named profile event. The downstream campaign receives its properties as triggering event data. Conditional steps and existing audience and consent checks govern subsequent mail.

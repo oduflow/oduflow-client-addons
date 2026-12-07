@@ -95,3 +95,11 @@ Choose Set Journey Attributes in the workflow designer. On Attributes, add a row
 For example, connect the matched path of a Wait Until invitation click to a card that sets `interest` to `workshop`. On the next Multi-Split, select Journey attribute and compare `interest` with `workshop`. Someone who clicks can receive workshop details, while the timeout path can lead to a reading guide.
 
 Each enrollment keeps its own values. All rows read the values present on arrival at the card. A missing or null source leaves the destination as it was. Open Participants and select View path to inspect the assignments' outcome and the current journey attributes.
+
+## Send a profile event
+
+Add Send Event in the workflow designer and enter the event name. Leave Record on empty to use the current participant, or select an existing profile. In Event properties, add rows for fixed text and values from the participant, entry event or journey. A missing or null source omits that property. Choose JSON object to enter fixed structured values. An event can have empty properties.
+
+Use Preview event to inspect the target and properties. Select a sample enrollment to resolve dynamic values. The preview only displays the event. Use Conditions to choose when the workflow records it.
+
+For example, emit `workshop_requested` with an interest property, then use that name as the event trigger of a follow-up campaign. That campaign can check the triggering event's interest before sending its email. Events can also release a Wait Until step or count toward a path experiment goal. Participants → View path shows Event recorded or Skipped. The target profile’s Events tab contains the recorded event and its properties.

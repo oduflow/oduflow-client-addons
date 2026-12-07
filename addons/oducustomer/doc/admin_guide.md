@@ -23,3 +23,5 @@ Send the marketer's configured event name for the correct profile through `oducu
 Customer Marketing users with campaign write access can confirm a winner from Path experiments. Enable the optional Selected by and Selected at columns to audit the decision. A copied campaign starts with a fresh allocation and decision.
 
 An API request can supply the initial journey attributes. Each enrollment can overwrite or extend its own values during the workflow. Retrying the original request uses the original payload for the idempotency check. The participant path shows the effective values for that enrollment.
+
+An event-triggered campaign applies its published audience and enrollment rules to the target profile. Email delivery uses the ordinary consent checks. Each Send Event step records at most one event per enrollment, even when processing is retried. A separate API enrollment can record a new event. For troubleshooting, open the event on the target profile and use Source enrollment and Workflow step to locate its origin.
