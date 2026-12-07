@@ -71,19 +71,23 @@ class WorkflowSummary(models.Model):
         )
         self.env.cr.execute(
             """
-            SELECT d.step_sequence, count(DISTINCT d.profile_id),
+            SELECT d.step_sequence, d.state, count(DISTINCT d.profile_id),
                    count(DISTINCT d.profile_id) FILTER (WHERE t.kind='open'),
                    count(DISTINCT d.profile_id) FILTER (WHERE t.kind='click')
               FROM oducustomer_delivery d
-              LEFT JOIN oducustomer_tracker t ON t.delivery_id=d.id AND t.campaign_id=d.campaign_id AND t.hits>0
-             WHERE d.campaign_id=%s AND d.state='accepted' AND d.journey_id IS NOT NULL AND d.step_sequence>0
-             GROUP BY d.step_sequence""",
+              LEFT JOIN oducustomer_tracker t ON d.state='accepted' AND t.delivery_id=d.id
+                     AND t.campaign_id=d.campaign_id AND t.hits>0
+             WHERE d.campaign_id=%s AND d.state IN ('accepted','skipped','failed','unknown')
+               AND d.journey_id IS NOT NULL AND d.step_sequence>0
+             GROUP BY d.step_sequence, d.state""",
             [campaign.id],
         )
-        emails = {
-            str(step): dict(accepted=accepted, open=opened, click=clicked)
-            for step, accepted, opened, clicked in self.env.cr.fetchall()
-        }
+        emails = {}
+        for step, state, contacts, opened, clicked in self.env.cr.fetchall():
+            metrics = emails.setdefault(str(step), {})
+            metrics[state] = contacts
+            if state == "accepted":
+                metrics.update(open=opened, click=clicked)
         self.write(
             dict(
                 refreshed_at=fields.Datetime.now(),
@@ -99,8 +103,9 @@ class WorkflowSummary(models.Model):
 
 class Delivery(models.Model):
     _inherit = "oducustomer.delivery"
-    _summary_accepted = models.Index(
-        "(campaign_id, step_sequence, profile_id) WHERE state='accepted' AND journey_id IS NOT NULL"
+    _summary_outcomes = models.Index(
+        "(campaign_id, step_sequence, state, profile_id) "
+        "WHERE state IN ('accepted','skipped','failed','unknown') AND journey_id IS NOT NULL"
     )
 
     @api.model

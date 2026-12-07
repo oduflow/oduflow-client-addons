@@ -108,6 +108,43 @@ class TestEmailCampaign(TransactionCase):
             dict(accepted=1, open=1, click=0),
         )
 
+    def test_workflow_summary_delivery_outcomes(self):
+        campaign = self.campaign([self.email(), self.email()])
+        campaign.action_schedule()
+        self.assertEqual(len(self.delivery.claim_batch()), 1)
+        original = campaign.delivery_ids
+        # The same contact may return, and multiple tracker hits on an
+        # unconfirmed message must never count as engagement.
+        original.tracker_ids.filtered(lambda t: t.kind == "open").hits = 2
+        original.state = "unknown"
+        base = dict(
+            campaign_id=campaign.id,
+            profile_id=self.profile.id,
+            journey_id=original.journey_id.id,
+            subject="QA",
+            body="<p>QA</p>",
+            step_sequence=1,
+            due=original.due,
+        )
+        self.env["oducustomer.delivery"].create(
+            [
+                dict(base, state="skipped"),
+                dict(base, state="skipped"),
+                dict(base, state="failed"),
+                dict(base, state="failed", step_sequence=2),
+                dict(base, state="accepted", journey_id=False),
+            ]
+        )
+        first, second = self.refreshed_graph(campaign)["nodes"]
+        self.assertEqual(first["email_stats"], dict(skipped=1, failed=1, unknown=1))
+        self.assertEqual(second["email_stats"], dict(failed=1))
+        original.state = "accepted"
+        self.assertEqual(
+            campaign.workflow_graph()["nodes"][0]["email_stats"], first["email_stats"]
+        )
+        stats = self.refreshed_graph(campaign)["nodes"][0]["email_stats"]
+        self.assertEqual(stats, dict(skipped=1, failed=1, accepted=1, open=1, click=0))
+
     def test_waiting_counts_follow_contacts_across_steps(self):
         c = self.campaign(
             [

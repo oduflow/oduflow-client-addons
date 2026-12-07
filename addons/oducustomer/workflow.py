@@ -203,6 +203,7 @@ class Campaign(models.Model):
             nodes=nodes,
             refreshed_at=refreshed_at,
             view_id=self.env.ref("oducustomer.view_workflow_step_form").id,
+            outcome_view_id=self.env.ref("oducustomer.view_email_outcome_list").id,
         )
 
 

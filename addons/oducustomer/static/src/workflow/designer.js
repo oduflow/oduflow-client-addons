@@ -23,6 +23,27 @@ function percentage(count, total) {
         : formatPercentage(ratio, { digits: [16, 1] });
 }
 
+function emailMetrics(node) {
+    const stats = node.email_stats;
+    const metrics = [["accepted", _t("SMTP accepted")], ["open", _t("Opened")], ["click", _t("Clicked")]].map(([key, name]) => {
+        const disabled = key !== "accepted" && !node.email_tracking[key];
+        const count = stats[key] || 0;
+        let value = "—";
+        if (disabled) {
+            value = _t("Tracking off");
+        } else if (node.waiting_count !== null) {
+            value = key === "accepted" ? count : _t("%s · %s", count, percentage(count, stats.accepted));
+        }
+        return { key, name, value, disabled };
+    });
+    for (const [key, name] of [["skipped", _t("Skipped")], ["failed", _t("Failed")], ["unknown", _t("Unconfirmed")]]) {
+        if (stats[key] > 0) {
+            metrics.push({ key, name, value: stats[key], outcome: true });
+        }
+    }
+    return metrics;
+}
+
 function arrange(steps, draft) {
     const height = draft ? HEIGHT : HEIGHT + 26;
     const nodes = [...steps, { id: 0, name: _t("Finish"), kind: "finish", outputs: {} }]
@@ -45,7 +66,8 @@ function arrange(steps, draft) {
     }
     const levels = Map.groupBy(nodes, (n) => n.level);
     for (const n of nodes) {
-        n.height = height + (n.passed_counts ? 20 : 0) + (n.email_stats ? 82 : 0);
+        n.emailMetrics = n.email_stats ? emailMetrics(n) : [];
+        n.height = height + (n.passed_counts ? 20 : 0) + (n.email_stats ? 7 + 25 * n.emailMetrics.length : 0);
         const portCount = Object.keys(n.outputs).length;
         const labelWidth = Math.max(0, ...Object.values(n.port_labels || {}).map(s => s.length * 8 + 30));
         let portWidth = Math.min(240, Math.max(112, labelWidth));
@@ -171,30 +193,25 @@ class WorkflowDesigner extends Component {
         return utc ? _t("Statistics updated %s", formatDateTime(deserializeDateTime(utc))) : _t("Preparing statistics…");
     }
 
-    emailMetrics(node) {
-        const stats = node.email_stats;
-        return [["accepted", _t("SMTP accepted")], ["open", _t("Opened")], ["click", _t("Clicked")]].map(([key, name]) => {
-            const disabled = key !== "accepted" && !node.email_tracking[key];
-            const count = stats[key] || 0;
-            let value = "—";
-            if (disabled) {
-                value = _t("Tracking off");
-            } else if (node.waiting_count !== null) {
-                value = key === "accepted" ? count : _t("%s · %s", count, percentage(count, stats.accepted));
-            }
-            return { key, name, value, disabled };
-        });
-    }
-
     openEmail(node, metric) {
         const delivery = [["campaign_id", "=", this.campaign], ["journey_id", "!=", false],
-            ["step_sequence", "=", node.index + 1], ["state", "=", "accepted"]];
+            ["step_sequence", "=", node.index + 1]];
+        const name = _t("%s · %s", node.name, metric.name);
+        if (metric.outcome) {
+            return this.action.doAction({
+                type: "ir.actions.act_window", name,
+                res_model: "oducustomer.delivery",
+                views: [[this.state.graph.outcome_view_id, "list"], [false, "form"]],
+                domain: [...delivery, ["state", "=", metric.key]],
+            });
+        }
+        delivery.push(["state", "=", "accepted"]);
         if (metric.key !== "accepted") {
             delivery.push(["tracker_ids", "any", [["kind", "=", metric.key], ["hits", ">", 0]]]);
         }
         return this.action.doAction({
             type: "ir.actions.act_window",
-            name: _t("%s · %s", node.name, metric.name),
+            name,
             res_model: "oducustomer.profile",
             views: [[false, "list"], [false, "form"]],
             domain: [["delivery_ids", "any", delivery]],

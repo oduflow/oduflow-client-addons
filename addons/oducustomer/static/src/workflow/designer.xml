@@ -38,7 +38,7 @@
                                 <i class="fa fa-clock-o me-1" aria-hidden="true"/><t t-out="this.waitingLabel(n)"/>
                             </button>
                             <div t-if="n.email_stats" class="o_oc_email_stats">
-                                <button t-foreach="this.emailMetrics(n)" t-as="metric" t-key="metric.key" type="button"
+                                <button t-foreach="n.emailMetrics" t-as="metric" t-key="metric.key" type="button"
                                         t-att-disabled="metric.disabled" t-att-data-metric="metric.key"
                                         t-att-aria-label="n.name + ' · ' + metric.name + ' · ' + metric.value"
                                         t-on-click="() => this.openEmail(n, metric)">
