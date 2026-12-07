@@ -124,7 +124,10 @@ class TestEmailCampaign(TransactionCase):
         repeat._advance(repeat.due)
         self.assertEqual(repeat.state, "draft")
         self.assertEqual(counts(), [0, 0, 1])
-        c.delivery_ids.action_skip_email()
+        self.user.group_ids = [
+            Command.link(self.env.ref("oducustomer.group_marketer").id)
+        ]
+        c.delivery_ids.with_user(self.user).action_skip_email()
         self.assertEqual(counts(), [0, 0, 0])
 
     def test_service_preference_commit_precedes_smtp(self):
