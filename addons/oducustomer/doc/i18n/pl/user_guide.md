@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=b4f294b222fd lang=pl -->
+<!-- i18n source=user_guide.md sha=dbd68e2526a8 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -161,7 +161,7 @@ W Participants → View path znajdziesz historię uczestnika. Aby zbadać szczeg
 
 ## Karta kontaktu w People
 
-Overview zbiera dane identyfikacyjne, preferencje e-mail, ustawienia śledzenia, atrybuty, segmenty, ostatnią aktywność i wysyłki. W Attributes wybierz Edit attribute, aby ustawić tekst, zapisać wartość JSON lub usunąć własny klucz. Recent attribute changes pokazuje zmienione klucze. W Segments można edytować członkostwo ręczne i sprawdzać pasujące segmenty dynamiczne.
+Overview zbiera dane identyfikacyjne, preferencje e-mail, ustawienia śledzenia, atrybuty, segmenty, ostatnią aktywność i wysyłki. W Attributes wybierz Edit attribute, aby ustawić tekst, zapisać wartość JSON lub usunąć własny klucz. Recent attribute changes pokazuje poprzednią i nową wartość każdego zmienionego klucza, również po aktualizacji z procesu. Not set oznacza brak klucza. Tekst w cudzysłowie, pusty ciąg, zero, false i JSON null są rozróżniane. W Segments można edytować członkostwo ręczne i sprawdzać pasujące segmenty dynamiczne.
 
 Sent pokazuje wysyłki przyjęte, nieudane i niepotwierdzone. Filtruj według statusu i daty utworzenia lub kliknij temat, aby zobaczyć szczegóły. Activity łączy zdarzenia, zmiany atrybutów i zgody, kroki procesu, wyniki wysyłek i reakcje na wiadomości. Użyj filtrów typu i daty. Kliknij powiązany wpis, aby otworzyć szczegóły. Journeys pokazuje udziały w kampaniach i ich stan. View path otwiera decyzje na ścieżce uczestnika.
 

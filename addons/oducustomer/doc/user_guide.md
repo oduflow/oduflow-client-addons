@@ -160,7 +160,7 @@ Use Participants → View path for the recorded business history. For a detailed
 
 ## People workspace
 
-Overview combines identity, email preferences, trace controls, attributes, segments, recent activity and deliveries. In Attributes, use Edit attribute to set text, set a JSON value or remove a custom key. Recent attribute changes lists the affected keys. Segments lets you edit manual memberships and inspect matching dynamic segments.
+Overview combines identity, email preferences, trace controls, attributes, segments, recent activity and deliveries. In Attributes, use Edit attribute to set text, set a JSON value or remove a custom key. Recent attribute changes shows the old and new values for each changed key, including updates from workflows. Not set marks a missing key. Quoted text, an empty string, zero, false and JSON null retain their distinct meanings. Segments lets you edit manual memberships and inspect matching dynamic segments.
 
 Sent lists accepted, failed and unconfirmed deliveries. Filter by status and creation date or open the subject for delivery details. Activity combines events, changes to attributes and consent, workflow steps, delivery outcomes and engagement, with type and date filters. Click a linked entry for details. Journeys lists enrollments and their states. Use View path to inspect the participant’s decisions.
 

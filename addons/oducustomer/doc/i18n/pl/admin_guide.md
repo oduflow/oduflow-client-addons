@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=22a91c87fa7c lang=pl -->
+<!-- i18n source=admin_guide.md sha=54bc42aa3a40 lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw publiczny adres HTTPS usługi w Email service. Wszystkie odnośniki modułu przeznaczone dla odbiorców korzystają z tego adresu. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -63,4 +63,4 @@ Dzienniki zawierają wewnętrzne identyfikatory rekordów i nazwy kroków ze sce
 
 Batch Update korzysta ze zwykłego prywatnego zapytania usługi o zadania. Gdy stan udziału to Processing batch, zatwierdzone partie zachowują postęp po restarcie usługi. Po zakończeniu View path pokazuje liczby zmienionych i wybranych profili. Do diagnostyki włącz czasowe śledzenie kampanii źródłowej lub kontaktu docelowego.
 
-Historia zmian atrybutów zaczyna się od tej wersji. Starsze udziały mogą nie mieć czasu rozpoczęcia, a starsze wysyłki czasu wyniku. Karta kontaktu pokazuje dostępne zapisy. Aktywność śledzenia pokazuje ostatnią obserwację dla każdego celu. Otwórz wysyłkę, aby sprawdzić liczbę żądań.
+Na karcie Attributes kontaktu użytkownicy z uprawnieniami marketingowymi widzą poprzednie wartości również po ich usunięciu. Starsze wpisy pokazują zapisane nazwy i informację o braku zapisu wartości. Starsze udziały mogą nie mieć czasu rozpoczęcia, a starsze wysyłki czasu wyniku. Karta kontaktu pokazuje dostępne zapisy. Aktywność śledzenia pokazuje ostatnią obserwację dla każdego celu. Otwórz wysyłkę, aby sprawdzić liczbę żądań.
