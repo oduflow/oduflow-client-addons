@@ -15,16 +15,20 @@ AUTO_STATES = [
 ]
 
 
+def required_margin(n, other_n, path_count):
+    correction = log(path_count * (path_count - 1) / 0.05)
+    return sqrt(0.5 * (1 / n + 1 / other_n) * correction)
+
+
 def compare_paths(rows, minimum):
     """Fixed-sample one-sided Hoeffding bounds for all ordered pairs at family alpha .05."""
     if any(n < minimum for _, n, _ in rows):
         return None, "small"
     leader, n, hits = max(rows, key=lambda row: row[2] / row[1])
-    correction = log(len(rows) * (len(rows) - 1) / 0.05)
     for route, other_n, other_hits in rows:
         if route == leader:
             continue
-        margin = sqrt(0.5 * (1 / n + 1 / other_n) * correction)
+        margin = required_margin(n, other_n, len(rows))
         if hits / n - other_hits / other_n <= margin:
             return None, "uncertain"
     return leader, "winner"
@@ -75,6 +79,23 @@ class Step(models.Model):
                 lines.append(
                     self.env._("%s · %s of %s converted (%s)", name, hits, n, rate)
                 )
+            paths = list(evidence.get("paths", {}).values())
+            if evidence.get("result") in ("winner", "uncertain"):
+                leader = max(paths, key=lambda row: row[2] / row[1])
+                for path in paths:
+                    if path is leader:
+                        continue
+                    gap = 100 * (leader[2] / leader[1] - path[2] / path[1])
+                    margin = 100 * required_margin(leader[1], path[1], len(paths))
+                    lines.append(
+                        self.env._(
+                            "%s vs %s · lead %.2f pp · required > %.2f pp",
+                            leader[0],
+                            path[0],
+                            gap,
+                            margin,
+                        )
+                    )
             step.decision_summary = "\n".join(lines)
 
     @api.constrains("check_after", "evaluated_at", "decision_evidence")
@@ -154,6 +175,7 @@ class Step(models.Model):
         """)
         steps = self.browse([row[0] for row in self.env.cr.fetchall()])
         results = self.env["oducustomer.path.result"]
+        results.invalidate_model()
         for step in steps:
             paths = results.search([("step_id", "=", step.id)])
             if not paths:
