@@ -240,6 +240,9 @@ class Step(models.Model):
                 )
             )
 
+    def _ordered_wait_paths(self):
+        return self.route_ids.sorted(key=lambda route: (route.sequence, route.id))
+
     def _freeze_conditions(self, spec, positions):
         named_wait = self.kind == "until" and self.wait_mode == "paths"
         if self.rule_ids and not named_wait:
@@ -253,7 +256,7 @@ class Step(models.Model):
                     self.env._("Choose a timeout of 1 to 5,256,000 minutes.")
                 )
             if named_wait:
-                routes = self.route_ids
+                routes = self._ordered_wait_paths()
                 if not 1 <= len(routes) <= 19:
                     raise ValidationError(
                         self.env._("Choose 1 to 19 condition paths plus the timeout.")

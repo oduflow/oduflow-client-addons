@@ -610,7 +610,7 @@ class TestEmailCampaign(TransactionCase):
         ]
         campaign.action_schedule()
         draft = campaign.copy()
-        first, second = draft.step_ids[1].route_ids
+        first, second = draft.step_ids[1]._ordered_wait_paths()
         self.assertEqual(second.rule_ids.message_id, draft.step_ids[0])
         self.assertEqual(second.target_id, draft.step_ids[2])
         first.sequence = 30

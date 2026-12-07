@@ -89,7 +89,10 @@ class Route(models.Model):
             name=self.name.strip(),
             port=self._port(),
             match=self.match_mode,
-            rules=[rule._freeze(positions) for rule in self.rule_ids],
+            rules=[
+                rule._freeze(positions)
+                for rule in self.rule_ids.sorted(key=lambda r: (r.group_no, r.id))
+            ],
         )
 
     def _port(self):

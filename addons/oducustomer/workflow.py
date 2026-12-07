@@ -17,7 +17,13 @@ class Campaign(models.Model):
         copies = super().copy(default)
         if "step_ids" not in (default or {}):
             for source, draft in zip(self, copies):
-                mapping = dict(zip(source.step_ids.ids, draft.step_ids, strict=True))
+                mapping = dict(
+                    zip(
+                        source.step_ids.sorted("id").ids,
+                        draft.step_ids.sorted("id"),
+                        strict=True,
+                    )
+                )
                 for step in source.step_ids:
                     links = {
                         f: mapping[step[f].id].id for f in Step.LINK_FIELDS if step[f]
@@ -25,7 +31,11 @@ class Campaign(models.Model):
                     copied = mapping[step.id]
                     if links:
                         copied.write(links)
-                    for old, new in zip(step.route_ids, copied.route_ids, strict=True):
+                    for old, new in zip(
+                        step.route_ids.sorted("id"),
+                        copied.route_ids.sorted("id"),
+                        strict=True,
+                    ):
                         new.write(
                             dict(
                                 name=old.name,
@@ -202,9 +212,9 @@ class Step(models.Model):
             return outputs
         if self.kind == "until":
             if self.wait_mode == "paths":
-                return [(r._port(), r.target_id) for r in self.route_ids] + [
-                    ("timeout", self.no_id)
-                ]
+                return [
+                    (r._port(), r.target_id) for r in self._ordered_wait_paths()
+                ] + [("timeout", self.no_id)]
             return [("matched", self.yes_id), ("timeout", self.no_id)]
         if self.kind == "branch":
             return [("yes", self.yes_id), ("no", self.no_id)]
