@@ -124,16 +124,38 @@
                     <group string="Wait duration" invisible="kind != 'wait'">
                         <field name="min_minutes"/><field name="max_minutes"/>
                     </group>
-                    <group string="Decision" invisible="kind != 'branch'">
-                        <field name="predicate" string="Condition"/><field name="branch_event" required="kind == 'branch' and predicate == 'event'" invisible="predicate != 'event'"/>
+                    <group string="Decision" invisible="kind != 'branch' or rule_ids">
+                        <field name="predicate" string="Condition"/><field name="branch_event" required="kind == 'branch' and not rule_ids and predicate == 'event'" invisible="predicate != 'event'"/>
                     </group>
                 </group>
+                <group string="Waiting period" invisible="kind != 'until'"><field name="timeout_minutes"/></group>
+                <group string="Calendar window" invisible="kind != 'window'">
+                    <group><field name="window_zone"/><field name="window_start" placeholder="09:00"/><field name="window_end" placeholder="17:00"/></group>
+                    <group string="Start days" col="4"><field name="mon"/><field name="tue"/><field name="wed"/><field name="thu"/><field name="fri"/><field name="sat"/><field name="sun"/></group>
+                </group>
+                <notebook><page string="Conditions">
+                    <group><field name="match_mode" string="Match"/></group>
+                    <field name="rule_ids" nolabel="1"><list>
+                        <field name="group_no"/><field name="source"/><field name="description" string="Test"/><field name="negate" column_invisible="True"/>
+                    </list>
+                    <form><sheet><group><group string="Condition"><field name="group_no"/><field name="source"/><field name="negate"/></group>
+                        <group string="Test">
+                            <field name="key" invisible="source in ['segment','message']" required="source not in ['segment','message']"/>
+                            <field name="comparison" invisible="source not in ['profile','journey','entry']"/>
+                            <field name="value" invisible="source not in ['profile','journey','entry'] or comparison == 'exists'" required="source in ['profile','journey','entry'] and comparison != 'exists'"/>
+                            <field name="segment_id" options="{'no_create':True}" invisible="source != 'segment'" required="source == 'segment'"/>
+                            <field name="message_id" domain="[('campaign_id','=',parent.campaign_id),('kind','=','email')]" options="{'no_create':True}" invisible="source != 'message'" required="source == 'message'"/>
+                            <field name="metric" invisible="source != 'message'"/>
+                        </group></group></sheet></form></field>
+                </page></notebook>
                 <group string="Transitions">
                     <field name="yes_id" placeholder="Finish" domain="[('campaign_id','=',campaign_id),('id','!=',id)]" options="{'no_create':True}" invisible="kind != 'branch'"/>
                     <field name="no_id" placeholder="Finish" domain="[('campaign_id','=',campaign_id),('id','!=',id)]" options="{'no_create':True}" invisible="kind != 'branch'"/>
-                    <field name="condition_event" invisible="kind == 'branch'"/>
-                    <field name="finish_here" invisible="kind == 'branch'"/>
-                    <field name="next_id" placeholder="Following step in sort order" domain="[('campaign_id','=',campaign_id),('id','!=',id)]" options="{'no_create':True}" invisible="kind == 'branch' or finish_here"/>
+                    <field name="condition_event" invisible="kind in ['branch','until']"/>
+                    <field name="finish_here" invisible="kind in ['branch','until']"/>
+                    <field name="next_id" placeholder="Following step in sort order" domain="[('campaign_id','=',campaign_id),('id','!=',id)]" options="{'no_create':True}" invisible="kind in ['branch','until'] or finish_here"/>
+                    <field name="yes_id" string="Condition met" placeholder="Finish" domain="[('campaign_id','=',campaign_id),('id','!=',id)]" options="{'no_create':True}" invisible="kind != 'until'"/>
+                    <field name="no_id" string="Timed out" placeholder="Finish" domain="[('campaign_id','=',campaign_id),('id','!=',id)]" options="{'no_create':True}" invisible="kind != 'until'"/>
                 </group>
             </sheet></form>
         </field>
@@ -143,7 +165,7 @@
         <field name="arch" type="xml">
             <form create="0" edit="0"><sheet>
             <div class="oe_title"><h1><field name="profile_id"/></h1></div>
-            <group><group><field name="campaign_id"/></group><group><field name="state"/><field name="due"/></group></group>
+            <group><group><field name="campaign_id"/></group><group><field name="state"/><field name="due"/><field name="wait_deadline" invisible="not wait_deadline"/></group></group>
             <separator string="Workflow path"/>
             <field name="visit_ids" nolabel="1"><list create="0" delete="0">
                 <field name="position"/><field name="label"/><field name="outcome" widget="badge"/><field name="create_date" string="Evaluated at"/>

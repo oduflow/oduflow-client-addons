@@ -22,8 +22,11 @@ class Campaign(models.Model):
                     links = {
                         f: mapping[step[f].id].id for f in Step.LINK_FIELDS if step[f]
                     }
+                    copied = mapping[step.id]
                     if links:
-                        mapping[step.id].write(links)
+                        copied.write(links)
+                    for rule in copied.rule_ids.filtered("message_id"):
+                        rule.message_id = mapping[rule.message_id.id]
         return copies
 
     def _publish_workflow(self):
@@ -31,7 +34,7 @@ class Campaign(models.Model):
         positions = {step.id: i for i, step in enumerate(steps)}
         reachable = {0}
         revision = []
-        traced = "branch" in steps.mapped("kind")
+        traced = bool({"branch", "until", "window"} & set(steps.mapped("kind")))
         for i, step in enumerate(steps):
             if i not in reachable:
                 raise ValidationError(
@@ -40,7 +43,7 @@ class Campaign(models.Model):
                     )
                 )
             edges = step._outputs(steps[i + 1 : i + 2])
-            if step.kind == "branch":
+            if step.kind in ("branch", "until"):
                 if step.yes_id == step.no_id:
                     raise ValidationError(
                         self.env._(
@@ -48,15 +51,26 @@ class Campaign(models.Model):
                             i + 1,
                         )
                     )
-                if step.predicate == "event" and not (step.branch_event or "").strip():
+                if (
+                    step.kind == "branch"
+                    and not step.rule_ids
+                    and step.predicate == "event"
+                    and not (step.branch_event or "").strip()
+                ):
                     raise ValidationError(
                         self.env._("Enter a profile event for the branch.")
                     )
-                if step.predicate in ("open", "click") and not self.track_engagement:
+                if (
+                    step.kind == "branch"
+                    and not step.rule_ids
+                    and step.predicate in ("open", "click")
+                    and not self.track_engagement
+                ):
                     raise ValidationError(
                         self.env._("Enable tracking for engagement branches.")
                     )
             spec = step._publish(i + 1)
+            step._freeze_conditions(spec, positions)
             if traced:
                 spec["label"] = step.display_name
             if step.kind == "branch":
@@ -161,6 +175,8 @@ class Step(models.Model):
                 step.display_name = step.summary
 
     def _outputs(self, following):
+        if self.kind == "until":
+            return [("matched", self.yes_id), ("timeout", self.no_id)]
         if self.kind == "branch":
             return [("yes", self.yes_id), ("no", self.no_id)]
         return [
@@ -274,7 +290,14 @@ class Visit(models.Model):
     position = fields.Integer(string="Step", required=True)
     label = fields.Char(string="Step name", required=True)
     outcome = fields.Selection(
-        [("visited", "Visited"), ("skipped", "Skipped"), ("yes", "Yes"), ("no", "No")],
+        [
+            ("visited", "Visited"),
+            ("skipped", "Skipped"),
+            ("yes", "Yes"),
+            ("no", "No"),
+            ("matched", "Condition met"),
+            ("timeout", "Timed out"),
+        ],
         required=True,
     )
     destination = fields.Integer(string="Next step")

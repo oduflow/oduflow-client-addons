@@ -26,3 +26,8 @@
     .o_oc_ports [data-port=yes] { color: #216650; }
     .o_oc_ports [data-port=no] { color: #865335; }
 }
+.o_oc_designer {
+    .kind-until, .kind-window { border-color: #839c9a; }
+    .o_oc_edges .edge-matched { stroke: #32846d; }
+    .o_oc_edges .edge-timeout { stroke: #a06e44; }
+}

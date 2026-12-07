@@ -146,7 +146,12 @@ class Tracker(models.Model):
                                   SET hits=hits+1,
                                       first_at=COALESCE(first_at, timezone('UTC', now())),
                                       last_at=GREATEST(last_at, timezone('UTC', now()))
-                                WHERE id=%s""",
+                                WHERE id=%s RETURNING hits""",
             [self.id],
         )
+        first = self.env.cr.fetchone()[0] == 1
         self.invalidate_recordset(["hits", "first_at", "last_at"], flush=False)
+        if first:
+            self.env["oducustomer.journey"]._notify_waiters(
+                journey=self.delivery_id.journey_id
+            )

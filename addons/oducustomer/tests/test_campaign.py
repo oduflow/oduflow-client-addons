@@ -496,3 +496,157 @@ class TestEmailCampaign(TransactionCase):
         other = self.campaign()
         with self.assertRaises(ValidationError):
             branch.no_id = other.step_ids
+
+    def test_calendar_boundaries(self):
+        from datetime import datetime
+        from ..conditions import opening_minute
+
+        # The nonexistent Sunday 02:15 window next opens the following Sunday.
+        def first(now, days, start, end):
+            return opening_minute(
+                datetime.fromisoformat(now), "America/New_York", days, start, end
+            )
+
+        self.assertEqual(
+            first("2026-03-08 06:55", (6,), 135, 150), datetime(2026, 3, 15, 6, 15)
+        )
+        self.assertEqual(
+            first("2026-11-01 05:50", (6,), 90, 105), datetime(2026, 11, 1, 6, 30)
+        )
+        self.assertEqual(
+            first("2026-12-05 05:59", (4,), 22 * 60, 60), datetime(2026, 12, 5, 5, 59)
+        )
+        self.assertEqual(
+            first("2026-12-05 06:00", (4,), 22 * 60, 60), datetime(2026, 12, 12, 3, 0)
+        )
+
+    def test_until_scoped_click_and_copy(self):
+        from odoo.exceptions import UserError, ValidationError
+
+        c = self.campaign(
+            [
+                self.email(),
+                self.email(),
+                dict(kind="until", timeout_minutes=5),
+                self.email(),
+            ]
+        )
+        first, second, gate, followup = c.step_ids
+        gate.write(
+            dict(
+                yes_id=followup.id,
+                rule_ids=[
+                    Command.create(
+                        dict(source="message", message_id=first.id, metric="click")
+                    )
+                ],
+            )
+        )
+        c.action_schedule()
+        copied = c.copy()
+        self.assertEqual(copied.step_ids[2].rule_ids.message_id, copied.step_ids[0])
+        with self.assertRaises(UserError):
+            gate.rule_ids.write({"negate": True})
+        with self.assertRaises(ValidationError):
+            copied.step_ids[2].rule_ids.message_id = copied.step_ids[-1]
+            copied.action_schedule()
+        sent = []
+        for _ in range(2):
+            (job,) = self.delivery.claim_batch()
+            self.assertTrue(self.delivery.authorize_send(job["id"], job["claim"]))
+            self.delivery.finish(job["id"], job["claim"], "accepted")
+            sent.append(job["id"])
+        self.assertFalse(self.delivery.claim_batch())
+        j = c.journey_ids
+        deadline = j.wait_deadline
+        self.assertTrue(deadline)
+
+        def click(delivery_id):
+            self.env["oducustomer.tracker"].create(
+                dict(delivery_id=delivery_id, kind="click")
+            )._record_hit()
+
+        click(sent[1])
+        self.assertFalse(self.delivery.claim_batch())
+        self.assertEqual(j.wait_deadline, deadline)
+        click(sent[0])
+        (job,) = self.delivery.claim_batch()
+        self.assertEqual(
+            j.visit_ids.filtered(lambda v: v.position == 3).outcome, "matched"
+        )
+        self.assertFalse(j.wait_deadline)
+        self.assertEqual(
+            c.delivery_ids.filtered(lambda d: d.id == job["id"]).step_sequence, 4
+        )
+
+    def test_event_payload_groups_timeout_and_late_event(self):
+        from odoo.exceptions import ValidationError
+
+        c = self.campaign(
+            [dict(kind="until", timeout_minutes=1), self.email()],
+            trigger="event",
+            trigger_event="started",
+        )
+        gate, mail = c.step_ids
+        self.profile.attributes = {"tier": "pro"}
+        gate.write(
+            dict(
+                no_id=mail.id,
+                rule_ids=[
+                    Command.create(r)
+                    for r in [
+                        dict(source="entry", key="order", value="7"),
+                        dict(source="event", key="paid"),
+                        dict(group_no=2, source="profile", key="tier", value="free"),
+                    ]
+                ],
+            )
+        )
+        c.action_schedule()
+        events = self.env["oducustomer.event"]
+        events.track(self.profile.external_id, "start-proof", "started", {"order": 7})
+        with self.assertRaises(ValidationError):
+            events.track(
+                self.profile.external_id, "start-proof", "started", {"order": 8}
+            )
+        self.assertFalse(self.delivery.claim_batch())
+        j = c.journey_ids
+        self.assertEqual(j.entry_event_id.payload, {"order": 7})
+        j.wait_deadline = fields.Datetime.now() - timedelta(seconds=5)
+        events.track(self.profile.external_id, "late-proof", "paid")
+        self.assertEqual(len(self.delivery.claim_batch()), 1)
+        self.assertEqual(j.visit_ids[0].outcome, "timeout")
+        self.assertFalse(j.wait_deadline)
+
+    def test_request_attributes_and_action_conditions(self):
+        from odoo.exceptions import ValidationError
+
+        c = self.campaign(
+            [
+                dict(
+                    self.email(),
+                    rule_ids=[
+                        Command.create(dict(source="journey", key="locale", value="pl"))
+                    ],
+                ),
+                dict(
+                    self.email(),
+                    rule_ids=[
+                        Command.create(
+                            dict(source="segment", segment_id=self.segment.id)
+                        )
+                    ],
+                ),
+            ],
+            trigger="api",
+        )
+        c.action_schedule()
+        self.user.group_ids = [
+            Command.link(self.env.ref("oducustomer.group_api_sender").id)
+        ]
+        api = self.env["oducustomer.send.request"].with_user(self.user)
+        api.send(c.id, "attrs", attributes={"locale": "ru"})
+        with self.assertRaises(ValidationError):
+            api.send(c.id, "attrs", attributes={"locale": "pl"})
+        (job,) = self.delivery.claim_batch()
+        self.assertEqual(c.delivery_ids.step_sequence, 2)

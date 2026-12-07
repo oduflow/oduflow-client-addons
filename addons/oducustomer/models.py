@@ -1,3 +1,4 @@
+import json
 from markupsafe import escape
 
 from ast import literal_eval
@@ -88,27 +89,31 @@ class Event(models.Model):
     profile_id = fields.Many2one(
         "oducustomer.profile", required=True, index=True, ondelete="cascade"
     )
+    payload = fields.Json(default=dict)
     _identity = models.Constraint("UNIQUE(external_id)", "Event ID already recorded.")
 
     @api.model
-    def track(self, profile_external_id, event_id, name):
+    def track(self, profile_external_id, event_id, name, payload=None):
         self.check_access("create")
         profile = self.env["oducustomer.profile"].search(
             [("external_id", "=", profile_external_id)], limit=1
         )
+        if payload is not None and not isinstance(payload, dict):
+            raise ValidationError(self.env._("Event payload must be a JSON object."))
         if not profile or not event_id or not name:
             raise ValidationError(
                 self.env._("Supply an existing profile, event ID and name.")
             )
         self.env.cr.execute(
             """
-            INSERT INTO oducustomer_event (profile_id, external_id, name, create_date, create_uid)
-            VALUES (%s,%s,%s,now() AT TIME ZONE 'UTC',%s)
+            INSERT INTO oducustomer_event (profile_id, external_id, name, create_date, create_uid, payload)
+            VALUES (%s,%s,%s,now() AT TIME ZONE 'UTC',%s,%s::jsonb)
             ON CONFLICT (external_id) DO NOTHING RETURNING id
         """,
-            [profile.id, event_id, name, self.env.uid],
+            [profile.id, event_id, name, self.env.uid, json.dumps(payload or {})],
         )
-        if self.env.cr.fetchone():
+        inserted = self.env.cr.fetchone()
+        if inserted:
             for campaign in self.env["oducustomer.campaign"].search(
                 [
                     ("state", "=", "running"),
@@ -116,7 +121,8 @@ class Event(models.Model):
                     ("trigger_event", "=", name),
                 ]
             ):
-                campaign._enroll(profile)
+                campaign._enroll(profile, entry_event_id=inserted[0])
+            self.env["oducustomer.journey"]._notify_waiters(profile=profile)
             waiting = (
                 self.env["oducustomer.journey"]
                 .sudo()
@@ -132,7 +138,11 @@ class Event(models.Model):
             self.env["oducustomer.delivery"]._wake()
         else:
             previous = self.search([("external_id", "=", event_id)], limit=1)
-            if previous.profile_id != profile or previous.name != name:
+            if (
+                previous.profile_id != profile
+                or previous.name != name
+                or (previous.payload or {}) != (payload or {})
+            ):
                 raise ValidationError(
                     self.env._("Event ID already belongs to a different event.")
                 )
@@ -383,20 +393,21 @@ class Campaign(models.Model):
             raise AccessError(self.env._("Use Schedule to publish a revision."))
         return super().write(values)
 
-    def _enroll(self, profile=None, request_id=None):
+    def _enroll(self, profile=None, request_id=None, entry_event_id=None):
         audience = self.segment_id._audience(profile)
         if not audience:
             return 0
         self.env.cr.execute(
             """
-            INSERT INTO oducustomer_journey (campaign_id,profile_id,position,due,state,request_id)
-            SELECT %s,id,0,%s,'waiting',%s FROM unnest(%s::int[]) AS id
+            INSERT INTO oducustomer_journey (campaign_id,profile_id,position,due,state,request_id,entry_event_id)
+            SELECT %s,id,0,%s,'waiting',%s,%s FROM unnest(%s::int[]) AS id
             ON CONFLICT (campaign_id,profile_id,request_id) DO NOTHING
         """,
             [
                 self.id,
                 max(self.starts_at, fields.Datetime.now()),
                 request_id,
+                entry_event_id,
                 audience.ids,
             ],
         )
@@ -433,7 +444,13 @@ class Step(models.Model):
         "oducustomer.campaign", required=True, ondelete="cascade"
     )
     kind = fields.Selection(
-        [("email", "Send email"), ("wait", "Wait"), ("branch", "Branch")],
+        [
+            ("email", "Send email"),
+            ("wait", "Wait"),
+            ("branch", "Branch"),
+            ("until", "Wait Until"),
+            ("window", "Time Window"),
+        ],
         required=True,
         default="email",
     )
@@ -506,6 +523,13 @@ class Step(models.Model):
         for step in self:
             if step.kind == "email":
                 step.summary = step.template_id.name or self.env._("Choose a template")
+            elif step.kind in ("until", "window"):
+                step.summary = (
+                    step.label
+                    or dict(step._fields["kind"]._description_selection(self.env))[
+                        step.kind
+                    ]
+                )
             elif step.kind == "branch":
                 step.summary = (
                     step.label
@@ -622,12 +646,30 @@ class Journey(models.Model):
             kind = step["kind"]
             following = step.get("next", offset + 1)
             outcome = "visited"
-            if kind == "branch":
-                matched = self._branch_matches(step, events)
+            if kind == "until":
+                outcome = self._wait_route(step, offset, now)
+                if outcome is None:
+                    return
+                following = step[outcome]
+                due = now
+            elif kind == "branch":
+                matched = (
+                    self._matches_rules(step)
+                    if step.get("rules")
+                    else self._branch_matches(step, events)
+                )
                 outcome = "yes" if matched else "no"
                 following = step[outcome]
-            elif step["condition"] and step["condition"] not in events:
+            elif (step["condition"] and step["condition"] not in events) or (
+                step.get("rules") and not self._matches_rules(step)
+            ):
                 outcome = "skipped"
+            elif kind == "window":
+                opening = self._window_due(step, now)
+                if opening > now:
+                    self.write(dict(position=offset, due=opening))
+                    return
+                due = now
             if not offset < following <= len(revision):
                 raise ValidationError(
                     self.env._("Invalid published workflow transition.")

@@ -39,7 +39,7 @@ function arrange(steps) {
             if (!target) {
                 continue;
             }
-            const x = n.x + CARD * ({ yes: 0.25, no: 0.75, next: 0.5 }[port]);
+            const x = n.x + CARD * ({ yes: 0.25, matched: 0.25, no: 0.75, timeout: 0.75, next: 0.5 }[port]);
             const y = n.y + HEIGHT;
             const tx = target.x + CARD / 2;
             const ty = target.y;
@@ -74,15 +74,15 @@ class WorkflowDesigner extends Component {
     }
 
     typeName(kind) {
-        return { email: _t("Email"), wait: _t("Wait"), branch: _t("Branch"), finish: _t("Finish") }[kind];
+        return { email: _t("Email"), wait: _t("Wait"), branch: _t("Branch"), until: _t("Wait Until"), window: _t("Time Window"), finish: _t("Finish") }[kind];
     }
 
     addLabel(kind) {
-        return { email: _t("Add email"), wait: _t("Add wait"), branch: _t("Add branch") }[kind];
+        return { email: _t("Add email"), wait: _t("Add wait"), branch: _t("Add branch"), until: _t("Add Wait Until"), window: _t("Add Time Window") }[kind];
     }
 
     portName(port) {
-        return { yes: _t("Yes"), no: _t("No"), next: _t("Next") }[port];
+        return { yes: _t("Yes"), no: _t("No"), matched: _t("Condition met"), timeout: _t("Timeout"), next: _t("Next") }[port];
     }
 
     edit(kind, node = null) {
@@ -117,7 +117,7 @@ class WorkflowDesigner extends Component {
         try {
             const values = link.port === "next"
                 ? { next_id: node.id || false, finish_here: !node.id }
-                : { [link.port + "_id"]: node.id || false };
+                : { [({ matched: "yes", timeout: "no" }[link.port] || link.port) + "_id"]: node.id || false };
             await this.orm.write("oducustomer.step", [link.node.id], values);
             await this.reload();
         } finally {

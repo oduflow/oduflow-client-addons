@@ -1,3 +1,4 @@
+import json
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, ValidationError
 
@@ -14,18 +15,23 @@ class SendRequest(models.Model):
     )
     profile_id = fields.Many2one("oducustomer.profile", ondelete="restrict")
     enrolled = fields.Integer()
+    attributes = fields.Json(default=dict)
     _request_unique = models.Constraint(
         "UNIQUE(request_key)", "Request ID already used."
     )
 
     @api.model
-    def send(self, campaign_id, request_key, profile_external_id=None):
+    def send(self, campaign_id, request_key, profile_external_id=None, attributes=None):
         """One external request per key, across all API campaigns in this database."""
         if not self.env.user.has_group("oducustomer.group_api_sender"):
             raise AccessError(self.env._("Email API sender access required."))
         if not isinstance(request_key, str) or not 1 <= len(request_key.strip()) <= 200:
             raise ValidationError(
                 self.env._("Supply a request key of 1 to 200 characters.")
+            )
+        if attributes is not None and not isinstance(attributes, dict):
+            raise ValidationError(
+                self.env._("Journey attributes must be a JSON object.")
             )
         if type(campaign_id) is not int:
             raise ValidationError(self.env._("Supply a numeric campaign ID."))
@@ -50,11 +56,17 @@ class SendRequest(models.Model):
         self.env.cr.execute(
             """
             INSERT INTO oducustomer_send_request
-                (request_key,campaign_id,profile_id,enrolled,create_uid,create_date)
-            VALUES (%s,%s,%s,0,%s,timezone('UTC', now()))
+                (request_key,campaign_id,profile_id,enrolled,create_uid,create_date,attributes)
+            VALUES (%s,%s,%s,0,%s,timezone('UTC', now()),%s::jsonb)
             ON CONFLICT (request_key) DO NOTHING RETURNING id
         """,
-            [request_key, campaign.id, profile_id, self.env.uid],
+            [
+                request_key,
+                campaign.id,
+                profile_id,
+                self.env.uid,
+                json.dumps(attributes or {}),
+            ],
         )
         inserted = self.env.cr.fetchone()
         if inserted:
@@ -63,8 +75,10 @@ class SendRequest(models.Model):
             self.env["oducustomer.delivery"]._wake()
         else:
             record = self.sudo().search([("request_key", "=", request_key)], limit=1)
-            if record.campaign_id != campaign or record.profile_id.id != (
-                profile_id or False
+            if (
+                (record.attributes or {}) != (attributes or {})
+                or record.campaign_id != campaign
+                or record.profile_id.id != (profile_id or False)
             ):
                 raise ValidationError(
                     self.env._("Request key belongs to a different send.")

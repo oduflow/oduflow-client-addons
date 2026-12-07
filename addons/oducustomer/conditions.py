@@ -1,0 +1,354 @@
+import json
+import re
+from datetime import timedelta, timezone
+from functools import lru_cache
+from itertools import groupby
+from zoneinfo import ZoneInfo, available_timezones
+
+from odoo import api, fields, models
+from odoo.exceptions import ValidationError
+
+DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+ATTR_SOURCES = {"profile", "entry", "journey"}
+
+
+def minute_of_day(text, allow_midnight=False):
+    if allow_midnight and text == "24:00":
+        return 1440
+    if not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", text or ""):
+        raise ValueError()
+    return int(text[:2]) * 60 + int(text[3:])
+
+
+@lru_cache(maxsize=4096)
+def opening_minute(utc_minute, zone_name, weekdays, start, end):
+    """Walking UTC minutes also covers skipped and repeated local clock readings."""
+    zone = ZoneInfo(zone_name)
+    for offset in range(16 * 1440):
+        instant = utc_minute + timedelta(minutes=offset)
+        local = instant.replace(tzinfo=timezone.utc).astimezone(zone)
+        day = local.weekday()
+        minute = local.hour * 60 + local.minute
+        if start < end:
+            allowed = day in weekdays and start <= minute < end
+        else:
+            allowed = (day in weekdays and minute >= start) or (
+                (day - 1) % 7 in weekdays and minute < end
+            )
+        if allowed:
+            return instant
+    raise ValueError("No opening in two complete weeks for a validated weekly window")
+
+
+class Rule(models.Model):
+    _name = "oducustomer.condition"
+    _description = "Workflow condition"
+    _order = "group_no, id"
+    _rec_name = "source"
+
+    step_id = fields.Many2one(
+        "oducustomer.step", required=True, index=True, ondelete="cascade"
+    )
+    group_no = fields.Integer(string="Group", required=True, default=1)
+    source = fields.Selection(
+        [
+            ("profile", "Profile attribute"),
+            ("entry", "Trigger event attribute"),
+            ("journey", "Journey attribute"),
+            ("event", "Profile event"),
+            ("segment", "Segment"),
+            ("message", "Specific email"),
+        ],
+        required=True,
+        default="message",
+    )
+    key = fields.Char(string="Attribute or event")
+    comparison = fields.Selection(
+        [("eq", "Equals"), ("contains", "Contains"), ("exists", "Exists")],
+        default="eq",
+        required=True,
+    )
+    value = fields.Char(string="Value")
+    segment_id = fields.Many2one("oducustomer.segment", ondelete="restrict")
+    message_id = fields.Many2one(
+        "oducustomer.step", string="Earlier email", ondelete="restrict"
+    )
+    metric = fields.Selection(
+        [("accepted", "SMTP accepted"), ("open", "Opened"), ("click", "Clicked")],
+        default="click",
+        required=True,
+    )
+    negate = fields.Boolean(string="Negate")
+    description = fields.Char(compute="_describe")
+
+    @api.depends(
+        "source",
+        "message_id.display_name",
+        "segment_id.name",
+        "key",
+        "comparison",
+        "value",
+        "metric",
+        "negate",
+    )
+    def _describe(self):
+        for r in self:
+            if r.source == "message":
+                label = "%s · %s" % (
+                    r.message_id.display_name or "",
+                    dict(r._fields["metric"]._description_selection(self.env)).get(
+                        r.metric, ""
+                    ),
+                )
+            elif r.source == "segment":
+                label = r.segment_id.name or ""
+            elif r.source == "event":
+                label = r.key or ""
+            else:
+                op = dict(r._fields["comparison"]._description_selection(self.env)).get(
+                    r.comparison, ""
+                )
+                label = " ".join(
+                    filter(
+                        None, [r.key, op, r.value if r.comparison != "exists" else None]
+                    )
+                )
+            r.description = self.env._("Not (%s)", label) if r.negate else label
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        records = super().create(vals_list)
+        records.step_id._lock_drafts(records.step_id.campaign_id.ids)
+        return records
+
+    def write(self, vals):
+        if "step_id" in vals and any(row.step_id.id != vals["step_id"] for row in self):
+            raise ValidationError(
+                self.env._("A condition belongs to its original step.")
+            )
+        self.step_id._lock_drafts(self.step_id.campaign_id.ids)
+        return super().write(vals)
+
+    def unlink(self):
+        self.step_id._lock_drafts(self.step_id.campaign_id.ids)
+        return super().unlink()
+
+    def _freeze(self, positions):
+        self.ensure_one()
+        r = dict(group=self.group_no, source=self.source, negate=self.negate)
+        if self.source in ATTR_SOURCES or self.source == "event":
+            if not (self.key or "").strip():
+                raise ValidationError(
+                    self.env._("Enter the attribute key or event name.")
+                )
+            r["key"] = self.key.strip()
+        if self.source in ATTR_SOURCES:
+            if self.comparison != "exists" and not self.value:
+                raise ValidationError(self.env._("Enter the comparison value."))
+            r.update(op=self.comparison, value=self.value)
+        elif self.source == "segment":
+            if not self.segment_id:
+                raise ValidationError(self.env._("Choose a segment."))
+            r["segment"] = self.segment_id.id
+        elif self.source == "message":
+            index = positions.get(self.message_id.id)
+            if (
+                index is None
+                or index >= positions[self.step_id.id]
+                or self.message_id.kind != "email"
+            ):
+                raise ValidationError(
+                    self.env._("Choose an earlier email in this campaign.")
+                )
+            if (
+                self.metric != "accepted"
+                and not self.step_id.campaign_id.track_engagement
+            ):
+                raise ValidationError(
+                    self.env._("Enable tracking for open and click conditions.")
+                )
+            r.update(position=index + 1, metric=self.metric)
+        return r
+
+
+class Step(models.Model):
+    _inherit = "oducustomer.step"
+    rule_ids = fields.One2many("oducustomer.condition", "step_id", copy=True)
+    match_mode = fields.Selection(
+        [
+            ("all", "All rules per group; any group"),
+            ("any", "Any rule per group; all groups"),
+        ],
+        default="all",
+        required=True,
+    )
+    timeout_minutes = fields.Integer(string="Timeout (minutes)", default=60)
+    window_zone = fields.Selection(
+        lambda self: [(z, z) for z in sorted(available_timezones())],
+        default=lambda self: self.env.user.tz or "UTC",
+        string="Time zone",
+    )
+    window_start = fields.Char(default="09:00", string="Opens at")
+    window_end = fields.Char(default="17:00", string="Closes at")
+    mon = fields.Boolean(string="Monday", default=True)
+    tue = fields.Boolean(string="Tuesday", default=True)
+    wed = fields.Boolean(string="Wednesday", default=True)
+    thu = fields.Boolean(string="Thursday", default=True)
+    fri = fields.Boolean(string="Friday", default=True)
+    sat = fields.Boolean(string="Saturday")
+    sun = fields.Boolean(string="Sunday")
+
+    def _freeze_conditions(self, spec, positions):
+        if self.rule_ids:
+            spec.update(
+                rules=[r._freeze(positions) for r in self.rule_ids],
+                match=self.match_mode,
+            )
+        if self.kind == "until":
+            if not self.rule_ids or not 1 <= self.timeout_minutes <= 5256000:
+                raise ValidationError(
+                    self.env._(
+                        "Wait Until requires a condition and a timeout of 1 to 5,256,000 minutes."
+                    )
+                )
+            spec["timeout_minutes"] = self.timeout_minutes
+        if self.kind == "window":
+            days = [n for n, day in enumerate(DAYS) if self[day]]
+            try:
+                start, end = (
+                    minute_of_day(self.window_start),
+                    minute_of_day(self.window_end, True),
+                )
+                if start == end or not days or not self.window_zone:
+                    raise ValueError()
+            except ValueError as exc:
+                raise ValidationError(
+                    self.env._(
+                        "Select days, a time zone and two different HH:MM times."
+                    )
+                ) from exc
+            spec["window"] = dict(
+                days=days, zone=self.window_zone, start=start, end=end
+            )
+
+
+class Journey(models.Model):
+    _inherit = "oducustomer.journey"
+    wait_deadline = fields.Datetime(string="Condition deadline", index="btree_not_null")
+    entry_event_id = fields.Many2one("oducustomer.event", ondelete="restrict")
+
+    def _matches_rules(self, step, cutoff=None):
+        def match(rule):
+            source = rule["source"]
+            if cutoff and source in ("profile", "segment"):
+                # Mutable profile/segment data has no historical snapshot at the deadline.
+                return False
+            if source == "event":
+                domain = [
+                    ("profile_id", "=", self.profile_id.id),
+                    ("name", "=", rule["key"]),
+                ]
+                if cutoff:
+                    domain.append(("create_date", "<=", cutoff))
+                value = bool(
+                    self.env["oducustomer.event"].search_count(
+                        domain,
+                        limit=1,
+                    )
+                )
+            elif source == "segment":
+                value = bool(
+                    self.env["oducustomer.segment"]
+                    .browse(rule["segment"])
+                    ._audience(self.profile_id)
+                )
+            elif source == "message":
+                domain = [
+                    ("journey_id", "=", self.id),
+                    ("step_sequence", "=", rule["position"]),
+                    ("state", "=", "accepted"),
+                ]
+                if rule["metric"] != "accepted":
+                    trackers = [("kind", "=", rule["metric"]), ("hits", ">", 0)]
+                    if cutoff:
+                        trackers.append(("first_at", "<=", cutoff))
+                    domain.append(("tracker_ids", "any", trackers))
+                value = bool(
+                    self.env["oducustomer.delivery"].search_count(domain, limit=1)
+                )
+            else:
+                if source == "profile":
+                    attrs = self.profile_id.attributes
+                elif source == "entry":
+                    attrs = self.entry_event_id.payload
+                else:
+                    attrs = self.request_id.attributes
+                actual = attrs.get(rule["key"]) if isinstance(attrs, dict) else None
+                if rule["op"] == "exists":
+                    value = actual is not None
+                else:
+                    scalar = (
+                        actual
+                        if isinstance(actual, str)
+                        else json.dumps(actual, ensure_ascii=False)
+                    )
+                    value = isinstance(actual, (str, int, float, bool)) and (
+                        scalar == rule["value"]
+                        if rule["op"] == "eq"
+                        else rule["value"] in scalar
+                    )
+            return value != rule["negate"]
+
+        group_match, combine = (all, any) if step["match"] == "all" else (any, all)
+        return combine(
+            group_match(match(r) for r in group)
+            for _, group in groupby(step["rules"], key=lambda r: r["group"])
+        )
+
+    def _wait_route(self, step, offset, now):
+        deadline = self.wait_deadline or now + timedelta(
+            minutes=step["timeout_minutes"]
+        )
+        if self._matches_rules(step, deadline if now >= deadline else None):
+            outcome = "matched"
+        elif now >= deadline:
+            outcome = "timeout"
+        else:
+            self.write(
+                dict(
+                    position=offset,
+                    wait_deadline=deadline,
+                    due=min(deadline, now + timedelta(seconds=30)),
+                )
+            )
+            return None
+        self.wait_deadline = False
+        return outcome
+
+    @api.model
+    def _notify_waiters(self, *, journey=None, profile=None):
+        # The next regular poll also observes segment edits and changes made while offline.
+        if not journey and not profile:
+            return
+        domain = [
+            ("state", "=", "waiting"),
+            ("wait_deadline", "!=", False),
+            ("due", ">", fields.Datetime.now()),
+        ]
+        domain.append(
+            ("id", "=", journey.id) if journey else ("profile_id", "in", profile.ids)
+        )
+        waiting = self.sudo().search(domain)
+        if waiting:
+            waiting.write({"due": fields.Datetime.now()})
+            self.env["oducustomer.delivery"]._wake()
+
+    def _window_due(self, step, now):
+        w = step["window"]
+        return opening_minute(
+            now.replace(second=0, microsecond=0),
+            w["zone"],
+            tuple(w["days"]),
+            w["start"],
+            w["end"],
+        )
