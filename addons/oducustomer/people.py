@@ -130,6 +130,17 @@ class Activity(models.Model):
     _name = "oducustomer.profile.activity"
     _description = "Profile activity"
     _auto = False
+    _log_access = False
+    _depends = {
+        "oducustomer.event": ["name", "profile_id", "create_date", "source_journey_id"],
+        "oducustomer.consent": ["profile_id", "create_date", "subscribed", "topics"],
+        "oducustomer.attribute.change": ["profile_id", "create_date", "name"],
+        "oducustomer.delivery": ["profile_id", "create_date", "subject", "journey_id"],
+        "oducustomer.tracker": ["delivery_id", "last_at", "kind", "hits"],
+        "oducustomer.journey": ["campaign_id", "profile_id", "create_date"],
+        "oducustomer.campaign": ["name"],
+        "oducustomer.visit": ["journey_id", "label", "create_date"],
+    }
     _order = "occurred_at desc, id desc"
 
     profile_id = fields.Many2one("oducustomer.profile", readonly=True)
@@ -153,8 +164,9 @@ class Activity(models.Model):
     journey_id = fields.Many2one("oducustomer.journey", readonly=True)
 
     @property
-    def _table_query(self):
-        return SQL("""
+    def _table_sql(self):
+        return SQL(
+            """(
             SELECT id::bigint*8 AS id, profile_id, create_date AS occurred_at, 'event' AS kind,
                    name, id AS event_id, NULL::int AS delivery_id, source_journey_id AS journey_id FROM oducustomer_event
             UNION ALL SELECT id::bigint*8+1,profile_id,create_date,'consent',
@@ -168,4 +180,10 @@ class Activity(models.Model):
                 FROM oducustomer_journey j JOIN oducustomer_campaign c ON c.id=j.campaign_id WHERE j.create_date IS NOT NULL
             UNION ALL SELECT v.id::bigint*8+6,j.profile_id,v.create_date,'step',v.label,NULL,NULL,j.id
                 FROM oducustomer_visit v JOIN oducustomer_journey j ON j.id=v.journey_id
-        """)
+        )""",
+            to_flush=(
+                self.env[m]._fields[f]
+                for m, names in self._depends.items()
+                for f in names
+            ),
+        )
