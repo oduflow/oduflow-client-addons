@@ -116,6 +116,7 @@
         <field name="arch" type="xml">
             <form><sheet>
                 <field name="campaign_id" invisible="1"/>
+                <field name="earlier_email_ids" invisible="1"/>
                 <div class="oe_title"><h1><field name="label" placeholder="Step name"/></h1></div>
                 <group><group string="Step"><field name="kind"/><field name="sequence" string="Sort order"/></group>
                     <group string="Email" invisible="kind != 'email'">
@@ -144,7 +145,7 @@
                             <field name="comparison" invisible="source not in ['profile','journey','entry']"/>
                             <field name="value" invisible="source not in ['profile','journey','entry'] or comparison == 'exists'" required="source in ['profile','journey','entry'] and comparison != 'exists'"/>
                             <field name="segment_id" options="{'no_create':True}" invisible="source != 'segment'" required="source == 'segment'"/>
-                            <field name="message_id" domain="[('campaign_id','=',parent.campaign_id),('kind','=','email')]" options="{'no_create':True}" invisible="source != 'message'" required="source == 'message'"/>
+                            <field name="message_id" domain="[('id','in',parent.earlier_email_ids)]" options="{'no_create':True}" invisible="source != 'message'" required="source == 'message'"/>
                             <field name="metric" invisible="source != 'message'"/>
                         </group></group></sheet></form></field>
                 </page></notebook>

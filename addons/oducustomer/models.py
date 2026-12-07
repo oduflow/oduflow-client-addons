@@ -518,6 +518,7 @@ class Step(models.Model):
         "label",
         "predicate",
         "branch_event",
+        "rule_ids",
     )
     def _summary(self):
         for step in self:
@@ -533,7 +534,8 @@ class Step(models.Model):
             elif step.kind == "branch":
                 step.summary = (
                     step.label
-                    or step.branch_event
+                    or (self.env._("Branch on conditions") if step.rule_ids else False)
+                    or (step.branch_event if step.predicate == "event" else False)
                     or dict(
                         self._fields["predicate"]._description_selection(self.env)
                     ).get(step.predicate)

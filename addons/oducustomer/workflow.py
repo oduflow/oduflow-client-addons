@@ -26,7 +26,7 @@ class Campaign(models.Model):
                     if links:
                         copied.write(links)
                     for rule in copied.rule_ids.filtered("message_id"):
-                        rule.message_id = mapping[rule.message_id.id]
+                        rule.message_id = mapping.get(rule.message_id.id, False)
         return copies
 
     def _publish_workflow(self):
@@ -151,28 +151,10 @@ class Step(models.Model):
     )
     finish_here = fields.Boolean(string="Finish after this step")
 
-    @api.depends(
-        "label",
-        "kind",
-        "predicate",
-        "branch_event",
-        "template_id.name",
-        "min_minutes",
-        "max_minutes",
-    )
+    @api.depends("label", "summary")
     def _compute_display_name(self):
-        labels = dict(self._fields["predicate"]._description_selection(self.env))
         for step in self:
-            if step.label:
-                step.display_name = step.label
-            elif step.kind == "branch":
-                step.display_name = (
-                    step.branch_event
-                    if step.predicate == "event" and step.branch_event
-                    else labels.get(step.predicate)
-                )
-            else:
-                step.display_name = step.summary
+            step.display_name = step.label or step.summary
 
     def _outputs(self, following):
         if self.kind == "until":

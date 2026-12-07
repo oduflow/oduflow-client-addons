@@ -176,8 +176,8 @@ class Step(models.Model):
     rule_ids = fields.One2many("oducustomer.condition", "step_id", copy=True)
     match_mode = fields.Selection(
         [
-            ("all", "All rules per group; any group"),
-            ("any", "Any rule per group; all groups"),
+            ("all", "All rules in at least one group"),
+            ("any", "At least one rule in every group"),
         ],
         default="all",
         required=True,
@@ -197,6 +197,25 @@ class Step(models.Model):
     fri = fields.Boolean(string="Friday", default=True)
     sat = fields.Boolean(string="Saturday")
     sun = fields.Boolean(string="Sunday")
+
+    earlier_email_ids = fields.Many2many(
+        "oducustomer.step", compute="_compute_earlier_emails"
+    )
+
+    @api.depends("sequence", "campaign_id.step_ids.sequence", "campaign_id.step_ids.kind")
+    def _compute_earlier_emails(self):
+        for step in self:
+            saved_id = step._origin.id
+            step.earlier_email_ids = step.campaign_id.step_ids.filtered(
+                lambda candidate: candidate.kind == "email"
+                and (
+                    candidate.sequence < step.sequence
+                    or (
+                        candidate.sequence == step.sequence
+                        and (not saved_id or candidate.id < saved_id)
+                    )
+                )
+            )
 
     def _freeze_conditions(self, spec, positions):
         if self.rule_ids:
