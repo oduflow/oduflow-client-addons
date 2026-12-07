@@ -992,6 +992,9 @@ class Delivery(models.Model):
                     name=profile.name,
                     subject=record.subject,
                     body=record._outgoing_body(),
+                    tracking_targets=record.tracker_ids.read(
+                        ["token", "kind", "destination"]
+                    ),
                     preferences=profile.get_base_url()
                     + "/oducustomer/preferences/"
                     + profile.preference_token,

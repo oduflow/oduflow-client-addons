@@ -21,3 +21,4 @@ access_workflow_route,Workflow routes,oducustomer.route,oducustomer.group_market
 access_path_result,Path experiment results,oducustomer.path.result,oducustomer.group_marketer,r,
 access_assignment,Journey attribute assignment,oducustomer.assignment,oducustomer.group_marketer,crud,
 access_event_preview,Workflow event preview,oducustomer.event.preview,oducustomer.group_marketer,crud,
+access_service_admin,Email service settings,oducustomer.service.config,base.group_system,ru,

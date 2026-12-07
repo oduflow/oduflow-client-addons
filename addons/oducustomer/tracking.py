@@ -5,6 +5,7 @@ from urllib.parse import urlsplit
 
 
 from odoo import fields, models
+from odoo.exceptions import UserError
 
 
 def _trackable(url):
@@ -123,7 +124,14 @@ class Delivery(models.Model):
             return self.body
         # Claims hold the delivery row lock. Reuse targets across lease recovery.
         trackers = {(t.kind, t.destination or ""): t for t in self.tracker_ids}
-        base = self.get_base_url().rstrip("/") + "/oducustomer/track/"
+        service_url = self.env.ref("oducustomer.service_config").sudo().public_url
+        if not service_url:
+            raise UserError(
+                self.env._(
+                    "Configure the public tracking URL in Email service before sending tracked email."
+                )
+            )
+        base = service_url.rstrip("/") + "/oducustomer/track/"
 
         def tracker_url(kind, destination=""):
             key = (kind, destination)

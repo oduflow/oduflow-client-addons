@@ -11,6 +11,8 @@ from aiohttp import web
 import aiohttp
 import aiosmtplib
 
+from spool import Spool
+
 MAILPIT = "oduflow-1-svc-oducustomer-mailpit"
 LOG = logging.getLogger("oducustomer_service")
 
@@ -47,14 +49,30 @@ async def run():
             text="ready" if healthy else "waiting", status=200 if healthy else 503
         )
 
+    spool = Spool(os.getenv("TRACKING_DB", "/var/lib/oducustomer/tracking.sqlite3"))
+    await spool.start()
     app = web.Application()
     app.router.add_get("/livez", health)
+    app.router.add_get(
+        r"/oducustomer/track/{kind:open|click}/{token:[A-Za-z0-9_-]{43}}", spool.track
+    )
     runner = web.AppRunner(app, access_log=None)
     await runner.setup()
     await web.TCPSite(runner, "0.0.0.0", 8080).start()
     wake = asyncio.Event()
-    refresh_at = 0
-    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=30)) as client:
+    bus_ready = asyncio.Event()
+    bus = {}
+    refresh_at = flush_at = settings_at = catalog_at = claim_at = 0
+    config = dict(connections=1, batch_size=250, interval=5)
+    timeout = aiohttp.ClientTimeout(total=30)
+
+    def session(limit):
+        return aiohttp.ClientSession(
+            timeout=timeout, connector=aiohttp.TCPConnector(limit=limit)
+        )
+
+    client = session(1)
+    try:
 
         async def rpc(method, args):
             async with client.post(
@@ -65,6 +83,10 @@ async def run():
             ) as response:
                 response.raise_for_status()
                 return await response.json()
+
+        async def export(key, rows):
+            if await rpc("apply_tracking_batch", dict(batch_key=key, rows=rows)):
+                await spool.call("ack", key)
 
         async def deliver(job):
             try:
@@ -94,43 +116,79 @@ async def run():
             )
 
         async def listen():
-            while True:
-                try:
-                    settings = await rpc("bus_settings", {})
-                    async with client.ws_connect(
-                        base + "/websocket",
-                        params={"version": settings["version"]},
-                        origin=base,
-                        heartbeat=30,
-                    ) as ws:
-                        await ws.send_json(
-                            {
-                                "event_name": "subscribe",
-                                "data": {
-                                    "channels": [settings["channel"]],
-                                    "last": 0,
-                                    "check_outdated": False,
-                                },
-                            }
-                        )
-                        async for event in ws:
-                            if event.type == aiohttp.WSMsgType.TEXT:
-                                wake.set()
-                except (aiohttp.ClientError, OSError, TimeoutError):
-                    LOG.info("Bus disconnected")
-                await asyncio.sleep(10)
+            await bus_ready.wait()
+            async with session(1) as socket_client:
+                while True:
+                    try:
+                        async with socket_client.ws_connect(
+                            base + "/websocket",
+                            params={"version": bus["version"]},
+                            origin=base,
+                            heartbeat=30,
+                        ) as ws:
+                            await ws.send_json(
+                                {
+                                    "event_name": "subscribe",
+                                    "data": {
+                                        "channels": [bus["channel"]],
+                                        "last": 0,
+                                        "check_outdated": False,
+                                    },
+                                }
+                            )
+                            async for event in ws:
+                                if event.type == aiohttp.WSMsgType.TEXT:
+                                    wake.set()
+                    except (aiohttp.ClientError, OSError, TimeoutError):
+                        LOG.info("Bus disconnected")
+                    await asyncio.sleep(10)
 
         async with asyncio.TaskGroup() as tasks:
             tasks.create_task(listen())
             while True:
-                wake.clear()
                 try:
+                    if loop.time() >= settings_at:
+                        config = await rpc("service_settings", {})
+                        if config["connections"] != client.connector.limit:
+                            # No RPCs are in flight between waves. Retire excess idle connections.
+                            await client.close()
+                            client = session(config["connections"])
+                        if not bus_ready.is_set():
+                            bus.update(await rpc("bus_settings", {}))
+                            bus_ready.set()
+                        settings_at = loop.time() + 10
+                    if loop.time() >= catalog_at:
+                        targets = await rpc(
+                            "tracking_targets", {"after_id": await spool.call("cursor")}
+                        )
+                        await spool.call("register", targets, True)
+                        catalog_at = loop.time() + (1 if len(targets) == 1000 else 60)
+                    if loop.time() >= flush_at:
+                        batches = await spool.call(
+                            "batches", config["connections"], config["batch_size"]
+                        )
+                        outcomes = await asyncio.gather(
+                            *(export(key, rows) for key, rows in batches),
+                            return_exceptions=True,
+                        )
+                        if any(isinstance(result, Exception) for result in outcomes):
+                            LOG.warning("Tracking export will retry")
+                        flush_at = loop.time() + config["interval"]
                     if loop.time() >= refresh_at:
                         await rpc("refresh_segments", {})
                         refresh_at = loop.time() + 60
-                    jobs = await rpc("claim_batch", {})
-                    last_contact = loop.time()
+                    jobs = []
+                    if wake.is_set() or loop.time() >= claim_at:
+                        wake.clear()
+                        jobs = await rpc("claim_batch", {})
+                        last_contact = loop.time()
+                        claim_at = loop.time() + (0 if jobs else 10)
                     if jobs:
+                        # Commit redirect destinations before SMTP can expose a tracking URL.
+                        await spool.call(
+                            "register",
+                            [t for job in jobs for t in job["tracking_targets"]],
+                        )
                         claims = [
                             dict(id=job["id"], claim=job["claim"]) for job in jobs
                         ]
@@ -142,11 +200,24 @@ async def run():
                             await rpc("finish_batch", dict(results=results))
                         continue
                 except (aiohttp.ClientError, OSError, TimeoutError):
-                    LOG.warning("Odoo unavailable during claim")
+                    LOG.warning("Odoo unavailable; tracking ingress remains local")
+                    await asyncio.sleep(5)
+                    continue
                 try:
-                    await asyncio.wait_for(wake.wait(), timeout=10)
+                    await asyncio.wait_for(
+                        wake.wait(),
+                        timeout=max(
+                            0.01,
+                            min(claim_at, settings_at, catalog_at, flush_at, refresh_at)
+                            - loop.time(),
+                        ),
+                    )
                 except TimeoutError:
                     pass
+    finally:
+        await client.close()
+        await runner.cleanup()
+        await spool.close()
 
 
 if __name__ == "__main__":

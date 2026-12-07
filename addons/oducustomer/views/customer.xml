@@ -584,7 +584,7 @@
         <field name="res_model">oducustomer.delivery</field>
         <field name="view_mode">list,form</field>
     </record>
-    <menuitem id="menu_customer" name="OduCustomer" groups="oducustomer.group_marketer" sequence="45" />
+    <menuitem id="menu_customer" name="OduCustomer" groups="oducustomer.group_marketer,base.group_system" sequence="45" />
     <menuitem id="menu_campaign" name="Campaigns" parent="menu_customer" action="action_campaign" sequence="1" />
     <menuitem id="menu_profile" name="People" parent="menu_customer" action="action_profile" sequence="2" />
     <menuitem id="menu_segment" name="Segments" parent="menu_customer" action="action_segment" sequence="3" />
@@ -596,6 +596,27 @@
         <field name="tag">oducustomer.performance</field>
     </record>
     <menuitem id="menu_performance" name="Reports" parent="menu_customer" action="action_performance" sequence="6"/>
+    <data noupdate="1">
+        <record id="service_config" model="oducustomer.service.config"><field name="name">Email service</field></record>
+    </data>
+    <record id="view_service_config" model="ir.ui.view">
+        <field name="name">Email service settings</field><field name="model">oducustomer.service.config</field>
+        <field name="arch" type="xml">
+            <form create="0" delete="0"><sheet>
+                <div class="oe_title"><h1>Email service</h1></div>
+                <group><group string="Public tracking endpoint"><field name="public_url" placeholder="https://tracking.example.com"/>
+                    <p colspan="2" class="text-muted">Email clients request pixels and follow tracked links on this host.</p>
+                </group><group string="Odoo workload"><field name="connections"/><field name="batch_size"/><field name="interval"/>
+                    <p colspan="2" class="text-muted">One connection processes one batch at a time. Higher limits allow the service to use more Odoo workers.</p>
+                </group></group>
+            </sheet></form>
+        </field>
+    </record>
+    <record id="action_service_config" model="ir.actions.act_window">
+        <field name="name">Email service</field><field name="res_model">oducustomer.service.config</field>
+        <field name="view_mode">form</field><field name="res_id" ref="service_config"/>
+    </record>
+    <menuitem id="menu_service" name="Email service" parent="menu_customer" action="action_service_config" groups="base.group_system" sequence="90"/>
     <template id="preferences" name="Email preferences">
         <t t-call="web.layout">
             <main class="container py-5">

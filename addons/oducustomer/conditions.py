@@ -437,7 +437,7 @@ class Journey(models.Model):
             ("due", ">", fields.Datetime.now()),
         ]
         domain.append(
-            ("id", "=", journey.id) if journey else ("profile_id", "in", profile.ids)
+            ("id", "in", journey.ids) if journey else ("profile_id", "in", profile.ids)
         )
         waiting = self.sudo().search(domain)
         if waiting:

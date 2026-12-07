@@ -10,6 +10,9 @@ class TestEmailCampaign(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        cls.env.ref(
+            "oducustomer.service_config"
+        ).public_url = "https://tracking.example.test"
         cls.user = (
             cls.env["res.users"]
             .with_context(no_reset_password=True)
@@ -253,6 +256,44 @@ class TestEmailCampaign(TransactionCase):
             campaign.revision[0]["tracking"], {"open": False, "click": True}
         )
         self.assertEqual(len(campaign.arm_ids), 2)
+
+    def test_batched_tracking_replay_and_event_time(self):
+        from uuid import uuid4
+
+        c = self.campaign()
+        c.action_schedule()
+        (job,) = self.delivery.claim_batch()
+        self.assertIn(
+            "https://tracking.example.test/oducustomer/track/open/", job["body"]
+        )
+        (target,) = job["tracking_targets"]
+        row = dict(
+            token=target["token"],
+            hits=100,
+            first_at="2026-12-01 03:00:00",
+            last_at="2026-12-01 04:00:00",
+        )
+        key = str(uuid4())
+        with self.assertRaises(AccessError):
+            self.delivery.with_user(
+                self.env.ref("base.public_user")
+            ).apply_tracking_batch(key, [row])
+        self.assertTrue(self.delivery.apply_tracking_batch(key, [row]))
+        self.assertTrue(self.delivery.apply_tracking_batch(key, [row]))
+        self.delivery.apply_tracking_batch(
+            str(uuid4()), [dict(row, hits=1, first_at="2026-11-30 23:00:00")]
+        )
+        tracker = c.delivery_ids.tracker_ids
+        self.assertEqual(tracker.hits, 101)
+        self.assertEqual(str(tracker.first_at), "2026-11-30 23:00:00")
+        self.assertEqual(str(tracker.last_at), "2026-12-01 04:00:00")
+        self.assertEqual(self.delivery.service_settings()["connections"], 1)
+        self.assertTrue(
+            any(
+                t["id"] == tracker.id
+                for t in self.delivery.tracking_targets(tracker.id - 1)
+            )
+        )
 
     def test_api_send_idempotency(self):
         from odoo.exceptions import ValidationError
