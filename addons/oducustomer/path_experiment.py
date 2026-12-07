@@ -148,5 +148,9 @@ class PathResult(models.Model):
                         ELSE round(rate-baseline, 2)::text END AS difference
               FROM comparison
         )""",
-            to_flush=super()._table_sql.to_flush,
+            to_flush=(
+                self.env[model]._fields[field]
+                for model, names in self._depends.items()
+                for field in names
+            ),
         )
