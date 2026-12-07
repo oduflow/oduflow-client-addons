@@ -848,6 +848,13 @@ class Journey(models.Model):
         while offset < len(revision):
             step = revision[offset]
             kind = step["kind"]
+            scoped(
+                "node.enter",
+                journey=self,
+                step=offset + 1,
+                kind=kind,
+                label=step.get("label"),
+            )
             port = "next"
             following = step.get("next", offset + 1)
             outcome = "visited"
@@ -933,6 +940,7 @@ class Journey(models.Model):
                 step=offset + 1,
                 kind=kind,
                 outcome=outcome,
+                path=route_name or None,
                 port=port,
                 next_step=following + 1 if following < len(revision) else 0,
             )
