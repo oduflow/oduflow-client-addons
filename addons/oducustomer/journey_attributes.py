@@ -23,6 +23,7 @@ class Assignment(models.Model):
         required=True,
         default="text",
     )
+    remove = fields.Boolean(string="Remove attribute")
     value = fields.Char(string="Value or source key")
 
     @api.model_create_multi
@@ -68,13 +69,18 @@ class Step(models.Model):
         for row in self.assignment_ids:
             key = (row.key or "").strip()
             value = row.value if row.source == "text" else (row.value or "").strip()
-            if not key or key in assignments or not value:
+            remove = self.kind == "person" and row.remove
+            if not key or key in assignments or (not remove and not value):
                 raise ValidationError(
                     self.env._(
                         "Give each assignment a unique key and a value or source key."
                     )
                 )
-            assignments[key] = {"source": row.source, "value": value}
+            assignments[key] = (
+                {"source": "remove"}
+                if remove
+                else {"source": row.source, "value": value}
+            )
         return assignments
 
 
@@ -100,7 +106,10 @@ class Journey(models.Model):
         }
         updates = {}
         for key, assignment in assignments.items():
-            source, value = assignment["source"], assignment["value"]
+            source = assignment["source"]
+            if source == "remove":
+                continue
+            value = assignment["value"]
             if source != "text":
                 attrs = sources[source]
                 value = attrs.get(value) if isinstance(attrs, dict) else None

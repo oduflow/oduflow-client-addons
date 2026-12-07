@@ -155,6 +155,12 @@
                     <group string="Email" invisible="kind != 'email'">
                         <field name="template_id" required="kind == 'email'"/><field name="alternate_id"/><field name="b_share" invisible="not alternate_id"/>
                     </group>
+                    <group string="Profile identity" invisible="kind != 'person'">
+                        <field name="person_target"/>
+                        <field name="person_key" invisible="person_target == 'current'" required="kind == 'person' and person_target != 'current'"/>
+                        <field name="person_email_source" invisible="person_target == 'current'"/>
+                        <field name="person_email" invisible="person_target == 'current' or person_email_source == 'none'" required="kind == 'person' and person_target != 'current' and person_email_source != 'none'"/>
+                    </group>
                     <group string="Segment membership" invisible="kind != 'segment_update'">
                         <field name="target_segment_id" domain="[('kind','=','manual')]" options="{'no_create':True}" required="kind == 'segment_update'"/>
                         <field name="membership_action" widget="radio"/>
@@ -237,6 +243,13 @@
                         <field name="key" placeholder="e.g. interest"/>
                         <field name="source"/>
                         <field name="value" required="1" placeholder="e.g. workshop"/>
+                    </list></field>
+                </page><page string="Profile attributes" invisible="kind != 'person'">
+                    <field name="assignment_ids" nolabel="1"><list editable="bottom">
+                        <field name="key" string="Attribute" placeholder="e.g. plan"/>
+                        <field name="remove"/>
+                        <field name="source" readonly="remove"/>
+                        <field name="value" required="not remove" readonly="remove"/>
                     </list></field>
                 </page><page string="Sending" invisible="kind != 'email'">
                     <group>
@@ -396,6 +409,9 @@
                                 </list>
                             </field>
                         </page>
+                        <page string="Profile attributes">
+                            <field name="attributes" widget="oducustomer_journey_attributes" readonly="1" nolabel="1"/>
+                        </page>
                         <page string="Consent history">
                             <field name="consent_ids" readonly="1">
                                 <list>
@@ -445,6 +461,10 @@
                         <field name="email_suffix" invisible="kind != 'domain'" />
                         <field name="event_name" invisible="kind != 'domain'" />
                         <field name="rule" widget="domain" options="{'model':'oducustomer.profile'}" invisible="kind != 'domain'" />
+                    </group>
+                    <group string="Profile attribute filter" invisible="kind != 'domain'">
+                        <group><field name="attribute_key" placeholder="e.g. plan"/></group>
+                        <group><field name="attribute_value" placeholder="e.g. pro"/></group>
                     </group>
                     <notebook invisible="kind != 'manual'">
                         <page string="People">

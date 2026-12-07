@@ -68,6 +68,7 @@ class Campaign(models.Model):
                 "set_attributes",
                 "send_event",
                 "segment_update",
+                "person",
             }
             & set(steps.mapped("kind"))
         )
@@ -350,6 +351,12 @@ class Visit(models.Model):
         [
             ("visited", "Visited"),
             ("updated", "Attributes set"),
+            ("person_created", "Profile created"),
+            ("person_updated", "Profile updated"),
+            ("person_unchanged", "Profile unchanged"),
+            ("missing_person", "Profile or external ID missing"),
+            ("missing_email", "Missing or invalid creation email"),
+            ("invalid_attributes", "Profile attributes are not an object"),
             ("segment_added", "Included in segment"),
             ("segment_removed", "Excluded from segment"),
             ("emitted", "Event recorded"),

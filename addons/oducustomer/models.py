@@ -12,6 +12,32 @@ from datetime import timedelta
 from odoo import Command, api, fields, models
 from odoo.addons.bus.websocket import WebsocketConnectionHandler
 from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.tools import SQL
+
+
+class ProfileAttributes(fields.Json):
+    """Expose top-level text properties to ordinary Odoo search domains."""
+
+    def property_to_sql(self, field_sql, property_name):
+        return SQL(
+            "CASE WHEN jsonb_typeof(%s -> %s::text) = 'string' THEN %s ->> %s::text END",
+            field_sql,
+            property_name,
+            field_sql,
+            property_name,
+        )
+
+    def expression_getter(self, field_expr):
+        if field_expr == self.name:
+            return super().expression_getter(field_expr)
+        key = field_expr.split(".", 1)[1]
+
+        def get_text(record):
+            attributes = record[self.name]
+            value = attributes.get(key) if isinstance(attributes, dict) else None
+            return value if isinstance(value, str) else False
+
+        return get_text
 
 
 class Profile(models.Model):
@@ -32,7 +58,7 @@ class Profile(models.Model):
         groups="base.group_system",
     )
     event_ids = fields.One2many("oducustomer.event", "profile_id")
-    attributes = fields.Json(default=dict)
+    attributes = ProfileAttributes(default=dict)
     consent_ids = fields.One2many("oducustomer.consent", "profile_id")
     topic_ids = fields.Many2many("oducustomer.topic", string="Subscribed topics")
     _identity = models.Constraint("UNIQUE(external_id)", "External ID must be unique.")
@@ -220,6 +246,20 @@ class Segment(models.Model):
     profile_ids = fields.Many2many("oducustomer.profile", string="Manual members")
 
     event_name = fields.Char(string="Has performed event")
+    attribute_key = fields.Char(string="Profile attribute")
+    attribute_value = fields.Char(string="Equals text")
+
+    @api.constrains("attribute_key", "attribute_value", "kind")
+    def _check_attribute_filter(self):
+        for segment in self.filtered(lambda s: s.kind == "domain"):
+            if bool((segment.attribute_key or "").strip()) != bool(
+                segment.attribute_value
+            ) or (segment.attribute_key and not segment.attribute_key.strip()):
+                raise ValidationError(
+                    self.env._(
+                        "Enter both a profile attribute and a text value, or leave both empty."
+                    )
+                )
 
     rule = fields.Char(string="Additional conditions", default="[]")
 
@@ -274,6 +314,10 @@ class Segment(models.Model):
             return domain & fields.Domain("segment_ids", "in", self.ids)
         if self.event_name:
             domain &= fields.Domain("event_ids.name", "=", self.event_name)
+        if self.attribute_key:
+            domain &= fields.Domain(
+                "attributes." + self.attribute_key.strip(), "=", self.attribute_value
+            )
         if self.email_suffix:
             domain &= fields.Domain("email", "=ilike", "%" + self.email_suffix)
         return domain & self._rule_domain()
@@ -462,13 +506,11 @@ class Campaign(models.Model):
         if self.state != "draft":
             return
         if not self.step_ids or not any(
-            step.kind in ("email", "send_event", "segment_update")
+            step.kind in ("email", "send_event", "segment_update", "person")
             for step in self.step_ids
         ):
             raise UserError(
-                self.env._(
-                    "Add an email, Send Event or Manual Segment Update step before scheduling."
-                )
+                self.env._("Add an email or a data action before scheduling.")
             )
         if self.trigger == "event" and not self.trigger_event:
             raise ValidationError(self.env._("Choose a trigger event."))
@@ -507,6 +549,7 @@ class Step(models.Model):
             ("set_attributes", "Set Journey Attributes"),
             ("send_event", "Send Event"),
             ("segment_update", "Manual Segment Update"),
+            ("person", "Create or Update Person"),
         ],
         required=True,
         default="email",
@@ -609,6 +652,7 @@ class Step(models.Model):
                 "set_attributes",
                 "send_event",
                 "segment_update",
+                "person",
             ):
                 step.summary = (
                     step.label
@@ -801,6 +845,8 @@ class Journey(models.Model):
                 step.get("rules") and not self._matches_rules(step)
             ):
                 outcome = "skipped"
+            elif kind == "person":
+                outcome = self._update_person(step)
             elif kind == "segment_update":
                 segment = self.env["oducustomer.segment"].browse(step["segment"])
                 if segment.kind != "manual":

@@ -190,6 +190,133 @@ class TestEmailCampaign(TransactionCase):
             c.journey_ids.entry_event_id.source_journey_id, sender.journey_ids
         )
 
+    def test_person_attributes_and_segment_entry(self):
+        from odoo.exceptions import UserError
+
+        self.profile.attributes = {"legacy": "old", "keep": 42, "active": True}
+        segment = self.env["oducustomer.segment"].create(
+            dict(name="Pro", kind="domain", attribute_key="plan", attribute_value="pro")
+        )
+        follow = self.campaign(segment_id=segment.id, trigger="segment")
+        follow.action_schedule()
+        c = self.campaign(
+            [
+                dict(
+                    kind="person",
+                    assignment_ids=[
+                        Command.create(dict(key="plan", source="entry", value="tier")),
+                        Command.create(
+                            dict(key="active", source="entry", value="number")
+                        ),
+                        Command.create(dict(key="legacy", remove=True)),
+                        Command.create(
+                            dict(key="keep", source="entry", value="missing")
+                        ),
+                    ],
+                )
+            ],
+            trigger="event",
+            trigger_event="paid",
+        )
+        c.action_schedule()
+        self.assertEqual(len(c.copy().step_ids.assignment_ids), 4)
+        with self.assertRaises(UserError):
+            c.step_ids.assignment_ids[0].value = "changed"
+        events = self.env["oducustomer.event"]
+        for _ in range(2):
+            events.track(
+                self.profile.external_id,
+                "one-payment",
+                "paid",
+                {"tier": "pro", "number": 1},
+            )
+        self.delivery.claim_batch(include_progress=True)
+        self.assertEqual(c.journey_ids.visit_ids.outcome, "person_updated")
+        self.assertEqual(
+            self.profile.attributes, {"keep": 42, "plan": "pro", "active": 1}
+        )
+        self.assertIs(type(self.profile.attributes["active"]), int)
+        self.assertEqual(segment._audience(), self.profile)
+        self.assertEqual(
+            self.env["oducustomer.profile"].search(segment.action_members()["domain"]),
+            self.profile,
+        )
+        self.delivery.claim_batch(include_progress=True)
+        self.assertEqual(follow.journey_ids.profile_id, self.profile)
+
+    def test_person_external_target_and_creation_consent(self):
+        def person(**kw):
+            return dict(
+                kind="person",
+                person_target="entry",
+                person_key="owner",
+                person_email_source="entry",
+                person_email="email",
+                assignment_ids=[
+                    Command.create(dict(key="plan", source="entry", value="plan"))
+                ],
+                **kw,
+            )
+
+        def run(event, payload):
+            c = self.campaign([person()], trigger="event", trigger_event=event)
+            c.action_schedule()
+            self.env["oducustomer.event"].track(
+                self.profile.external_id, event, event, payload
+            )
+            self.delivery.claim_batch()
+            return c.journey_ids.visit_ids.outcome
+
+        self.assertEqual(run("no-key", {"email": "new@example.test"}), "missing_person")
+        self.assertEqual(
+            run(
+                "bad-email",
+                {"owner": "owner", "email": "a@example.test, b@example.test"},
+            ),
+            "missing_email",
+        )
+        self.assertEqual(
+            run(
+                "create-owner",
+                {"owner": "owner", "email": "new@example.test", "plan": "pro"},
+            ),
+            "person_created",
+        )
+        target = self.env["oducustomer.profile"].search([("external_id", "=", "owner")])
+        self.assertEqual(target.attributes, {"plan": "pro"})
+        self.assertFalse(target.subscribed)
+        self.assertEqual(len(target.consent_ids), 1)
+        self.assertEqual(
+            run(
+                "keep-owner",
+                {"owner": "owner", "email": "other@example.test", "plan": "pro"},
+            ),
+            "person_unchanged",
+        )
+        self.assertEqual(
+            run("update-owner", {"owner": "owner", "plan": "free"}), "person_updated"
+        )
+        self.assertEqual(target.email, "new@example.test")
+        self.assertFalse(target.subscribed)
+        self.assertFalse(self.profile.attributes)
+        c = self.campaign([person()])
+        with self.assertRaises(ValidationError):
+            c.action_schedule()
+        c.step_ids.write(
+            dict(
+                person_target="fixed",
+                person_key="owner",
+                person_email_source="fixed",
+                person_email="invalid",
+            )
+        )
+        with self.assertRaises(ValidationError):
+            c.action_schedule()
+        c.step_ids.person_email = "unused@example.test"
+        c.action_schedule()
+        self.delivery.claim_batch()
+        self.assertEqual(c.journey_ids.visit_ids.outcome, "person_unchanged")
+
     def test_scoped_service_ingress_time_and_replay(self):
         rows = [
             dict(
