@@ -127,7 +127,7 @@ class Event(models.Model):
     )
     source_position = fields.Integer(string="Workflow step", readonly=True)
     _one_emission = models.Constraint(
-        "UNIQUE(source_journey_id, source_position)",
+        "UNIQUE(source_journey_id, source_position, profile_id)",
         "This enrollment has already emitted an event at this step.",
     )
     _identity = models.Constraint("UNIQUE(external_id)", "Event ID already recorded.")
@@ -236,7 +236,7 @@ class Event(models.Model):
                     [
                         ("profile_id", "=", profile.id),
                         ("campaign_id.goal_event", "=", name),
-                        ("state", "=", "waiting"),
+                        ("state", "in", ["waiting", "batch"]),
                     ]
                 )
             )
@@ -255,6 +255,7 @@ class Event(models.Model):
                 [
                     ("source_journey_id", "=", journey.id),
                     ("source_position", "=", position),
+                    ("profile_id", "=", profile.id),
                 ],
                 limit=1,
             )
@@ -548,7 +549,7 @@ class Campaign(models.Model):
         if self.state != "draft":
             return
         if not self.step_ids or not any(
-            step.kind in ("email", "send_event", "segment_update", "person")
+            step.kind in ("email", "send_event", "segment_update", "person", "batch")
             for step in self.step_ids
         ):
             raise UserError(
@@ -593,6 +594,7 @@ class Step(models.Model):
             ("send_event", "Send Event"),
             ("segment_update", "Manual Segment Update"),
             ("person", "Create or Update Person"),
+            ("batch", "Batch Update"),
         ],
         required=True,
         default="email",
@@ -696,6 +698,7 @@ class Step(models.Model):
                 "send_event",
                 "segment_update",
                 "person",
+                "batch",
             ):
                 step.summary = (
                     step.label
@@ -759,7 +762,7 @@ class Journey(models.Model):
     _rec_name = "profile_id"
 
     profile_id = fields.Many2one(
-        "oducustomer.profile", required=True, ondelete="restrict"
+        "oducustomer.profile", required=True, index=True, ondelete="restrict"
     )
     campaign_id = fields.Many2one(
         "oducustomer.campaign", required=True, ondelete="restrict"
@@ -769,6 +772,7 @@ class Journey(models.Model):
     state = fields.Selection(
         [
             ("waiting", "Waiting"),
+            ("batch", "Processing batch"),
             ("sending", "Sending"),
             ("done", "Completed"),
             ("exit", "Exited"),
@@ -910,6 +914,17 @@ class Journey(models.Model):
                 step.get("rules") and not self._matches_rules(step, position=offset + 1)
             ):
                 outcome = "skipped"
+            elif kind == "batch":
+                self.write(
+                    dict(
+                        state="batch",
+                        position=offset,
+                        batch_prepared=False,
+                        batch_total=0,
+                        batch_affected=0,
+                    )
+                )
+                return
             elif kind == "person":
                 outcome = self._update_person(step)
             elif kind == "segment_update":
@@ -1037,7 +1052,7 @@ class Delivery(models.Model):
         "oducustomer.campaign", required=True, ondelete="restrict"
     )
     profile_id = fields.Many2one(
-        "oducustomer.profile", required=True, ondelete="restrict"
+        "oducustomer.profile", required=True, index=True, ondelete="restrict"
     )
     journey_id = fields.Many2one("oducustomer.journey", ondelete="restrict")
     step_sequence = fields.Integer()
@@ -1114,6 +1129,7 @@ class Delivery(models.Model):
         journey_ids = [row[0] for row in self.env.cr.fetchall()]
         for journey in self.env["oducustomer.journey"].sudo().browse(journey_ids):
             journey._advance(now)
+        batch_work = self.env["oducustomer.journey"].sudo()._process_batch_page()
         deliveries.flush_model()
         self.env.cr.execute(
             """UPDATE oducustomer_delivery SET state='pending', claim=NULL
@@ -1200,7 +1216,7 @@ class Delivery(models.Model):
                     else {}
                 ),
                 "jobs": batch,
-                "more_due": more_admissions or len(journey_ids) == 64,
+                "more_due": batch_work or more_admissions or len(journey_ids) == 64,
             }
         return batch
 

@@ -23,3 +23,6 @@ access_assignment,Journey attribute assignment,oducustomer.assignment,oducustome
 access_event_preview,Workflow event preview,oducustomer.event.preview,oducustomer.group_marketer,crud,
 access_service_admin,Email service settings,oducustomer.service.config,base.group_system,ru,
 access_tracking_queue_admin,Tracking queue snapshot,oducustomer.tracking.queue,base.group_system,r,
+access_profile_activity,Profile activity,oducustomer.profile.activity,oducustomer.group_marketer,r,
+access_profile_change,Profile attribute changes,oducustomer.attribute.change,oducustomer.group_marketer,r,
+access_attribute_edit,Edit a profile attribute,oducustomer.attribute.edit,oducustomer.group_marketer,crud,

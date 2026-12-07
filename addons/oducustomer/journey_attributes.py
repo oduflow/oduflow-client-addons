@@ -69,7 +69,10 @@ class Step(models.Model):
         for row in self.assignment_ids:
             key = (row.key or "").strip()
             value = row.value if row.source == "text" else (row.value or "").strip()
-            remove = self.kind == "person" and row.remove
+            remove = (
+                self.kind == "person"
+                or (self.kind == "batch" and self.batch_action == "attributes")
+            ) and row.remove
             if not key or key in assignments or (not remove and not value):
                 raise ValidationError(
                     self.env._(
@@ -97,12 +100,13 @@ class Journey(models.Model):
                 journey.attribute_overrides or {}
             )
 
-    def _resolve_assignments(self, assignments):
+    def _resolve_assignments(self, assignments, profile=None):
         # All sources see the state on entry to the card, including a key another row overwrites.
         sources = {
             "journey": self.attributes or {},
             "entry": self.entry_event_id.payload or {},
-            "profile": self.profile_id.attributes or {},
+            "profile": (self.profile_id if profile is None else profile).attributes
+            or {},
         }
         updates = {}
         for key, assignment in assignments.items():

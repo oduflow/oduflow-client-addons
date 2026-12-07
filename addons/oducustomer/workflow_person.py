@@ -126,12 +126,17 @@ class Journey(models.Model):
                 source_journey_id=self.id,
                 participant_id=self.profile_id.id,
             )
+        return self._apply_profile_changes(
+            target, step["assignments"], self._resolve_assignments(step["assignments"])
+        )
+
+    def _apply_profile_changes(self, target, assignments, updates):
         previous = target.attributes
         if previous is not False and not isinstance(previous, dict):
             return "invalid_attributes"
         attributes = dict(previous or {})
-        attributes.update(self._resolve_assignments(step["assignments"]))
-        for key, assignment in step["assignments"].items():
+        attributes.update(updates)
+        for key, assignment in assignments.items():
             if assignment["source"] == "remove":
                 attributes.pop(key, None)
         if json.dumps(attributes, sort_keys=True) == json.dumps(

@@ -11,6 +11,7 @@
             "oducustomer/static/src/performance/*",
             "oducustomer/static/src/tracking_queue/*",
             "oducustomer/static/src/trace/*",
+            "oducustomer/static/src/people/*",
             "oducustomer/static/src/workflow/*",
         ]
     },

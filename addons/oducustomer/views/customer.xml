@@ -165,6 +165,10 @@
                     <group string="Email" invisible="kind != 'email'">
                         <field name="template_id" required="kind == 'email'"/><field name="alternate_id"/><field name="b_share" invisible="not alternate_id"/>
                     </group>
+                    <group string="Batch Update" invisible="kind != 'batch'">
+                        <field name="batch_segment_id" required="kind == 'batch'" options="{'no_create':True}"/>
+                        <field name="batch_action" widget="radio"/>
+                    </group>
                     <group string="Profile identity" invisible="kind != 'person'">
                         <field name="person_target"/>
                         <field name="person_key" invisible="person_target == 'current'" required="kind == 'person' and person_target != 'current'"/>
@@ -175,9 +179,9 @@
                         <field name="target_segment_id" domain="[('kind','=','manual')]" options="{'no_create':True}" required="kind == 'segment_update'"/>
                         <field name="membership_action" widget="radio"/>
                     </group>
-                    <group string="Profile event" invisible="kind != 'send_event'">
-                        <field name="emitted_name" required="kind == 'send_event'" placeholder="e.g. workshop_requested"/>
-                        <field name="event_profile_id" placeholder="Current participant" options="{'no_create':True}"/>
+                    <group string="Profile event" invisible="kind != 'send_event' and not (kind == 'batch' and batch_action == 'event')">
+                        <field name="emitted_name" required="kind == 'send_event' or (kind == 'batch' and batch_action == 'event')" placeholder="e.g. workshop_requested"/>
+                        <field name="event_profile_id" invisible="kind == 'batch'" placeholder="Current participant" options="{'no_create':True}"/>
                     </group>
                     <group string="Wait duration" invisible="kind != 'wait'">
                         <field name="min_minutes"/><field name="max_minutes"/>
@@ -238,10 +242,10 @@
                         </group></group></sheet></form></field>
                         </sheet></form>
                     </field>
-                </page><page string="Event properties" invisible="kind != 'send_event'">
+                </page><page string="Event properties" invisible="kind != 'send_event' and not (kind == 'batch' and batch_action == 'event')">
                     <div class="d-flex align-items-center flex-wrap gap-3 mb-2">
                         <field name="event_data_mode" widget="radio" options="{'horizontal':True}" class="mb-0"/>
-                        <button name="action_preview_event" string="Preview event" type="object" class="btn btn-secondary ms-auto"/>
+                        <button name="action_preview_event" invisible="kind == 'batch'" string="Preview event" type="object" class="btn btn-secondary ms-auto"/>
                     </div>
                     <field name="assignment_ids" nolabel="1" invisible="event_data_mode != 'fields'"><list editable="bottom">
                         <field name="key" string="Property" placeholder="e.g. interest"/>
@@ -254,7 +258,7 @@
                         <field name="source"/>
                         <field name="value" required="1" placeholder="e.g. workshop"/>
                     </list></field>
-                </page><page string="Profile attributes" invisible="kind != 'person'">
+                </page><page string="Profile attributes" invisible="kind != 'person' and not (kind == 'batch' and batch_action == 'attributes')">
                     <field name="assignment_ids" nolabel="1"><list editable="bottom">
                         <field name="key" string="Attribute" placeholder="e.g. plan"/>
                         <field name="remove" string="Remove"/>
@@ -354,9 +358,9 @@
             <form create="0" edit="0"><sheet>
             <div class="oe_title"><h1><field name="profile_id"/></h1></div>
             <group><group><field name="campaign_id"/></group><group><field name="state"/><field name="due"/><field name="wait_deadline" invisible="not wait_deadline"/></group></group>
-            <field name="has_named_routes" invisible="1"/><field name="has_emitted_events" invisible="1"/><separator string="Workflow path"/>
+            <field name="has_batch" invisible="1"/><field name="has_named_routes" invisible="1"/><field name="has_emitted_events" invisible="1"/><separator string="Workflow path"/>
             <field name="visit_ids" nolabel="1"><list create="0" delete="0">
-                <field name="position"/><field name="label"/><field name="outcome" widget="badge"/><field name="route_name" column_invisible="not parent.has_named_routes"/><field name="emitted_event_id" column_invisible="not parent.has_emitted_events"/><field name="create_date" string="Evaluated at"/>
+                <field name="position"/><field name="label"/><field name="outcome" widget="badge"/><field name="route_name" column_invisible="not parent.has_named_routes"/><field name="emitted_event_id" column_invisible="not parent.has_emitted_events"/><field name="batch_summary" optional="show" column_invisible="not parent.has_batch"/><field name="create_date" string="Evaluated at"/>
             </list></field>
             <group string="Journey attributes" invisible="not attributes">
                 <field name="attributes" widget="oducustomer_journey_attributes" nolabel="1" colspan="2"/>
@@ -392,7 +396,9 @@
                             <field name="name" placeholder="Profile name" />
                         </h1>
                     </div>
-                    <group>
+                    <notebook>
+                        <page string="Overview" name="overview">
+                            <group>
                         <group string="Identity">
                             <field name="external_id" string="External ID" />
                             <label for="trace_until" string="Trace contact"/>
@@ -413,38 +419,53 @@
                             <field name="topic_ids" widget="many2many_tags" />
                         </group>
                     </group>
-                    <notebook>
-                        <page string="Audience">
-                            <field name="segment_ids" widget="many2many_tags" />
+                            <div class="row g-4 my-1">
+                                <section class="col-12 col-xl-7"><h3 class="h5">Recent activity</h3>
+                                    <widget name="oducustomer_people_history" section="activity" compact="1"/>
+                                </section>
+                                <section class="col-12 col-xl-5"><h3 class="h5">Most recent deliveries</h3>
+                                    <widget name="oducustomer_people_history" section="sent" compact="1"/>
+                                </section>
+                            </div>
+                            <div class="row g-4 my-1">
+                                <section class="col-12 col-xl-7"><h3 class="h5">Attributes</h3>
+                                    <field name="attributes" widget="oducustomer_journey_attributes" class="d-block w-100" readonly="1"/>
+                                </section>
+                                <section class="col-12 col-xl-5"><h3 class="h5">Segments</h3>
+                                    <field name="segment_ids" widget="many2many_tags" readonly="1"/>
+                                    <widget name="oducustomer_people_history" section="segments" compact="1"/>
+                                </section>
+                            </div>
                         </page>
-                        <page string="Deliveries">
-                            <field name="delivery_ids" readonly="1" />
+                        <page string="Attributes" name="attributes">
+                            <group><group string="Identifiers"><field name="external_id"/><field name="email"/></group>
+                                <group string="Profile"><field name="name"/><field name="create_date" string="Created" readonly="1"/></group>
+                            </group>
+                            <div class="d-flex justify-content-between align-items-center mb-2"><h3 class="h5 m-0">Custom attributes</h3>
+                                <button name="action_edit_attribute" type="object" string="Edit attribute" class="btn btn-secondary"/>
+                            </div>
+                            <field name="attributes" widget="oducustomer_journey_attributes" class="d-block w-100 mb-3" readonly="1"/>
+                            <h3 class="h5">Recent attribute changes</h3>
+                            <widget name="oducustomer_people_history" section="changes"/>
                         </page>
-                        <page string="Events">
-                            <field name="event_ids" readonly="1">
-                                <list>
-                                    <field name="name" />
-                                    <field name="external_id" string="External ID" />
-                                    <field name="create_date" />
-                                </list>
-                            </field>
+                        <page string="Segments" name="segments">
+                            <group><group string="Manual segments"><field name="segment_ids" widget="many2many_tags" nolabel="1" colspan="2" domain="[('kind','=','manual')]"/></group>
+                                <group string="Data-driven segments"><widget name="oducustomer_people_history" section="segments" colspan="2"/></group></group>
                         </page>
-                        <page string="Profile attributes">
-                            <field name="attributes" widget="oducustomer_journey_attributes" class="d-block w-100" readonly="1" nolabel="1"/>
-                        </page>
-                        <page string="Consent history">
-                            <field name="consent_ids" readonly="1">
-                                <list>
-                                    <field name="create_date" />
-                                    <field name="subscribed" />
-                                    <field name="topics" />
-                                </list>
-                            </field>
-                        </page>
+                        <page string="Sent" name="sent"><widget name="oducustomer_people_history" section="sent"/></page>
+                        <page string="Activity" name="activity"><widget name="oducustomer_people_history" section="activity"/></page>
+                        <page string="Journeys" name="journeys"><widget name="oducustomer_people_history" section="journeys"/></page>
                     </notebook>
                 </sheet>
             </form>
         </field>
+    </record>
+    <record id="view_attribute_edit" model="ir.ui.view">
+        <field name="name">Edit contact attribute</field><field name="model">oducustomer.attribute.edit</field>
+        <field name="arch" type="xml"><form><group>
+            <field name="profile_id" invisible="1"/><field name="key"/><field name="operation"/>
+            <field name="value" invisible="operation == 'remove'" required="operation == 'json'"/>
+        </group><footer><button name="action_apply" type="object" string="Apply" class="btn-primary"/><button special="cancel" string="Cancel"/></footer></form></field>
     </record>
     <record id="action_profile" model="ir.actions.act_window">
         <field name="name">People</field>

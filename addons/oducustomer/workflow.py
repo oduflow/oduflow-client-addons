@@ -69,6 +69,7 @@ class Campaign(models.Model):
                 "send_event",
                 "segment_update",
                 "person",
+                "batch",
             }
             & set(steps.mapped("kind"))
         )
@@ -351,6 +352,7 @@ class Visit(models.Model):
         [
             ("visited", "Visited"),
             ("updated", "Attributes set"),
+            ("batch_done", "Batch completed"),
             ("person_created", "Profile created"),
             ("person_updated", "Profile updated"),
             ("person_unchanged", "Profile unchanged"),

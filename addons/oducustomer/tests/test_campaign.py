@@ -327,6 +327,148 @@ class TestEmailCampaign(TransactionCase):
         self.delivery.claim_batch()
         self.assertEqual(c.journey_ids.visit_ids.outcome, "person_unchanged")
 
+    def test_batch_snapshot_restart_and_profile_workspace(self):
+        from unittest.mock import patch
+        from .. import workflow_batch
+
+        people = self.env["oducustomer.profile"].create(
+            [
+                dict(
+                    name=tag,
+                    email=f"{tag}@example.test",
+                    external_id=tag,
+                    subscribed=True,
+                    attributes={"source": tag, "delete": True},
+                )
+                for tag in ("batch-one", "batch-two", "batch-three", "batch-late")
+            ]
+        )
+        target = self.env["oducustomer.segment"].create(
+            dict(name="Batch targets", profile_ids=[Command.set(people[:3].ids)])
+        )
+        config = dict(kind="batch", batch_segment_id=target.id)
+        source = self.campaign(
+            [
+                dict(
+                    config,
+                    assignment_ids=[
+                        Command.create(
+                            dict(key="copied", source="profile", value="source")
+                        ),
+                        Command.create(dict(key="delete", remove=True)),
+                    ],
+                ),
+                dict(
+                    config,
+                    batch_action="event",
+                    emitted_name="batch-reached",
+                    assignment_ids=[
+                        Command.create(
+                            dict(key="contact", source="profile", value="source")
+                        )
+                    ],
+                ),
+                self.email(),
+            ]
+        )
+        with patch.object(workflow_batch, "PAGE", 1):
+            source.action_schedule()
+            self.delivery.claim_batch()
+            j = source.journey_ids
+            self.assertEqual(
+                (j.state, j.batch_total, j.batch_affected), ("batch", 3, 1)
+            )
+            people[1].segment_ids = [Command.unlink(target.id)]
+            people[2].subscribed = False
+            people[3].segment_ids = [Command.link(target.id)]
+            self.env.invalidate_all()
+            self.delivery.claim_batch()
+            self.delivery.claim_batch()
+            self.assertEqual(j.visit_ids.batch_summary, "2 / 3")
+            self.assertEqual(
+                people[1].attributes, {"source": "batch-two", "copied": "batch-two"}
+            )
+            self.assertTrue(people[2].attributes["delete"])
+            self.assertNotIn("copied", people[3].attributes)
+            self.delivery.claim_batch()
+            self.delivery.claim_batch()
+            (job,) = self.delivery.claim_batch()
+            self.assertEqual(job["email"], self.profile.email)
+            self.assertEqual(
+                j.visit_ids.mapped("outcome"), ["batch_done", "batch_done", "visited"]
+            )
+            events = self.env["oducustomer.event"].search(
+                [("source_journey_id", "=", j.id)]
+            )
+            self.assertEqual(
+                set(events.profile_id.ids), set((people[0] | people[3]).ids)
+            )
+            for event in events:
+                self.assertEqual(
+                    event.payload, {"contact": event.profile_id.external_id}
+                )
+                self.assertEqual(
+                    self.env["oducustomer.event"]._record_event(
+                        event.profile_id,
+                        "repeat",
+                        event.name,
+                        event.payload,
+                        journey=j,
+                        position=2,
+                    ),
+                    event,
+                )
+            self.assertFalse(
+                self.env["oducustomer.batch.page"].search([("journey_id", "=", j.id)])
+            )
+        dynamic = self.env["oducustomer.segment"].create(
+            dict(
+                name="Copies",
+                kind="domain",
+                attribute_key="copied",
+                attribute_value="batch-one",
+            )
+        )
+        self.assertIn(dynamic.id, [r["id"] for r in people[0].matching_segments()])
+        self.assertNotIn(dynamic.id, [r["id"] for r in people[1].matching_segments()])
+        activity = self.env["oducustomer.profile.activity"].search(
+            [("profile_id", "=", people[0].id)]
+        )
+        self.assertTrue(
+            {"attribute", "event", "consent"} <= set(activity.mapped("kind"))
+        )
+        self.assertIn("copied, delete", activity.mapped("name"))
+        self.assertTrue(j.create_date)
+
+    def test_batch_validation_empty_audience_and_attribute_editor(self):
+        c = self.campaign([dict(kind="batch")])
+        with self.assertRaises(ValidationError):
+            c.action_schedule()
+        c.step_ids.batch_segment_id = self.env["oducustomer.segment"].create(
+            {"name": "Empty"}
+        )
+        with self.assertRaises(ValidationError):
+            c.action_schedule()
+        c.step_ids.write(dict(batch_action="event", emitted_name="empty"))
+        c.action_schedule()
+        self.delivery.claim_batch()
+        self.delivery.claim_batch()
+        self.assertEqual(c.journey_ids.state, "done")
+        self.assertEqual(c.journey_ids.visit_ids.batch_summary, "0 / 0")
+        editor = self.env["oducustomer.attribute.edit"].create(
+            dict(
+                profile_id=self.profile.id, key="tier", operation="json", value="[1,2]"
+            )
+        )
+        editor.action_apply()
+        self.assertEqual(self.profile.attributes, {"tier": [1, 2]})
+        editor.value = "{"
+        with self.assertRaises(ValidationError):
+            editor.action_apply()
+        editor.operation = "remove"
+        editor.action_apply()
+        self.assertFalse(self.profile.attributes)
+
     def test_trace_timer_renewal_overlap_and_expiry(self):
         from datetime import timezone
         from unittest.mock import patch

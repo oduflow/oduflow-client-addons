@@ -1,0 +1,39 @@
+<templates>
+<t t-name="oducustomer.PeopleHistory">
+    <div class="my-2">
+        <div t-if="!this.props.compact and this.panel?.types" class="d-flex flex-wrap gap-3 align-items-end mb-3">
+            <label class="d-flex flex-column gap-1"><span t-if="this.props.section === 'activity'">Activity type</span><span t-else="">Status</span>
+                <select class="form-select" t-on-change="(ev) => this.filter('filter', ev.target.value)">
+                    <option value="">All</option><option t-foreach="Object.entries(this.panel.types)" t-as="choice" t-key="choice[0]" t-att-value="choice[0]" t-out="choice[1]"/>
+                </select>
+            </label>
+            <label class="d-flex flex-column gap-1">From<input type="date" class="form-control" t-att-max="this.state.to" t-on-change="(ev) => this.filter('from', ev.target.value)"/></label>
+            <label class="d-flex flex-column gap-1">Through<input type="date" class="form-control" t-att-min="this.state.from" t-on-change="(ev) => this.filter('to', ev.target.value)"/></label>
+        </div>
+        <div t-if="this.state.loading" class="text-muted py-2">Loading…</div>
+        <t t-elif="this.props.section === 'segments'">
+            <div class="d-flex flex-wrap gap-2" t-if="this.state.rows.length">
+                <button t-foreach="this.state.rows" t-as="row" t-key="row.id" type="button" class="btn btn-outline-secondary btn-sm" t-out="row.name" t-on-click="() => this.open(row)"/>
+            </div><span t-else="" class="text-muted">No matching dynamic segments.</span>
+        </t>
+        <div t-elif="this.state.rows.length" class="table-responsive">
+            <table class="table table-sm table-hover align-middle"><thead><tr>
+                <th t-foreach="this.panel.columns" t-as="col" t-key="col" class="text-muted fw-normal" t-out="col"/>
+            </tr></thead><tbody><tr t-foreach="this.state.rows" t-as="row" t-key="row.id">
+                <t t-if="this.props.section === 'activity'">
+                    <td t-out="this.panel.types[row.kind]"/><td><button type="button" t-if="row.event_id or row.delivery_id or row.journey_id" class="btn btn-link p-0 text-start" t-on-click="() => this.open(row)" t-out="row.name"/><span t-else="" t-out="row.name"/></td><td t-out="this.date(row.occurred_at)"/>
+                </t><t t-elif="this.props.section === 'sent'">
+                    <td><button type="button" class="btn btn-link p-0 text-start" t-out="row.subject" t-on-click="() => this.open(row)"/></td><td t-out="row.campaign_id[1]"/><td t-out="this.panel.types[row.state]"/><td t-out="this.date(row.create_date)"/>
+                </t><t t-elif="this.props.section === 'journeys'">
+                    <td t-out="row.campaign_id[1]"/><td t-out="this.panel.types[row.state]"/><td t-out="this.date(row.create_date)"/><td><button type="button" class="btn btn-link p-0" t-on-click="() => this.open(row)">View path</button></td>
+                </t><t t-else=""><td t-out="row.name"/><td t-out="this.date(row.create_date)"/></t>
+            </tr></tbody></table>
+        </div>
+        <p t-else="" class="text-muted my-2">No matching records.</p>
+        <div t-if="!this.props.compact and (this.state.offset or this.state.more)" class="d-flex gap-2">
+            <button type="button" class="btn btn-secondary btn-sm" t-att-disabled="!this.state.offset" t-on-click="() => this.state.offset -= this.limit">Previous</button>
+            <button type="button" class="btn btn-secondary btn-sm" t-att-disabled="!this.state.more" t-on-click="() => this.state.offset += this.limit">Next</button>
+        </div>
+    </div>
+</t>
+</templates>

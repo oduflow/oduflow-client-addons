@@ -91,8 +91,8 @@ class Campaign(models.Model):
             SQL(
                 """
                 WITH added AS (
-                    INSERT INTO oducustomer_journey (campaign_id,profile_id,position,due,state,request_id,entry_event_id)
-                    SELECT %s,id,0,%s,'waiting',%s,%s FROM (%s) members
+                    INSERT INTO oducustomer_journey (campaign_id,profile_id,position,due,state,request_id,entry_event_id,create_date)
+                    SELECT %s,id,0,%s,'waiting',%s,%s,statement_timestamp() AT TIME ZONE 'UTC' FROM (%s) members
                     ON CONFLICT (campaign_id,profile_id,request_id) DO NOTHING RETURNING id,profile_id
                 )
                 SELECT count(*), json_agg(json_build_array(id,profile_id)) FILTER (

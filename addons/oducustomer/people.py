@@ -1,0 +1,171 @@
+"""Contact workspace. Activity is read from existing business records."""
+
+import json
+
+from odoo import api, fields, models
+from odoo.exceptions import ValidationError
+from odoo.tools import SQL
+
+
+class Profile(models.Model):
+    _inherit = "oducustomer.profile"
+
+    def write(self, values):
+        watched = {"name", "email", "external_id", "attributes"} & values.keys()
+        if not watched:
+            return super().write(values)
+        previous = {p.id: {k: p[k] for k in watched} for p in self}
+        result = super().write(values)
+        changes = []
+        for p in self:
+            old = previous[p.id]
+            keys = {k for k in watched - {"attributes"} if old[k] != p[k]}
+            if "attributes" in watched:
+                before, after = old["attributes"] or {}, p.attributes or {}
+                if isinstance(before, dict) and isinstance(after, dict):
+                    keys.update(
+                        k
+                        for k in before.keys() | after.keys()
+                        if k not in before
+                        or k not in after
+                        or json.dumps(before[k], sort_keys=True)
+                        != json.dumps(after[k], sort_keys=True)
+                    )
+                else:
+                    keys.add("attributes")
+            if keys:
+                changes.append(dict(profile_id=p.id, name=", ".join(sorted(keys))))
+        if changes:
+            self.env["oducustomer.attribute.change"].sudo().create(changes)
+        return result
+
+    def action_edit_attribute(self):
+        self.ensure_one()
+        self.check_access("write")
+        return dict(
+            type="ir.actions.act_window",
+            name=self.env._("Edit attribute"),
+            res_model="oducustomer.attribute.edit",
+            views=[(False, "form")],
+            target="new",
+            context={"default_profile_id": self.id},
+        )
+
+    def matching_segments(self):
+        self.ensure_one()
+        self.check_access("read")
+        if not self.subscribed:
+            return []
+        segments = self.env["oducustomer.segment"].search(
+            [("kind", "=", "domain")], order="name,id"
+        )
+        # Each predicate looks up this one profile. Combine lookups in bounded SQL statements.
+        matched = []
+        for page in segments.grouped(lambda s: s.id // 50).values():
+            clauses = []
+            for seg in page:
+                query = self._search(
+                    seg._audience_domain() & fields.Domain("id", "=", self.id)
+                )
+                clauses.append(
+                    SQL("SELECT %s WHERE EXISTS (%s)", seg.id, query.select())
+                )
+            matched.extend(
+                i for (i,) in self.env.execute_query(SQL(" UNION ALL ").join(clauses))
+            )
+        return segments.browse(matched).sorted(lambda s: (s.name, s.id)).read(["name"])
+
+
+class Change(models.Model):
+    _name = "oducustomer.attribute.change"
+    _description = "Profile attribute change"
+    _order = "id desc"
+
+    profile_id = fields.Many2one(
+        "oducustomer.profile", index=True, required=True, ondelete="cascade"
+    )
+    name = fields.Char(required=True)
+
+
+class EditAttribute(models.TransientModel):
+    _name = "oducustomer.attribute.edit"
+    _description = "Edit a profile attribute"
+
+    profile_id = fields.Many2one("oducustomer.profile", required=True, readonly=True)
+    key = fields.Char(required=True, string="Attribute name")
+    operation = fields.Selection(
+        [("text", "Set text"), ("json", "Set JSON value"), ("remove", "Remove")],
+        required=True,
+        default="text",
+    )
+    value = fields.Text()
+
+    def action_apply(self):
+        self.ensure_one()
+        self.profile_id.check_access("write")
+        key = (self.key or "").strip()
+        if not key:
+            raise ValidationError(self.env._("Enter an attribute name."))
+        attributes = self.profile_id.attributes or {}
+        if not isinstance(attributes, dict):
+            raise ValidationError(
+                self.env._("The stored attributes must be a JSON object.")
+            )
+        updated = dict(attributes)
+        if self.operation == "remove":
+            updated.pop(key, None)
+        elif self.operation == "text":
+            updated[key] = self.value or ""
+        else:
+            raw = self.value or ""
+            self.env.cr.execute("SELECT pg_input_is_valid(%s,'jsonb')", [raw])
+            if not self.env.cr.fetchone()[0]:
+                raise ValidationError(self.env._("Enter a valid JSON value."))
+            updated[key] = json.loads(raw)
+        self.profile_id.write({"attributes": updated})
+        return {"type": "ir.actions.act_window_close"}
+
+
+class Activity(models.Model):
+    _name = "oducustomer.profile.activity"
+    _description = "Profile activity"
+    _auto = False
+    _order = "occurred_at desc, id desc"
+
+    profile_id = fields.Many2one("oducustomer.profile", readonly=True)
+    occurred_at = fields.Datetime(readonly=True)
+    kind = fields.Selection(
+        [
+            ("event", "Event"),
+            ("consent", "Consent"),
+            ("attribute", "Attributes"),
+            ("message", "Email created"),
+            ("open", "Email opened"),
+            ("click", "Link clicked"),
+            ("journey", "Journey entered"),
+            ("step", "Workflow step"),
+        ],
+        readonly=True,
+    )
+    name = fields.Char(readonly=True)
+    event_id = fields.Many2one("oducustomer.event", readonly=True)
+    delivery_id = fields.Many2one("oducustomer.delivery", readonly=True)
+    journey_id = fields.Many2one("oducustomer.journey", readonly=True)
+
+    @property
+    def _table_query(self):
+        return SQL("""
+            SELECT id::bigint*8 AS id, profile_id, create_date AS occurred_at, 'event' AS kind,
+                   name, id AS event_id, NULL::int AS delivery_id, source_journey_id AS journey_id FROM oducustomer_event
+            UNION ALL SELECT id::bigint*8+1,profile_id,create_date,'consent',
+                CASE WHEN subscribed THEN 'Subscribed' ELSE 'Unsubscribed' END || coalesce(' · ' || nullif(topics,''),''),
+                NULL,NULL,NULL FROM oducustomer_consent
+            UNION ALL SELECT id::bigint*8+2,profile_id,create_date,'attribute',name,NULL,NULL,NULL FROM oducustomer_attribute_change
+            UNION ALL SELECT id::bigint*8+3,profile_id,create_date,'message',subject,NULL,id,journey_id FROM oducustomer_delivery
+            UNION ALL SELECT t.id::bigint*8+4,d.profile_id,t.last_at,t.kind,d.subject,NULL,d.id,d.journey_id
+                FROM oducustomer_tracker t JOIN oducustomer_delivery d ON d.id=t.delivery_id WHERE t.hits>0
+            UNION ALL SELECT j.id::bigint*8+5,j.profile_id,j.create_date,'journey',c.name,NULL,NULL,j.id
+                FROM oducustomer_journey j JOIN oducustomer_campaign c ON c.id=j.campaign_id WHERE j.create_date IS NOT NULL
+            UNION ALL SELECT v.id::bigint*8+6,j.profile_id,v.create_date,'step',v.label,NULL,NULL,j.id
+                FROM oducustomer_visit v JOIN oducustomer_journey j ON j.id=v.journey_id
+        """)
