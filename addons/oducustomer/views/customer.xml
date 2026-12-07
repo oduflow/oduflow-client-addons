@@ -218,7 +218,7 @@
                 <field name="position"/><field name="label"/><field name="outcome" widget="badge"/><field name="route_name" column_invisible="not parent.has_named_routes"/><field name="create_date" string="Evaluated at"/>
             </list></field>
             <group string="Journey attributes" invisible="not attributes">
-                <field name="attributes" nolabel="1" colspan="2"/>
+                <field name="attributes" widget="oducustomer_journey_attributes" nolabel="1" colspan="2"/>
             </group>
         </sheet></form>
         </field>
