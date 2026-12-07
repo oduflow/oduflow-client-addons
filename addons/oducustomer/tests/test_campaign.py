@@ -10,6 +10,12 @@ class TestEmailCampaign(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        # The running service continues reporting to the installed snapshot.
+        # Resolve its XML ID to a private fixture inside this test transaction.
+        snapshot = cls.env["oducustomer.tracking.queue"].create({})
+        cls.env["ir.model.data"].search(
+            [("module", "=", "oducustomer"), ("name", "=", "tracking_queue")]
+        ).res_id = snapshot.id
         cls.env.ref(
             "oducustomer.service_config"
         ).public_url = "https://tracking.example.test"
