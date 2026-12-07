@@ -33,3 +33,7 @@ After restarting the delivery service, review the condition deadline and the sel
 For an unexpectedly timed message, compare the entry event’s timestamp field and offset with the published path and the participant’s condition deadline. Different explicit time zones can represent the same instant. Restarting the service preserves the deadline.
 
 When diagnosing a missing open or click, check the campaign switch and the Tracking tab of the specific published email. A condition on a specific email requires that email to track the selected metric. For an A/B email, enable at least one metric. Both variants use the same settings.
+
+Open OduCustomer → Email service as a system administrator. Set the public HTTPS tracking origin and configure the maximum concurrent Odoo requests, targets per batch and export interval. Defaults are 1 connection, 250 distinct targets and 5 seconds. The service reads changes within its regular ten-second settings poll when Odoo is available. Raising concurrency can occupy additional Odoo workers. A separate bus WebSocket receives control notifications.
+
+Keep the tracking spool on a writable persistent volume. Preserve the token catalog and unacknowledged exports across upgrades. Back up the spool with SQLite’s backup API. The deployment overview describes the legacy-host ingress rule, credential mount and recovery procedure.

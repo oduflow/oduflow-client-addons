@@ -81,3 +81,5 @@ Campaign 1411 uses eight synthetic profiles. The entry events use two representa
 ## Verify per-email tracking
 
 Campaign 1534 sends all four tracking combinations to a synthetic recipient. Campaign 1535 turns off tracking for the whole campaign. Inspect the HTML returned by the internal Mailpit message endpoint. Request only the Odoo pixel and tracking link found in each message, keeping redirects disabled. Check the original destination and preferences link, then reconcile per-delivery tracker kinds and counts with the campaign totals. Drafts 1536 and 1537 contain the editable examples.
+
+Campaign 1602 verifies public service tracking with Mailpit. Check the URL hostname, GIF, destination, GET versus HEAD behavior, and aggregated Odoo counts. Check historical links through the Odoo-host ingress rule. The worker image also runs a loopback-only burst test against an unavailable and then recovering API. See the [service deployment overview](../addons/oducustomer/deploy/README.md).

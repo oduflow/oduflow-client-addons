@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=664dff5f3122 lang=pl -->
+<!-- i18n source=admin_guide.md sha=08a30f866cad lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw i zablokuj publiczny bazowy URL, aby odnośniki do preferencji były poprawne. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -34,3 +34,7 @@ Po ponownym uruchomieniu usługi dostarczania sprawdź termin oczekiwania i wybr
 Jeżeli wiadomość dotarła o nieoczekiwanej porze, porównaj wartość pola i strefę czasową zdarzenia wejściowego z ustawieniami opublikowanej ścieżki oraz terminem oczekiwania uczestnika. Różne strefy mogą wskazywać tę samą chwilę. Ponowne uruchomienie usługi zachowuje termin oczekiwania.
 
 Gdy brakuje otwarcia lub kliknięcia, sprawdź ustawienia kampanii i kartę Tracking konkretnej opublikowanej wiadomości. Warunek dotyczący wiadomości wymaga włączenia dla niej wybranej miary. W teście A/B włącz przynajmniej jedną miarę. Oba warianty korzystają z tych samych ustawień.
+
+Jako administrator systemu otwórz OduCustomer → Email service. Ustaw publiczny adres HTTPS do śledzenia oraz maksymalną liczbę równoczesnych żądań do Odoo, liczbę celów w partii i odstęp między wysyłkami. Domyślne wartości to 1 połączenie, 250 różnych celów i 5 sekund. Gdy Odoo jest dostępne, usługa sprawdza ustawienia co dziesięć sekund. Większa równoległość może zająć dodatkowe procesy robocze Odoo. Osobne połączenie WebSocket odbiera powiadomienia sterujące.
+
+Przechowuj kolejkę śledzenia na trwałym wolumenie z prawem zapisu. Zachowuj katalog tokenów i niepotwierdzone partie podczas aktualizacji. Do wykonywania kopii używaj interfejsu kopii zapasowych SQLite. Opis wdrożenia zawiera regułę routingu dla starego hosta, sposób montowania poświadczeń oraz procedurę odtwarzania.

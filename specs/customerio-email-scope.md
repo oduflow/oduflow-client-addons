@@ -38,3 +38,5 @@ Wait Until can check several named paths in order with separate conditions and a
 Event-triggered campaigns can route a waiting participant by a timestamp in the enrollment event, with before and after offsets and a shared timeout.
 
 Each Email card has independent open and click settings. Campaign tracking gates both. The preferences link remains available in all four combinations.
+
+The email service handles engagement HTTP traffic on its public origin. A durable queue smooths writes into Odoo, with an administrator-configurable concurrency limit of one by default.

@@ -125,3 +125,5 @@ Drag the paths into priority order. On each check the first matching path wins. 
 In an event-triggered campaign, open Wait Until → Ordered paths. Add a path, choose Trigger event time and enter the name of a top-level timestamp field, for example `starts_at`. Select At event time, Before or After. For Before and After enter a positive number of minutes. Choose the destination and place the path in priority order alongside cancellation or other conditions.
 
 For example, set Before to 60 minutes to send a reminder an hour before the webinar. Include a time zone in each timestamp, such as `2026-12-07T18:00:00+02:00`. A target already reached on arrival is immediately eligible. A missing or invalid field leaves the other paths available. If no path qualifies by the timeout, the participant takes the timeout destination.
+
+Tracking links and open pixels use the email service. Engagement appears in Odoo after the next export batch. During a backlog reports can lag behind the visit time. The recorded first and last times reflect the actual requests.
