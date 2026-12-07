@@ -111,8 +111,12 @@ Event-triggered campaigns can match named event properties using grouped Equals,
 
 The designer supports current-participant and external-ID targets, optional creation with an email, conditional execution and custom attribute assignment or removal. Dynamic segments can use an exact text attribute match to start another campaign.
 
-## Proposed next workflow cards
+## Batch Update delivered
 
-1. **Batch Update.** Select an existing segment and apply an attribute update or record an event for each matching profile. Reuse the person and event actions. Process bounded pages under the existing service connection limit and checkpoint progress so a retry can resume without duplicating events.
-2. **Send and Receive Data.** Configure an outbound HTTP request in Odoo and execute it in the asynchronous service. Define timeout, retry and idempotency behavior, then test against an isolated receiver.
-3. **Email experiments.** Extend the two-variant email card to support up to four variants and an email holdout. Reuse the existing conversion reporting where appropriate.
+The email designer can apply attribute changes or record an event on existing members of a selected segment. Each enrollment runs its own batch. The private service claim processes resumable pages and records the totals on the participant path. Outbound webhooks and four-variant email experiments are deferred.
+
+## People profile inspection in Chrome
+
+On December 7, 2026, the six profile tabs were opened in the signed-in workspace. Overview showed subscription preferences, attributes, recent activity, recent deliveries, and data-driven and manual segments. Attributes showed identifiers and recent changes. Segments listed type, name/description and entry time. Sent offered a status selector and date range, with action, recipient, status and creation date. Activity offered date filtering, event type and name, timestamp and processing metadata. Journeys was the contact’s enrollment view.
+
+OduCustomer now follows the six-tab structure using its own profile, segment, delivery, activity and enrollment records. Membership is evaluated from current Odoo data. Segment entry dates and separate processing timestamps are unavailable for sources that do not record them. The scoped profile form has no Relationships, Devices, Live Notifications or Drafts tab.

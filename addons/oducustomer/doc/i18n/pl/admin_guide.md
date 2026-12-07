@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=4c9a19a84c3d lang=pl -->
+<!-- i18n source=admin_guide.md sha=22a91c87fa7c lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw publiczny adres HTTPS usługi w Email service. Wszystkie odnośniki modułu przeznaczone dla odbiorców korzystają z tego adresu. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -58,3 +58,9 @@ docker logs --since 1h oduflow-1-svc-oducustomer-service 2>&1 | sed -n 's/^.*OC_
 Odoo zapisuje obserwacje od razu. Usługa kopiuje zatwierdzone wpisy podczas zwykłego pobierania zadań. Pole trace_id pozwala rozpoznać kopie i powtórzenia. Własne wpisy SMTP usługi mają origin service. Przy śledzeniu kliknięć i otwarć czas rejestracji może różnić się od czasu przetworzenia partii. Przerwa w pracy usługi może opóźnić kopiowanie. Po 24 godzinach okresowe czyszczenie może usunąć oczekujące wpisy. Retencję dzienników aplikacji określa konfiguracja hosta. Przed każdym lokalnym wpisem SMTP usługa sprawdza termin, również dla wcześniej pobranej wysyłki. Ręczne zmiany obowiązują od następnego pobrania zadania. Wpisy zarejestrowane przed upływem terminu mogą pojawić się w dzienniku usługi później. Czas obserwacji wskazuje observed_at.
 
 Dzienniki zawierają wewnętrzne identyfikatory rekordów i nazwy kroków ze scenariusza. Unikaj danych osobowych w tych nazwach. Pola śladu pomijają treść wiadomości, adresy odbiorców, dane zdarzeń, wartości porównań, adresy śledzące i dane uwierzytelniające. Śledzenie dużej kampanii zwiększa liczbę wpisów dla każdego uczestnika.
+
+## Obsługa Batch Update i historii kontaktu
+
+Batch Update korzysta ze zwykłego prywatnego zapytania usługi o zadania. Gdy stan udziału to Processing batch, zatwierdzone partie zachowują postęp po restarcie usługi. Po zakończeniu View path pokazuje liczby zmienionych i wybranych profili. Do diagnostyki włącz czasowe śledzenie kampanii źródłowej lub kontaktu docelowego.
+
+Historia zmian atrybutów zaczyna się od tej wersji. Starsze udziały mogą nie mieć czasu rozpoczęcia, a starsze wysyłki czasu wyniku. Karta kontaktu pokazuje dostępne zapisy. Aktywność śledzenia pokazuje ostatnią obserwację dla każdego celu. Otwórz wysyłkę, aby sprawdzić liczbę żądań.

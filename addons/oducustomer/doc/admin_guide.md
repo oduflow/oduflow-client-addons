@@ -57,3 +57,9 @@ docker logs --since 1h oduflow-1-svc-oducustomer-service 2>&1 | sed -n 's/^.*OC_
 Odoo logs observations immediately. The service mirrors committed observations on its normal claim poll. Match trace_id to identify a repeated or mirrored record. Native SMTP records have origin service. Capture time and batch processing time can differ for engagement events. A service interruption can delay the mirror. Pending rows become eligible for periodic cleanup after 24 hours. Application log retention is managed by the host. The worker checks the deadline before each local SMTP observation, including for a delivery already claimed. Manual changes apply to the next claim. Records captured before expiry can reach the service log later. Use observed_at to place them in time.
 
 Logs include internal record IDs and configured workflow labels. Keep personal information out of those labels. Message bodies, recipient addresses, event payloads, comparison values, tracking URLs and credentials are excluded from trace fields. Tracing a large campaign increases log volume for every participant.
+
+## Operate Batch Update and contact history
+
+Batch Update uses the service’s normal private claim poll. While a journey is Processing batch, committed pages survive a worker restart. Inspect View path for the affected and selected totals after completion. For a live investigation enable a timed trace on the source campaign or a target contact.
+
+Attribute change history starts with this release. Older enrollments can lack an entry timestamp, and older deliveries can lack an outcome timestamp. The contact workspace displays available records. Tracking activity shows the latest observation per tracking target. Open the delivery to see its hit counts.

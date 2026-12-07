@@ -2,7 +2,7 @@
 
 ## Audience and consent
 
-In OduCustomer → People, add a profile with a unique external ID and an email address. Turn on Email consent only for an opted-in recipient. Choose topics when applicable. For repeated CSV imports, map the same Odoo External ID on every import so Odoo updates the record. The profile's business identifier is also unique. The Consent history tab records changes to the email flag and selected topics.
+In OduCustomer → People, add a profile with a unique external ID and an email address. Turn on Email consent only for an opted-in recipient. Choose topics when applicable. For repeated CSV imports, map the same Odoo External ID on every import so Odoo updates the record. The profile's business identifier is also unique. In Activity, choose Consent to see changes to the email flag and topics.
 
 In Segments, choose manual members or a dynamic rule. Dynamic segments combine email suffix, event and additional profile conditions. Preview audience opens the current subscribed selection. A campaign with a topic also checks topic consent before delivery.
 
@@ -150,10 +150,22 @@ Add Create or Update Person in the workflow designer. Choose Current participant
 
 On Profile attributes, add a row for each key. Enter fixed text or copy a value from the triggering event, the participant’s existing attributes or the journey. A missing or null source leaves the target key alone. Select Remove to delete a key. The Conditions tab controls whether the card runs. View path shows whether the profile was created, updated, unchanged or skipped because required data was unavailable.
 
-To start a second campaign after an upgrade, create a dynamic segment. Set Profile attribute to plan and Equals text to pro, then select Enter segment in the second campaign. You can inspect the resulting attributes on the profile’s Profile attributes tab. Membership still requires email consent.
+To start a second campaign after an upgrade, create a dynamic segment. Set Profile attribute to plan and Equals text to pro, then select Enter segment in the second campaign. You can inspect the resulting attributes on the profile’s Attributes tab. Membership still requires email consent.
 
 ## Trace a campaign or a contact
 
 Open Schedule on a campaign or Identity on a contact. Choose 30 min to trace the next half hour. The form shows the end time in your time zone and returns to Off at expiry. Press 30 min again to restart the half hour, Continuous to keep tracing, or Stop to end tracing for this record. Campaign tracing covers its participants, including after publication. Contact tracing follows that person across campaigns. Both start off. If both apply, tracing continues while either is active.
 
 Use Participants → View path for the recorded business history. For a detailed investigation, give the administrator the record ID from the Odoo URL and the approximate time. The logs show the evaluated conditions, chosen route, next step, waits and delivery outcomes.
+
+## People workspace
+
+Overview combines identity, email preferences, trace controls, attributes, segments, recent activity and deliveries. In Attributes, use Edit attribute to set text, set a JSON value or remove a custom key. Recent attribute changes lists the affected keys. Segments lets you edit manual memberships and inspect matching dynamic segments.
+
+Sent lists accepted, failed and unconfirmed deliveries. Filter by status and creation date or open the subject for delivery details. Activity combines events, changes to attributes and consent, workflow steps, delivery outcomes and engagement, with type and date filters. Click a linked entry for details. Journeys lists enrollments and their states. Use View path to inspect the participant’s decisions.
+
+## Run Batch Update
+
+Add Batch Update in the workflow designer and select the target segment. Each participant who reaches the card runs one batch over that segment. To update a segment once, send a single participant through the card. Choose Update profile attributes to set or remove keys, or Record an event to create a named event with optional properties on each target. Profile attribute sources read the target’s own values. Trigger and journey sources read the initiating participant’s data.
+
+The worker fixes the target list when it starts processing the card. It skips deleted profiles and profiles that have since withdrawn email consent. The participant continues after the last page. View path shows affected and selected counts. An unchanged profile contributes only to the selected count.

@@ -1,9 +1,9 @@
-<!-- i18n source=user_guide.md sha=c981a794cf93 lang=pl -->
+<!-- i18n source=user_guide.md sha=b4f294b222fd lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
 
-W OduCustomer → People dodaj profil z unikatowym identyfikatorem zewnętrznym i adresem e-mail. Włącz Email consent po uzyskaniu zgody odbiorcy. W razie potrzeby wybierz tematy. Przy ponownym imporcie CSV przypisz ten sam Odoo External ID, aby zaktualizować rekord. Identyfikator biznesowy profilu również musi być unikatowy. Karta Consent history pokazuje zmiany zgody i wybranych tematów.
+W OduCustomer → People dodaj profil z unikatowym identyfikatorem zewnętrznym i adresem e-mail. Włącz Email consent po uzyskaniu zgody odbiorcy. W razie potrzeby wybierz tematy. Przy ponownym imporcie CSV przypisz ten sam Odoo External ID, aby zaktualizować rekord. Identyfikator biznesowy profilu również musi być unikatowy. W Activity wybierz Consent, aby zobaczyć zmiany zgody i tematów.
 
 W Segments wybierz członków ręcznie lub ustaw regułę dynamiczną. Segmenty dynamiczne łączą końcówkę adresu, zdarzenie i dodatkowe warunki profilu. Preview audience pokazuje aktualny zbiór subskrybentów. Przed wysyłką kampania tematyczna sprawdza również zgodę na dany temat.
 
@@ -151,10 +151,22 @@ W edytorze dodaj Create or Update Person. Wybierz bieżącego uczestnika, stały
 
 Na karcie Profile attributes dodaj wiersz dla każdego klucza. Wpisz stały tekst lub skopiuj wartość ze zdarzenia początkowego, z dotychczasowych atrybutów uczestnika albo ze scenariusza. Brak wartości źródłowej lub wartość null zachowuje dotychczasową wartość klucza. Zaznacz Remove, aby usunąć klucz. Zakładka Conditions określa warunki wykonania kroku. W View path sprawdzisz, czy profil utworzono, zaktualizowano, pozostawiono bez zmian lub pominięto z powodu braku danych.
 
-Aby uruchomić drugą kampanię po zmianie planu, utwórz segment dynamiczny. Wpisz plan w polu Profile attribute i pro w Equals text, a w drugiej kampanii wybierz Enter segment. Atrybuty profilu sprawdzisz na karcie Profile attributes. Członkostwo nadal wymaga zgody na e-mail.
+Aby uruchomić drugą kampanię po zmianie planu, utwórz segment dynamiczny. Wpisz plan w polu Profile attribute i pro w Equals text, a w drugiej kampanii wybierz Enter segment. Atrybuty profilu sprawdzisz na karcie Attributes. Członkostwo nadal wymaga zgody na e-mail.
 
 ## Śledzenie kampanii lub kontaktu
 
 Otwórz sekcję Schedule kampanii lub Identity kontaktu. Wybierz 30 min, aby rozpocząć śledzenie na pół godziny. Formularz pokaże godzinę zakończenia w Twojej strefie czasowej, a po upływie tego czasu stan Off. Ponowne kliknięcie 30 min rozpoczyna nowe pół godziny. Continuous włącza śledzenie na stałe, a Stop kończy je dla tego rekordu. Śledzenie kampanii obejmuje jej uczestników także po publikacji. Śledzenie kontaktu działa we wszystkich jego kampaniach. Domyślnie obie opcje są wyłączone. Jeśli obie mają zastosowanie, zapis trwa, dopóki przynajmniej jedna z nich jest aktywna.
 
 W Participants → View path znajdziesz historię uczestnika. Aby zbadać szczegóły, podaj administratorowi identyfikator rekordu z adresu Odoo i przybliżony czas. W dziennikach widać sprawdzone warunki, wybraną ścieżkę, następny krok, oczekiwanie i wynik wysyłki.
+
+## Karta kontaktu w People
+
+Overview zbiera dane identyfikacyjne, preferencje e-mail, ustawienia śledzenia, atrybuty, segmenty, ostatnią aktywność i wysyłki. W Attributes wybierz Edit attribute, aby ustawić tekst, zapisać wartość JSON lub usunąć własny klucz. Recent attribute changes pokazuje zmienione klucze. W Segments można edytować członkostwo ręczne i sprawdzać pasujące segmenty dynamiczne.
+
+Sent pokazuje wysyłki przyjęte, nieudane i niepotwierdzone. Filtruj według statusu i daty utworzenia lub kliknij temat, aby zobaczyć szczegóły. Activity łączy zdarzenia, zmiany atrybutów i zgody, kroki procesu, wyniki wysyłek i reakcje na wiadomości. Użyj filtrów typu i daty. Kliknij powiązany wpis, aby otworzyć szczegóły. Journeys pokazuje udziały w kampaniach i ich stan. View path otwiera decyzje na ścieżce uczestnika.
+
+## Uruchamianie Batch Update
+
+Dodaj Batch Update w edytorze procesu i wybierz segment docelowy. Każdy uczestnik, który dotrze do karty, uruchomi jedną operację dla tego segmentu. Aby zaktualizować segment jeden raz, przeprowadź przez kartę jednego uczestnika. Wybierz Update profile attributes, aby ustawić lub usunąć klucze, albo Record an event, aby zapisać dla każdego kontaktu nazwane zdarzenie z opcjonalnymi właściwościami. Źródło typu Profile attribute odczytuje dane kontaktu docelowego. Dane wyzwalacza i procesu pochodzą od uczestnika inicjującego operację.
+
+Na początku przetwarzania usługa utrwala listę kontaktów. Pomija usunięte profile i osoby, które w międzyczasie wycofały zgodę na e-mail. Po ostatniej partii uczestnik przechodzi dalej. View path pokazuje liczbę zmienionych i wybranych profili. Profil bez zmian zwiększa tylko liczbę wybranych.
