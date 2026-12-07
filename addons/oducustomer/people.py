@@ -7,8 +7,61 @@ from odoo.exceptions import ValidationError
 from odoo.tools import SQL
 
 
+def _value_changes(before, after, source):
+    changes = []
+    for key in sorted(before.keys() | after.keys()):
+        change = {"key": key, "source": source}
+        # JSON literals preserve types and large integers all the way to the browser.
+        for side, values in (("old", before), ("new", after)):
+            if key in values:
+                change[side] = json.dumps(
+                    values[key], ensure_ascii=False, sort_keys=True
+                )
+        if change.get("old") != change.get("new"):
+            changes.append(change)
+    return changes
+
+
 class Profile(models.Model):
     _inherit = "oducustomer.profile"
+
+    def _record_attribute_changes(self, previous, watched):
+        rows = []
+        identity_fields = watched - {"attributes"}
+        for profile in self:
+            old = previous.get(profile.id, {})
+            delta = _value_changes(
+                {k: old[k] for k in identity_fields},
+                {k: profile[k] for k in identity_fields},
+                "field",
+            )
+            if "attributes" in watched:
+                before = old.get("attributes") or {}
+                after = profile.attributes or {}
+                if isinstance(before, dict) and isinstance(after, dict):
+                    delta.extend(_value_changes(before, after, "attribute"))
+                else:
+                    # Older imports can store a scalar or list instead of a key/value object.
+                    delta.extend(
+                        _value_changes(
+                            {"attributes": before}, {"attributes": after}, "field"
+                        )
+                    )
+            if delta:
+                keys = sorted({item["key"] or '""' for item in delta})
+                rows.append(
+                    dict(
+                        profile_id=profile.id, name=", ".join(keys), value_changes=delta
+                    )
+                )
+        if rows:
+            self.env["oducustomer.attribute.change"].sudo().create(rows)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        profiles = super().create(vals_list)
+        profiles._record_attribute_changes({}, {"attributes"})
+        return profiles
 
     def write(self, values):
         watched = {"name", "email", "external_id", "attributes"} & values.keys()
@@ -16,27 +69,7 @@ class Profile(models.Model):
             return super().write(values)
         previous = {p.id: {k: p[k] for k in watched} for p in self}
         result = super().write(values)
-        changes = []
-        for p in self:
-            old = previous[p.id]
-            keys = {k for k in watched - {"attributes"} if old[k] != p[k]}
-            if "attributes" in watched:
-                before, after = old["attributes"] or {}, p.attributes or {}
-                if isinstance(before, dict) and isinstance(after, dict):
-                    keys.update(
-                        k
-                        for k in before.keys() | after.keys()
-                        if k not in before
-                        or k not in after
-                        or json.dumps(before[k], sort_keys=True)
-                        != json.dumps(after[k], sort_keys=True)
-                    )
-                else:
-                    keys.add("attributes")
-            if keys:
-                changes.append(dict(profile_id=p.id, name=", ".join(sorted(keys))))
-        if changes:
-            self.env["oducustomer.attribute.change"].sudo().create(changes)
+        self._record_attribute_changes(previous, watched)
         return result
 
     def action_edit_attribute(self):
@@ -107,6 +140,7 @@ class Change(models.Model):
         "oducustomer.profile", index=True, required=True, ondelete="cascade"
     )
     name = fields.Char(required=True)
+    value_changes = fields.Json(readonly=True)
 
 
 class EditAttribute(models.TransientModel):

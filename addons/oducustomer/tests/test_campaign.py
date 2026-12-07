@@ -438,6 +438,16 @@ class TestEmailCampaign(TransactionCase):
             {"attribute", "event", "consent"} <= set(activity.mapped("kind"))
         )
         self.assertIn("copied, delete", activity.mapped("name"))
+        batch_change = self.env["oducustomer.attribute.change"].search(
+            [("profile_id", "=", people[0].id), ("name", "=", "copied, delete")]
+        )
+        self.assertEqual(
+            batch_change.value_changes,
+            [
+                dict(key="copied", source="attribute", new='"batch-one"'),
+                dict(key="delete", source="attribute", old="true"),
+            ],
+        )
         self.assertTrue(j.create_date)
         self.assertTrue(self.delivery.authorize_send(job["id"], job["claim"]))
         self.delivery.finish(job["id"], job["claim"], "accepted")
@@ -450,6 +460,61 @@ class TestEmailCampaign(TransactionCase):
         )
         self.assertEqual(len(outcome), 1)
         self.assertTrue(outcome.occurred_at)
+
+    def test_attribute_history_keeps_typed_values_per_profile(self):
+        history = self.env["oducustomer.attribute.change"]
+        profiles = self.env["oducustomer.profile"].create(
+            [
+                dict(
+                    name=tag,
+                    email=f"{tag}@example.test",
+                    external_id=tag,
+                    attributes={
+                        "name": None,
+                        "removed": tag,
+                        "count": 0,
+                        "nested": {"b": 2, "a": 1},
+                    },
+                )
+                for tag in ("diff-one", "diff-two")
+            ]
+        )
+        for profile in profiles:
+            initial = history.search([("profile_id", "=", profile.id)])
+            self.assertEqual(len(initial), 1)
+            self.assertTrue(all("old" not in item for item in initial.value_changes))
+        attrs = {
+            "name": "",
+            "count": False,
+            "large": 9007199254740993,
+            "nested": {"a": 1, "b": 2},
+        }
+        profiles.write({"attributes": attrs, "name": "New"})
+        for profile in profiles:
+            rows = history.search([("profile_id", "=", profile.id)])
+            self.assertEqual(len(rows), 2)
+            changes = {
+                (d["source"], d["key"]): (d.get("old"), d.get("new"))
+                for d in rows[0].value_changes
+            }
+            self.assertEqual(
+                changes,
+                {
+                    ("field", "name"): (f'"{profile.external_id}"', '"New"'),
+                    ("attribute", "name"): ("null", '""'),
+                    ("attribute", "count"): ("0", "false"),
+                    ("attribute", "large"): (None, "9007199254740993"),
+                    ("attribute", "removed"): (f'"{profile.external_id}"', None),
+                },
+            )
+        domain = [("profile_id", "in", profiles.ids)]
+        profiles.write({"attributes": attrs, "name": "New"})
+        self.assertEqual(history.search_count(domain), 4)
+        with self.assertRaises(RuntimeError), self.env.cr.savepoint():
+            profiles.write({"attributes": {"different": [1, 2]}})
+            self.assertEqual(history.search_count(domain), 6)
+            raise RuntimeError("roll back profile change and history")
+        self.assertEqual(history.search_count(domain), 4)
 
     def test_batch_validation_empty_audience_and_attribute_editor(self):
         c = self.campaign([dict(kind="batch")])

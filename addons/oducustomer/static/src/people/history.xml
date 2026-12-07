@@ -20,14 +20,29 @@
         <div t-elif="this.state.rows.length" class="table-responsive">
             <table class="table table-sm table-hover align-middle"><thead><tr>
                 <th t-foreach="this.columns" t-as="col" t-key="col" class="text-muted fw-normal" t-out="col"/>
-            </tr></thead><tbody><tr t-foreach="this.state.rows" t-as="row" t-key="row.id">
+            </tr></thead>
+            <tbody t-if="this.props.section === 'changes'">
+                <t t-foreach="this.state.rows" t-as="row" t-key="row.id">
+                    <tr t-foreach="row.value_changes || []" t-as="change" t-key="change_index">
+                        <td class="text-break"><span t-out="change.key || '&quot;&quot;'"/><small t-if="change.source === 'field'" class="d-block text-muted">Profile field</small></td>
+                        <td class="text-break"><code t-if="change.old !== undefined" class="text-body" t-out="change.old"/><span t-else="" class="text-muted">Not set</span></td>
+                        <td class="text-break"><code t-if="change.new !== undefined" class="text-body" t-out="change.new"/><span t-else="" class="text-muted">Not set</span></td>
+                        <td t-out="this.date(row.create_date)"/>
+                    </tr>
+                    <tr t-if="!row.value_changes">
+                        <td class="text-break" t-out="row.name"/><td colspan="2" class="text-muted">Values were not recorded</td>
+                        <td t-out="this.date(row.create_date)"/>
+                    </tr>
+                </t>
+            </tbody>
+            <tbody t-else=""><tr t-foreach="this.state.rows" t-as="row" t-key="row.id">
                 <t t-if="this.props.section === 'activity'">
                     <td t-out="this.panel.types[row.kind]"/><td><button type="button" t-if="row.event_id or row.delivery_id or row.journey_id" class="btn btn-link p-0 text-start" t-on-click="() => this.open(row)" t-out="row.name"/><span t-else="" t-out="row.name"/></td><td t-out="this.date(row.occurred_at)"/>
                 </t><t t-elif="this.props.section === 'sent'">
                     <td><button type="button" class="btn btn-link p-0 text-start" t-out="row.subject" t-on-click="() => this.open(row)"/></td><td t-out="row.campaign_id[1]"/><td t-if="!this.props.compact" t-out="row.recipient_email || '—'"/><td t-out="this.panel.types[row.state]"/><td t-out="this.date(row.create_date)"/>
                 </t><t t-elif="this.props.section === 'journeys'">
                     <td t-out="row.campaign_id[1]"/><td t-out="this.panel.types[row.state]"/><td t-out="this.date(row.create_date)"/><td><button type="button" class="btn btn-link p-0" t-on-click="() => this.open(row)">View path</button></td>
-                </t><t t-else=""><td t-out="row.name"/><td t-out="this.date(row.create_date)"/></t>
+                </t>
             </tr></tbody></table>
         </div>
         <p t-else="" class="text-muted my-2">No matching records.</p>
