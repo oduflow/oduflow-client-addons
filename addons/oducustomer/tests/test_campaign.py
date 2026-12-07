@@ -1430,3 +1430,83 @@ class TestEmailCampaign(TransactionCase):
             or copied.decision_evidence
             or copied.enrollment_end
         )
+
+    def test_auto_winner_rollout_and_excluded_returning_profile(self):
+        from unittest.mock import patch
+
+        c = self.experiment_campaign(trigger="api")
+        gate = c.step_ids[0]
+        now = fields.Datetime.now()
+        gate.write(
+            dict(
+                winner_mode="auto",
+                minimum_profiles=5,
+                enrollment_end=now + timedelta(days=1),
+            )
+        )
+        c.action_schedule()
+        people = self.env["oducustomer.profile"].create(
+            [
+                dict(
+                    name=f"Auto {i}",
+                    email=f"auto-{i}@example.test",
+                    external_id=f"auto-{i}",
+                    subscribed=True,
+                )
+                for i in range(12)
+            ]
+        )
+        self.segment.profile_ids = [Command.set(people.ids)]
+        self.user.group_ids = [
+            Command.link(self.env.ref("oducustomer.group_api_sender").id)
+        ]
+        sender = self.env["oducustomer.send.request"].with_user(self.user)
+        sender.send(c.id, "auto-initial")
+        with patch.object(
+            type(c.journey_ids),
+            "_bucket",
+            lambda j, seed, member: 0 if member in people[:6].ids else 99,
+        ):
+            self.delivery.claim_batch()
+        exposure = now - timedelta(days=4)
+        sampled = c.journey_ids.visit_ids.filtered("experiment_route_id")
+        sampled.exposed_at = exposure
+        cutoff = now - timedelta(days=1)
+        # One original control was first assigned after enrollment had already closed.
+        late = people[0]
+        sampled.filtered(lambda v: v.journey_id.profile_id == late).exposed_at = cutoff
+        self.env.cr.execute(
+            "UPDATE oducustomer_step SET enrollment_end=%s WHERE id=%s",
+            [cutoff, gate.id],
+        )
+        for p in people[6:]:
+            self.env["oducustomer.event"].track(
+                p.external_id, "auto-conv-" + p.external_id, "activated"
+            )
+            self.env.cr.execute(
+                "UPDATE oducustomer_event SET create_date=%s WHERE external_id=%s",
+                [exposure + timedelta(hours=1), "auto-conv-" + p.external_id],
+            )
+        self.env.invalidate_all()
+        self.delivery.refresh_segments()
+        self.delivery.refresh_segments()
+        self.env.invalidate_all()
+        control, treatment = c.path_result_ids
+        self.assertEqual(
+            (control.participants, control.outside_sample, treatment.converted),
+            (5, 1, 6),
+        )
+        self.assertEqual(treatment.auto_state, "winner")
+        self.assertTrue(treatment.is_winner)
+        self.assertFalse(gate.winner_uid)
+        self.segment.profile_ids = [Command.link(self.profile.id)]
+        sender.send(c.id, "auto-late-return", late.external_id)
+        sender.send(c.id, "auto-first", self.profile.external_id)
+        self.delivery.claim_batch()
+        self.env.invalidate_all()
+        self.assertEqual(treatment.rollout, 1)
+        self.assertEqual(control.outside_sample, 1)
+        self.assertFalse(c.delivery_ids.filtered(lambda d: d.profile_id == late))
+        self.assertEqual(
+            len(c.delivery_ids.filtered(lambda d: d.profile_id == self.profile)), 1
+        )
