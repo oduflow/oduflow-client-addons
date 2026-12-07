@@ -2,6 +2,7 @@ import { Component, onWillStart, proxy, useProps } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
+import { formatPercentage } from "@web/views/fields/formatters";
 import { FormViewDialog } from "@web/views/view_dialogs/form_view_dialog";
 import { ControlPanel } from "@web/search/control_panel/control_panel";
 import { standardActionServiceProps } from "@web/webclient/actions/action_plugin";
@@ -10,6 +11,17 @@ const CARD = 236;
 const GUTTER = 50;
 const ROW = 116;
 const HEIGHT = 82;
+
+function passedLabel(count, total) {
+    if (!total) {
+        return _t("%s passed · —", count);
+    }
+    const ratio = count / total;
+    const percent = ratio > 0 && ratio < 0.001
+        ? _t("<%s", formatPercentage(0.001))
+        : formatPercentage(ratio, { digits: [16, 1] });
+    return _t("%s passed · %s", count, percent);
+}
 
 function arrange(steps, draft) {
     const height = draft ? HEIGHT : HEIGHT + 26;
@@ -36,7 +48,16 @@ function arrange(steps, draft) {
         n.height = n.passed_counts ? height + 20 : height;
         const portCount = Object.keys(n.outputs).length;
         const labelWidth = Math.max(0, ...Object.values(n.port_labels || {}).map(s => s.length * 8 + 30));
-        n.width = Math.max(CARD, portCount * Math.min(240, Math.max(112, labelWidth)));
+        let portWidth = Math.min(240, Math.max(112, labelWidth));
+        if (n.passed_counts) {
+            n.passedLabels = {};
+            for (const port of Object.keys(n.outputs)) {
+                const label = passedLabel(n.passed_counts[port] || 0, n.passed_contacts);
+                n.passedLabels[port] = label;
+                portWidth = Math.max(portWidth, label.length * 8 + 16);
+            }
+        }
+        n.width = Math.max(CARD, portCount * portWidth);
     }
     const rowWidth = (row) => row.reduce((total, n) => total + n.width + GUTTER, 0);
     const usesFinishLane = (n, port) => !n.outputs[port] && (
@@ -134,8 +155,11 @@ class WorkflowDesigner extends Component {
         });
     }
 
-    passedLabel(node, port) {
-        return _t("%s passed", node.passed_counts[port] || 0);
+    passedTitle(node, port) {
+        const description = node.passed_contacts
+            ? _t("%s of %s distinct contacts who took a path at this step", node.passed_counts[port] || 0, node.passed_contacts)
+            : _t("No contacts have taken a path at this step yet");
+        return this.portName(node, port) + " · " + description;
     }
 
     waitingLabel(node) {

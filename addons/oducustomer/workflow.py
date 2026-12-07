@@ -162,16 +162,19 @@ class Campaign(models.Model):
                 )
             )
         passed = {}
+        step_totals = {}
         if self.state != "draft" and any(
             step.kind in BRANCH_REPORT_KINDS for step in steps
         ):
-            for number, port, total in self.env[
+            by_step, by_port = self.env[
                 "oducustomer.branch.contact"
-            ]._read_group(
+            ]._read_grouping_sets(
                 [("campaign_id", "=", self.id)],
-                ["step_number", "branch_port"],
-                ["__count"],
-            ):
+                [["step_number"], ["step_number", "branch_port"]],
+                ["profile_id:count_distinct"],
+            )
+            step_totals = dict(by_step)
+            for number, port, total in by_port:
                 passed.setdefault(number, {})[port] = total
         nodes = [
             dict(
@@ -181,6 +184,7 @@ class Campaign(models.Model):
                 or step.display_name,
                 sequence=step.sequence,
                 waiting_count=counts.get(i + 1, 0),
+                passed_contacts=step_totals.get(i + 1, 0),
                 passed_counts=passed.get(i + 1, {})
                 if self.state != "draft" and step.kind in BRANCH_REPORT_KINDS
                 else None,

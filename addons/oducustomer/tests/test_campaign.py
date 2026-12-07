@@ -109,6 +109,7 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual(rows.action_open_contact()["res_id"], self.profile.id)
         j._advance(j.due)
         self.assertEqual(counts(), [1, 1, 0])
+        self.assertEqual(c.workflow_graph()["nodes"][1]["passed_contacts"], 0)
         self.assertEqual(c.workflow_graph()["nodes"][1]["passed_counts"], {})
         self.env.invalidate_all()
         row = contacts.search([("campaign_id", "=", c.id), ("step_number", "=", 2)])
@@ -2121,6 +2122,8 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual(set(c.journey_ids.mapped("state")), {"done"})
         first_port = split.route_ids[0]._port()
         nodes = c.workflow_graph()["nodes"]
+        self.assertEqual(nodes[0]["passed_contacts"], 1)
+        self.assertEqual(nodes[1]["passed_contacts"], 1)
         self.assertEqual(nodes[0]["passed_counts"], {"yes": 1, "no": 1})
         self.assertEqual(nodes[1]["passed_counts"], {first_port: 1, "otherwise": 1})
         self.assertIsNone(nodes[2]["passed_counts"])
@@ -2569,6 +2572,7 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual(
             (treatment.participants, treatment.converted, treatment.rollout), (0, 0, 1)
         )
+        self.assertEqual(campaign.workflow_graph()["nodes"][0]["passed_contacts"], 2)
         holdout_port, treatment_port = [route._port() for route in step.route_ids]
         self.assertEqual(
             campaign.workflow_graph()["nodes"][0]["passed_counts"],
