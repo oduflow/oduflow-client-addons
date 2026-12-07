@@ -7,6 +7,7 @@ from pathlib import Path
 import logging
 import os
 import re
+import sqlite3
 from email.message import EmailMessage
 
 from aiohttp import web
@@ -75,7 +76,7 @@ async def run():
                 },
                 status=status,
             )
-        except (aiohttp.ClientError, OSError, TimeoutError):
+        except (aiohttp.ClientError, sqlite3.Error, OSError, TimeoutError):
             return web.json_response({"error": "Service unavailable"}, status=503)
 
     app = web.Application(client_max_size=65536, middlewares=[upstream_errors])
@@ -295,7 +296,7 @@ async def run():
                                 job["preferences"].rsplit("/", 1)[-1]: smtp
                                 for job in authorized
                             }
-                    if gateway.pending or more_ingress:
+                    if gateway.has_work(sending) or more_ingress:
                         continue
                 except (aiohttp.ClientError, OSError, TimeoutError):
                     LOG.warning("Odoo unavailable; tracking ingress remains local")

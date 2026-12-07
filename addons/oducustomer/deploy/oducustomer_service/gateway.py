@@ -4,6 +4,7 @@ import asyncio
 from collections import OrderedDict, deque
 import hashlib
 import hmac
+import json
 from html import escape
 import secrets
 import time
@@ -37,6 +38,14 @@ OPERATIONS = {
         {"campaign_id", "request_key", "profile_external_id", "attributes"},
     ),
 }
+
+
+def _contains_nul(value):
+    if isinstance(value, dict):
+        return any("\x00" in k or _contains_nul(v) for k, v in value.items())
+    if isinstance(value, list):
+        return any(_contains_nul(v) for v in value)
+    return isinstance(value, str) and "\x00" in value
 
 
 class Gateway:
@@ -85,12 +94,27 @@ class Gateway:
         if len(self.cache) > 4096:
             self.cache.popitem(last=False)
 
+    def _runnable(self, entry, sending):
+        op, args, future = entry
+        if future.done() or op != "save":
+            return True
+        smtp = sending.get(args["token"])
+        return smtp is None or smtp.done()
+
+    def has_work(self, sending):
+        return any(self._runnable(entry, sending) for entry in self.pending)
+
     async def pump(self, rpc, sending):
-        while self.pending and self.pending[0][2].done():
-            self.pending.popleft()
-        if not self.pending:
+        for _ in range(len(self.pending)):
+            entry = self.pending.popleft()
+            if entry[2].done():
+                continue
+            if self._runnable(entry, sending):
+                op, args, f = entry
+                break
+            self.pending.append(entry)
+        else:
             return
-        op, args, f = self.pending.popleft()
         entries = [(args, f)]
         if op == "read":
             while self.pending and self.pending[0][0] == "read" and len(entries) < 128:
@@ -108,9 +132,6 @@ class Gateway:
                         waiter.set_result(states.get(token))
                 return
             if op == "save":
-                # A confirmed unsubscribe also orders against SMTP already authorized here.
-                if (task := sending.get(args["token"])) is not None:
-                    await asyncio.shield(task)
                 result = await rpc("save_preferences", args)
                 self.remember(args["token"], result.get("state"))
             else:
@@ -219,7 +240,7 @@ class Gateway:
             raise web.HTTPForbidden()
         try:
             body = await request.json()
-        except (ValueError, UnicodeError):
+        except (ValueError, UnicodeError, RecursionError):
             raise web.HTTPBadRequest(text="Invalid JSON.") from None
         _, _, key_field, allowed = OPERATIONS[scope]
         if not isinstance(body, dict) or body.keys() - allowed:
@@ -227,6 +248,33 @@ class Gateway:
         key = body.get(key_field)
         if not isinstance(key, str) or not 1 <= len(key.strip()) <= 200:
             raise web.HTTPBadRequest(text="A stable request ID is required.")
+        try:
+            json.dumps(body, ensure_ascii=False, allow_nan=False).encode()
+        except (ValueError, UnicodeError, RecursionError):
+            raise web.HTTPBadRequest(text="Unsupported JSON value.") from None
+        if _contains_nul(body):
+            raise web.HTTPBadRequest(text="Unsupported null character.")
+
+        def valid_text(value):
+            return isinstance(value, str) and bool(value.strip())
+
+        profile = body.get("profile_external_id")
+        if scope == "events":
+            valid = (
+                valid_text(profile)
+                and valid_text(body.get("name"))
+                and isinstance(body.get("payload", {}), (dict, type(None)))
+            )
+        else:
+            campaign_id = body.get("campaign_id")
+            valid = (
+                type(campaign_id) is int
+                and 0 < campaign_id < 2**31
+                and (profile is None or valid_text(profile))
+                and isinstance(body.get("attributes", {}), (dict, type(None)))
+            )
+        if not valid:
+            raise web.HTTPBadRequest(text="Invalid request fields.")
         if mode == "sync":
             output = await self.submit(
                 "integration", dict(identity=identity, scope=scope, body=body)
