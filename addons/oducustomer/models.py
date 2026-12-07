@@ -190,6 +190,7 @@ class Event(models.Model):
                 "event.recorded",
                 profile=profile,
                 event_id=inserted[0],
+                campaign=journey.campaign_id if journey else None,
                 source_journey_id=journey.id if journey else None,
             )
             profile.invalidate_recordset(["event_ids"])
@@ -213,7 +214,22 @@ class Event(models.Model):
                     matched=eligible,
                 )
                 if eligible:
-                    campaign._enroll(profile, entry_event_id=inserted[0])
+                    enrolled = campaign._enroll(profile, entry_event_id=inserted[0])
+                    if not enrolled and (
+                        campaign.trace_enabled or profile.trace_enabled
+                    ):
+                        reason = "outside_audience"
+                        if not profile.subscribed:
+                            reason = "unsubscribed"
+                        elif campaign.segment_id._audience(profile):
+                            reason = "already_enrolled"
+                        scoped(
+                            "event.not_enrolled",
+                            campaign=campaign,
+                            profile=profile,
+                            event_id=inserted[0],
+                            reason=reason,
+                        )
             self.env["oducustomer.journey"]._notify_waiters(profile=profile)
             waiting = (
                 self.env["oducustomer.journey"]
@@ -940,6 +956,7 @@ class Journey(models.Model):
                 step=offset + 1,
                 kind=kind,
                 outcome=outcome,
+                emitted_event_id=visit_values.get("emitted_event_id"),
                 path=route_name or None,
                 port=port,
                 next_step=following + 1 if following < len(revision) else 0,
