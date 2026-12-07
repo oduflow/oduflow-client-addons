@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=39105a973db4 lang=pl -->
+<!-- i18n source=admin_guide.md sha=5bf966287168 lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw publiczny adres HTTPS usługi w Email service. Wszystkie odnośniki modułu przeznaczone dla odbiorców korzystają z tego adresu. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -70,3 +70,5 @@ Starsze wpisy pokazują konto Odoo użyte do wykonania zmiany, o ile jest dostę
 Użytkownicy grupy Customer Marketing mogą otworzyć listę oczekujących kontaktów z edytora schematu. Liczniki są odczytywane na żądanie z bazy Odoo. Widok nie wymaga konfiguracji usługi.
 
 Raport ścieżek korzysta z zapisanych decyzji i jest dostępny dla grupy Customer Marketing. Podczas aktualizacji moduł przypisuje wcześniejsze przejścia Multi-Split według opublikowanych nazw i miejsc docelowych. Jeśli dawna ścieżka użytkownika nazywała się All others i prowadziła do tego samego miejsca co ścieżka domyślna, przejścia, których nie da się rozróżnić, są pomijane w licznikach wyjść.
+
+Podczas aktualizacji wcześniejsze decyzje Wait Until trafiają do raportu ścieżek na podstawie zapisanego wyniku i nazw ścieżek z chwili publikacji.

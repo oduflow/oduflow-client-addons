@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=2c1280d48a4f lang=pl -->
+<!-- i18n source=user_guide.md sha=715ef226db96 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -182,3 +182,5 @@ Next check pokazuje najbliższy termin sprawdzenia czasu lub warunku dla danego 
 Na opublikowanym schemacie każde wyjście z kroku Branch i Multi-Split pokazuje liczbę różnych kontaktów, które przeszły daną ścieżką. Kliknij Yes, No, nazwę ścieżki lub All others, aby otworzyć listę. Możesz także otworzyć pustą listę. Wiersz kontaktu pokazuje liczbę przejść oraz czas pierwszego i ostatniego przejścia. Kliknij wiersz, aby otworzyć kartę kontaktu. Przycisk Refresh counts odświeża schemat.
 
 Kontakt, który podczas dwóch przebiegów wybrał to samo wyjście, jest liczony na schemacie raz, a na liście ma dwa przejścia. Jeśli przeszedł różnymi ścieżkami, pojawia się na liście każdej z nich. Licznik uwzględnia zakończone przebiegi.
+
+Na karcie Wait Until kliknij Condition met, nazwę ścieżki lub Timeout, aby zobaczyć, kto opuścił krok tym wyjściem. Licznik waiting pokazuje kontakty, które nadal czekają. Przejście jest liczone, gdy proces zapisze wybrane wyjście. Jeśli jednocześnie pasuje kilka uporządkowanych ścieżek, przejście przypada pierwszej pasującej ścieżce.
