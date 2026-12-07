@@ -175,3 +175,9 @@ The worker fixes the target list when it starts processing the card. It skips de
 Open a scheduled campaign and select Workflow designer. Each step shows a waiting count. Click it to see the contacts currently at that step, then click a row to open the contact. Refresh counts updates the diagram. A contact with two journeys waiting at the same step appears once. Waiting journeys shows how many enrollments that row represents.
 
 Next check shows the earliest scheduled check for that contact at a timer or condition. For Wait Until, Condition deadline shows the earliest timeout. A contact can leave earlier when a condition is met. An email awaiting approval, delivery or review and a batch in progress also keep their participant on the step.
+
+## See who took a branch
+
+On a published diagram, each Branch and Multi-Split output shows how many distinct contacts have passed through it. Click Yes, No, a named path or All others to open its list, including when the count is zero. Each row opens the contact and shows the number of passages and the first and last passage times. Refresh counts updates the diagram.
+
+A contact who takes the same output on two enrollments counts once on the diagram and has two passages in the list. A contact who takes different outputs appears on each of them. The count includes completed journeys.

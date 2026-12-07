@@ -161,3 +161,5 @@ Changed by uses the history record’s Odoo create_uid for direct writes and pro
 ## Waiting contacts on a workflow
 
 Each published step displays one count per distinct contact currently suspended there. The list and the diagram use the same grouping. A contact with concurrent enrollments can occupy multiple steps and can contribute at most one to each. The report includes timers, conditional and calendar waits, pending email work and batch processing. Counts update when the designer opens or the marketer selects Refresh counts. Opening the list reads current data.
+
+Branch and Multi-Split outputs show cumulative distinct contacts based on committed visits. Opening an output lists each contact once with the number of passages and their first and last recorded times. Re-entry through different outputs counts separately on each, including outputs that converge or lead to Finish. Publishing a copied campaign starts its counts at zero.

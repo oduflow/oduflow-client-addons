@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=4c7b5911e688 lang=pl -->
+<!-- i18n source=user_guide.md sha=2c1280d48a4f lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -176,3 +176,9 @@ Na początku przetwarzania usługa utrwala listę kontaktów. Pomija usunięte p
 Otwórz zaplanowaną kampanię i wybierz Workflow designer. Na każdym kroku widać liczbę oczekujących kontaktów. Kliknij liczbę, aby otworzyć listę, a następnie wiersz, aby przejść do karty kontaktu. Przycisk Refresh counts odświeża schemat. Kontakt, którego dwa przebiegi czekają na tym samym kroku, pojawia się na liście raz. Kolumna Waiting journeys podaje liczbę takich przebiegów.
 
 Next check pokazuje najbliższy termin sprawdzenia czasu lub warunku dla danego kontaktu. Dla Wait Until kolumna Condition deadline pokazuje najbliższy termin zakończenia oczekiwania. Kontakt może przejść dalej wcześniej po spełnieniu warunku. Uczestnik pozostaje na kroku także podczas oczekiwania na zatwierdzenie lub wysłanie wiadomości, weryfikację wyniku dostarczenia albo zakończenie aktualizacji zbiorczej.
+
+## Sprawdzanie, kto przeszedł daną ścieżką
+
+Na opublikowanym schemacie każde wyjście z kroku Branch i Multi-Split pokazuje liczbę różnych kontaktów, które przeszły daną ścieżką. Kliknij Yes, No, nazwę ścieżki lub All others, aby otworzyć listę. Możesz także otworzyć pustą listę. Wiersz kontaktu pokazuje liczbę przejść oraz czas pierwszego i ostatniego przejścia. Kliknij wiersz, aby otworzyć kartę kontaktu. Przycisk Refresh counts odświeża schemat.
+
+Kontakt, który podczas dwóch przebiegów wybrał to samo wyjście, jest liczony na schemacie raz, a na liście ma dwa przejścia. Jeśli przeszedł różnymi ścieżkami, pojawia się na liście każdej z nich. Licznik uwzględnia zakończone przebiegi.

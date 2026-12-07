@@ -67,3 +67,5 @@ Marketers can see previous values in a contact’s Attributes tab, even after a 
 Older history rows show the executing Odoo account when available. They can identify a service account, but the campaign and step were first captured with this update.
 
 Customer Marketing users can open waiting contacts from the workflow designer. Counts are read on demand from the Odoo database. This view requires no service configuration.
+
+The branch report uses recorded workflow decisions and is available to Customer Marketing. The upgrade also matches earlier Multi-Split visits against their published path labels and destinations. If an old custom path called All others shared its destination with the fallback, visits that cannot be distinguished are omitted from the output counts.
