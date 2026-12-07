@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=286d25b0c68b lang=pl -->
+<!-- i18n source=user_guide.md sha=90b0a770ecb0 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -186,3 +186,5 @@ Kontakt, który podczas dwóch przebiegów wybrał to samo wyjście, jest liczon
 Na karcie Wait Until kliknij Condition met, nazwę ścieżki lub Timeout, aby zobaczyć, kto opuścił krok tym wyjściem. Licznik waiting pokazuje kontakty, które nadal czekają. Przejście jest liczone, gdy proces zapisze wybrane wyjście. Jeśli jednocześnie pasuje kilka uporządkowanych ścieżek, przejście przypada pierwszej pasującej ścieżce.
 
 Na kartach Random Cohort i Path experiment kliknij licznik passed przy ścieżce, aby zobaczyć kontakty, które nią przeszły. Możesz również otworzyć grupę kontrolną. Kolumna Passages pokazuje powtórne przejścia tą samą ścieżką. Jeśli przy ponownym wejściu kontakt trafi na inną ścieżkę kohorty, pojawi się na obu listach. Zwycięska ścieżka uwzględnia również nowe kontakty, które trafiły na nią po wyborze zwycięzcy. W zakładce Path experiments sprawdzisz pierwotną próbę, wyniki konwersji i liczbę nowych kontaktów po wyborze zwycięzcy.
+
+Procent obok licznika passed odnosi się do wszystkich różnych kontaktów, które przeszły przez dowolne wyjście danego kroku. Najedź na wyjście, aby zobaczyć obie liczby. Na przykład 3 z 5 kontaktów to 60%. Suma procentów może przekroczyć 100%, jeśli przy ponownym wejściu kontakt wybrał inną ścieżkę. Dopóki nikt nie opuści kroku, schemat pokazuje kreskę. Po pierwszym przejściu niewykorzystane wyjście pokazuje 0%. Procent przy nazwie ścieżki kohorty oznacza skonfigurowany udział.

@@ -167,3 +167,5 @@ Branch and Multi-Split outputs show cumulative distinct contacts based on commit
 Wait Until reports cumulative distinct contacts on Condition met, each ordered path and Timeout. A contact waiting on the step enters an output list only when the workflow commits that decision. An elapsed-time or trigger-relative path uses its own published output. The timeout list includes only visits resolved by timeout.
 
 Random Cohort and Path experiment display the same clickable unique-contact counts on every output, including an empty path and a holdout leading to Finish. The counts reflect the recorded route on each entry and include winner rollout. Original sample conversion and rollout metrics remain available in Path experiments.
+
+Each published branch count shows its observed share of the distinct contacts with a recorded output on that step. A contact may appear on multiple outputs after re-entry and counts once in the denominator. Waiters with no resolved visit are excluded. Percentages use the same observations as the drill-down lists, including experiment rollout.
