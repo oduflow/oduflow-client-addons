@@ -2,6 +2,9 @@ from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
 
+from .conditions import MATCH_MODES
+
+
 class Route(models.Model):
     _name = "oducustomer.route"
     _description = "Workflow route"
@@ -14,6 +17,12 @@ class Route(models.Model):
     name = fields.Char(required=True)
     target_id = fields.Many2one(
         "oducustomer.step", string="Destination", ondelete="restrict", copy=False
+    )
+    rule_ids = fields.One2many(
+        "oducustomer.condition", "route_id", copy=True, string="Conditions"
+    )
+    match_mode = fields.Selection(
+        MATCH_MODES, default="all", required=True, string="Match"
     )
     share = fields.Integer(string="Share (%)", default=50)
     comparison = fields.Selection(
@@ -63,6 +72,26 @@ class Route(models.Model):
             return f"{self.name} · {self.share}%"
         return self.name
 
+    condition_summary = fields.Char(compute="_compute_condition_summary")
+
+    @api.depends("rule_ids.description")
+    def _compute_condition_summary(self):
+        for route in self:
+            route.condition_summary = " · ".join(
+                filter(None, route.rule_ids.mapped("description"))
+            )
+
+    def _freeze_wait_path(self, positions):
+        self.ensure_one()
+        if not self.rule_ids:
+            raise ValidationError(self.env._("Add a condition to path %s.", self.name))
+        return dict(
+            name=self.name.strip(),
+            port=self._port(),
+            match=self.match_mode,
+            rules=[rule._freeze(positions) for rule in self.rule_ids],
+        )
+
     def _port(self):
         return f"route_{self.id}"
 
@@ -104,12 +133,15 @@ class Step(models.Model):
         for index, route in enumerate(routes):
             route.share = share + (index < remainder)
 
-    def _freeze_routes(self, spec):
-        self.ensure_one()
-        routes = self.route_ids
-        labels = [r.name.strip().casefold() for r in routes]
+    def _check_path_names(self):
+        labels = [r.name.strip().casefold() for r in self.route_ids]
         if not all(labels) or len(labels) != len(set(labels)):
             raise ValidationError(self.env._("Give each path a different name."))
+
+    def _freeze_routes(self, spec):
+        self.ensure_one()
+        self._check_path_names()
+        routes = self.route_ids
         if self.kind in ("cohort", "experiment"):
             if (
                 len(routes) < 2

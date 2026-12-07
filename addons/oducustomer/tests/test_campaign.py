@@ -579,6 +579,104 @@ class TestEmailCampaign(TransactionCase):
             c.delivery_ids.filtered(lambda d: d.id == job["id"]).step_sequence, 4
         )
 
+    def test_ordered_wait_tie_and_copy(self):
+        from odoo.exceptions import UserError
+
+        campaign = self.campaign(
+            [self.email(), dict(kind="until", wait_mode="paths"), self.email()]
+        )
+        invite, gate, fallback = campaign.step_ids
+        gate.no_id = fallback
+        gate.route_ids = [
+            Command.create(
+                dict(
+                    name="Clicked",
+                    sequence=20,
+                    target_id=fallback.id,
+                    rule_ids=[
+                        Command.create(
+                            dict(source="message", metric="click", message_id=invite.id)
+                        )
+                    ],
+                )
+            ),
+            Command.create(
+                dict(
+                    name="Registered",
+                    sequence=10,
+                    rule_ids=[Command.create(dict(source="event", key="registered"))],
+                )
+            ),
+        ]
+        campaign.action_schedule()
+        draft = campaign.copy()
+        first, second = draft.step_ids[1].route_ids
+        self.assertEqual(second.rule_ids.message_id, draft.step_ids[0])
+        self.assertEqual(second.target_id, draft.step_ids[2])
+        first.sequence = 30
+        draft.action_schedule()
+        self.assertEqual(draft.revision[1]["wait_paths"][0]["name"], "Clicked")
+        with self.assertRaises(UserError):
+            gate.route_ids[0].rule_ids.write({"negate": True})
+        for job in self.delivery.claim_batch():
+            self.assertTrue(self.delivery.authorize_send(job["id"], job["claim"]))
+            self.delivery.finish(job["id"], job["claim"], "accepted")
+        self.assertFalse(self.delivery.claim_batch())
+        for delivery in (campaign | draft).delivery_ids:
+            self.env["oducustomer.tracker"].create(
+                dict(delivery_id=delivery.id, kind="click")
+            )._record_hit()
+        self.env["oducustomer.event"].track(
+            self.profile.external_id, "registration", "registered"
+        )
+        self.assertEqual(len(self.delivery.claim_batch()), 1)
+        for c, name in [(campaign, "Registered"), (draft, "Clicked")]:
+            visit = c.journey_ids.visit_ids.filtered(lambda v: v.position == 2)
+            self.assertEqual((visit.outcome, visit.route_name), ("matched", name))
+            self.assertFalse(c.journey_ids.wait_deadline)
+        self.assertEqual(len(campaign.delivery_ids), 1)
+        self.assertEqual(len(draft.delivery_ids), 2)
+
+    def test_ordered_wait_validates_paths_and_recovers_after_deadline(self):
+        from odoo.exceptions import ValidationError
+
+        c = self.campaign(
+            [dict(kind="until", wait_mode="paths", timeout_minutes=1), self.email()]
+        )
+        gate, reminder = c.step_ids
+        gate.no_id = reminder
+        with self.assertRaises(ValidationError):
+            c.action_schedule()
+        gate.route_ids = [Command.create(dict(name="Registered"))]
+        with self.assertRaises(ValidationError):
+            c.action_schedule()
+        gate.route_ids.rule_ids = [
+            Command.create(dict(source="event", key="registered"))
+        ]
+        gate.route_ids = [
+            Command.create(
+                dict(
+                    name="registered",
+                    rule_ids=[Command.create(dict(source="event", key="late"))],
+                )
+            )
+        ]
+        with self.assertRaises(ValidationError):
+            c.action_schedule()
+        gate.route_ids[1].name = "Late"
+        c.action_schedule()
+        self.assertFalse(self.delivery.claim_batch())
+        j = c.journey_ids
+        self.assertTrue(j.wait_deadline)
+        j.wait_deadline = fields.Datetime.now() - timedelta(seconds=2)
+        self.env["oducustomer.event"].track(
+            self.profile.external_id, "registration", "registered"
+        )
+        self.assertEqual(len(self.delivery.claim_batch()), 1)
+        self.assertEqual(j.visit_ids[0].outcome, "timeout")
+        self.assertFalse(j.visit_ids[0].route_name)
+        self.assertFalse(j.wait_deadline)
+
     def test_event_payload_groups_timeout_and_late_event(self):
         from odoo.exceptions import ValidationError
 

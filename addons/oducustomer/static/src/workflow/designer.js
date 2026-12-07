@@ -125,6 +125,7 @@ class WorkflowDesigner extends Component {
             resId: node?.id || false, canExpand: false, size: "lg",
             readonly: !graph.draft, preventEdit: !graph.draft,
             context: { default_campaign_id: this.campaign, default_kind: kind,
+                ...(!node && kind === "until" ? { default_wait_mode: "paths" } : {}),
                 ...(!node && ["split", "cohort"].includes(kind) ? {
                     default_route_ids: [_t("Path A"), _t("Path B")].map((name, i) => [0, 0, { name, sequence: (i+1)*10, share: 50 }]),
                 } : {}),

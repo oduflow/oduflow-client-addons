@@ -739,10 +739,12 @@ class Journey(models.Model):
                 outcome = "routed"
                 following = step[port]
             elif kind == "until":
-                outcome = self._wait_route(step, offset, now)
-                if outcome is None:
+                selected = self._wait_route(step, offset, now)
+                if selected is None:
                     return
-                following = step[outcome]
+                port, route_name = selected
+                outcome = "matched" if route_name else port
+                following = step[port]
                 due = now
             elif kind == "branch":
                 matched = (

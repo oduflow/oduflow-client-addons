@@ -34,7 +34,8 @@ class Campaign(models.Model):
                                 else False,
                             )
                         )
-                    for rule in copied.rule_ids.filtered("message_id"):
+                    rules = copied.rule_ids | copied.route_ids.rule_ids
+                    for rule in rules.filtered("message_id"):
                         rule.message_id = mapping.get(rule.message_id.id, False)
         return copies
 
@@ -69,7 +70,9 @@ class Campaign(models.Model):
                     )
                 )
             edges = step._outputs(steps[i + 1 : i + 2])
-            if step.kind in ("branch", "until"):
+            if step.kind == "branch" or (
+                step.kind == "until" and step.wait_mode == "single"
+            ):
                 if step.yes_id == step.no_id:
                     raise ValidationError(
                         self.env._(
@@ -198,6 +201,10 @@ class Step(models.Model):
                 outputs.append(("otherwise", self.no_id))
             return outputs
         if self.kind == "until":
+            if self.wait_mode == "paths":
+                return [(r._port(), r.target_id) for r in self.route_ids] + [
+                    ("timeout", self.no_id)
+                ]
             return [("matched", self.yes_id), ("timeout", self.no_id)]
         if self.kind == "branch":
             return [("yes", self.yes_id), ("no", self.no_id)]

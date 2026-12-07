@@ -9,6 +9,10 @@ from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
 DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+MATCH_MODES = [
+    ("all", "All rules in at least one group"),
+    ("any", "At least one rule in every group"),
+]
 ATTR_SOURCES = {"profile", "entry", "journey"}
 
 
@@ -46,8 +50,11 @@ class Rule(models.Model):
     _order = "group_no, id"
     _rec_name = "source"
 
-    step_id = fields.Many2one(
-        "oducustomer.step", required=True, index=True, ondelete="cascade"
+    step_id = fields.Many2one("oducustomer.step", index=True, ondelete="cascade")
+    route_id = fields.Many2one("oducustomer.route", index=True, ondelete="cascade")
+    _one_owner = models.Constraint(
+        "CHECK (num_nonnulls(step_id, route_id) = 1)",
+        "A condition must belong to one step or one path.",
     )
     group_no = fields.Integer(string="Group", required=True, default=1)
     source = fields.Selection(
@@ -115,22 +122,31 @@ class Rule(models.Model):
                 )
             r.description = self.env._("Not (%s)", label) if r.negate else label
 
+    def _owner_steps(self):
+        return self.step_id | self.route_id.step_id
+
     @api.model_create_multi
     def create(self, vals_list):
         records = super().create(vals_list)
-        records.step_id._lock_drafts(records.step_id.campaign_id.ids)
+        owners = records._owner_steps()
+        owners._lock_drafts(owners.campaign_id.ids)
         return records
 
     def write(self, vals):
-        if "step_id" in vals and any(row.step_id.id != vals["step_id"] for row in self):
+        if any(
+            field in vals and any(row[field].id != vals[field] for row in self)
+            for field in ("step_id", "route_id")
+        ):
             raise ValidationError(
                 self.env._("A condition belongs to its original step.")
             )
-        self.step_id._lock_drafts(self.step_id.campaign_id.ids)
+        owners = self._owner_steps()
+        owners._lock_drafts(owners.campaign_id.ids)
         return super().write(vals)
 
     def unlink(self):
-        self.step_id._lock_drafts(self.step_id.campaign_id.ids)
+        owners = self._owner_steps()
+        owners._lock_drafts(owners.campaign_id.ids)
         return super().unlink()
 
     def _freeze(self, positions):
@@ -154,7 +170,7 @@ class Rule(models.Model):
             index = positions.get(self.message_id.id)
             if (
                 index is None
-                or index >= positions[self.step_id.id]
+                or index >= positions[self._owner_steps().id]
                 or self.message_id.kind != "email"
             ):
                 raise ValidationError(
@@ -162,7 +178,7 @@ class Rule(models.Model):
                 )
             if (
                 self.metric != "accepted"
-                and not self.step_id.campaign_id.track_engagement
+                and not self._owner_steps().campaign_id.track_engagement
             ):
                 raise ValidationError(
                     self.env._("Enable tracking for open and click conditions.")
@@ -175,11 +191,14 @@ class Step(models.Model):
     _inherit = "oducustomer.step"
     rule_ids = fields.One2many("oducustomer.condition", "step_id", copy=True)
     match_mode = fields.Selection(
-        [
-            ("all", "All rules in at least one group"),
-            ("any", "At least one rule in every group"),
-        ],
+        MATCH_MODES,
         default="all",
+        required=True,
+    )
+    wait_mode = fields.Selection(
+        [("single", "Single condition path"), ("paths", "Ordered paths")],
+        string="Wait for",
+        default="single",
         required=True,
     )
     timeout_minutes = fields.Integer(string="Timeout (minutes)", default=60)
@@ -202,34 +221,49 @@ class Step(models.Model):
         "oducustomer.step", compute="_compute_earlier_emails"
     )
 
-    @api.depends("sequence", "campaign_id.step_ids.sequence", "campaign_id.step_ids.kind")
+    @api.depends(
+        "sequence", "campaign_id.step_ids.sequence", "campaign_id.step_ids.kind"
+    )
     def _compute_earlier_emails(self):
         for step in self:
             saved_id = step._origin.id
             step.earlier_email_ids = step.campaign_id.step_ids.filtered(
-                lambda candidate: candidate.kind == "email"
-                and (
-                    candidate.sequence < step.sequence
-                    or (
-                        candidate.sequence == step.sequence
-                        and (not saved_id or candidate.id < saved_id)
+                lambda candidate: (
+                    candidate.kind == "email"
+                    and (
+                        candidate.sequence < step.sequence
+                        or (
+                            candidate.sequence == step.sequence
+                            and (not saved_id or candidate.id < saved_id)
+                        )
                     )
                 )
             )
 
     def _freeze_conditions(self, spec, positions):
-        if self.rule_ids:
+        named_wait = self.kind == "until" and self.wait_mode == "paths"
+        if self.rule_ids and not named_wait:
             spec.update(
                 rules=[r._freeze(positions) for r in self.rule_ids],
                 match=self.match_mode,
             )
         if self.kind == "until":
-            if not self.rule_ids or not 1 <= self.timeout_minutes <= 5256000:
+            if not 1 <= self.timeout_minutes <= 5256000:
                 raise ValidationError(
-                    self.env._(
-                        "Wait Until requires a condition and a timeout of 1 to 5,256,000 minutes."
-                    )
+                    self.env._("Choose a timeout of 1 to 5,256,000 minutes.")
                 )
+            if named_wait:
+                routes = self.route_ids
+                if not 1 <= len(routes) <= 19:
+                    raise ValidationError(
+                        self.env._("Choose 1 to 19 condition paths plus the timeout.")
+                    )
+                self._check_path_names()
+                spec["wait_paths"] = [
+                    route._freeze_wait_path(positions) for route in routes
+                ]
+            elif not self.rule_ids:
+                raise ValidationError(self.env._("Add a condition to Wait Until."))
             spec["timeout_minutes"] = self.timeout_minutes
         if self.kind == "window":
             days = [n for n, day in enumerate(DAYS) if self[day]]
@@ -328,11 +362,16 @@ class Journey(models.Model):
         deadline = self.wait_deadline or now + timedelta(
             minutes=step["timeout_minutes"]
         )
-        if self._matches_rules(step, deadline if now >= deadline else None):
-            outcome = "matched"
-        elif now >= deadline:
-            outcome = "timeout"
-        else:
+        cutoff = deadline if now >= deadline else None
+        if "wait_paths" in step:
+            for path in step["wait_paths"]:
+                if self._matches_rules(path, cutoff):
+                    self.wait_deadline = False
+                    return path["port"], path["name"]
+        elif self._matches_rules(step, cutoff):
+            self.wait_deadline = False
+            return "matched", False
+        if now < deadline:
             self.write(
                 dict(
                     position=offset,
@@ -342,7 +381,7 @@ class Journey(models.Model):
             )
             return None
         self.wait_deadline = False
-        return outcome
+        return "timeout", False
 
     @api.model
     def _notify_waiters(self, *, journey=None, profile=None):
