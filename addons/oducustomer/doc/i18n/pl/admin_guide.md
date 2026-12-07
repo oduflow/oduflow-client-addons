@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=f73d547579f9 lang=pl -->
+<!-- i18n source=admin_guide.md sha=8f889df0f5c2 lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw publiczny adres HTTPS usługi w Email service. Wszystkie odnośniki modułu przeznaczone dla odbiorców korzystają z tego adresu. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -66,3 +66,5 @@ Batch Update korzysta ze zwykłego prywatnego zapytania usługi o zadania. Gdy s
 Na karcie Attributes kontaktu użytkownicy z uprawnieniami marketingowymi widzą poprzednie wartości również po ich usunięciu. Starsze wpisy pokazują zapisane nazwy i informację o braku zapisu wartości. Starsze udziały mogą nie mieć czasu rozpoczęcia, a starsze wysyłki czasu wyniku. Karta kontaktu pokazuje dostępne zapisy. Aktywność śledzenia pokazuje ostatnią obserwację dla każdego celu. Otwórz wysyłkę, aby sprawdzić liczbę żądań.
 
 Starsze wpisy pokazują konto Odoo użyte do wykonania zmiany, o ile jest dostępne. Może to być konto usługi. Kampania i krok są zapisywane od tej aktualizacji.
+
+Użytkownicy grupy Customer Marketing mogą otworzyć listę oczekujących kontaktów z edytora schematu. Liczniki są odczytywane na żądanie z bazy Odoo. Widok nie wymaga konfiguracji usługi.

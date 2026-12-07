@@ -101,3 +101,5 @@ To verify Batch Update, trigger a single enrollment against a segment larger tha
 For attribute history, edit a key on an unsubscribed synthetic contact and check both columns after adding, changing and removing it. Include a JSON null to distinguish a stored null from a missing key, and open a names-only entry saved before the upgrade.
 
 To check attribution, edit a key as a marketer, then run a data-only event campaign with a person step and a batch step touching that contact. In Attributes verify the user, campaign link and the published number and label of each step. An older change should still display its recorded account.
+
+For waiting contacts, enroll two synthetic profiles in Wait Until, followed by an email and a fixed delay. Open the first count, check both rows, open a contact, and check the empty delay list. Release one person with a profile event through the public service. Confirm the email in Mailpit, refresh the diagram and verify one contact at each wait. Repeat enrollments of one contact at one step count once.

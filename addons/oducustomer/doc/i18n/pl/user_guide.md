@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=2dd9d7577ca4 lang=pl -->
+<!-- i18n source=user_guide.md sha=4c7b5911e688 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -170,3 +170,9 @@ Sent pokazuje wysyłki przyjęte, nieudane i niepotwierdzone. Filtruj według st
 Dodaj Batch Update w edytorze procesu i wybierz segment docelowy. Każdy uczestnik, który dotrze do karty, uruchomi jedną operację dla tego segmentu. Aby zaktualizować segment jeden raz, przeprowadź przez kartę jednego uczestnika. Wybierz Update profile attributes, aby ustawić lub usunąć klucze, albo Record an event, aby zapisać dla każdego kontaktu nazwane zdarzenie z opcjonalnymi właściwościami. Źródło typu Profile attribute odczytuje dane kontaktu docelowego. Dane wyzwalacza i procesu pochodzą od uczestnika inicjującego operację.
 
 Na początku przetwarzania usługa utrwala listę kontaktów. Pomija usunięte profile i osoby, które w międzyczasie wycofały zgodę na e-mail. Po ostatniej partii uczestnik przechodzi dalej. View path pokazuje liczbę zmienionych i wybranych profili. Profil bez zmian zwiększa tylko liczbę wybranych.
+
+## Sprawdzanie, kto czeka na danym kroku
+
+Otwórz zaplanowaną kampanię i wybierz Workflow designer. Na każdym kroku widać liczbę oczekujących kontaktów. Kliknij liczbę, aby otworzyć listę, a następnie wiersz, aby przejść do karty kontaktu. Przycisk Refresh counts odświeża schemat. Kontakt, którego dwa przebiegi czekają na tym samym kroku, pojawia się na liście raz. Kolumna Waiting journeys podaje liczbę takich przebiegów.
+
+Next check pokazuje najbliższy termin sprawdzenia czasu lub warunku dla danego kontaktu. Dla Wait Until kolumna Condition deadline pokazuje najbliższy termin zakończenia oczekiwania. Kontakt może przejść dalej wcześniej po spełnieniu warunku. Uczestnik pozostaje na kroku także podczas oczekiwania na zatwierdzenie lub wysłanie wiadomości, weryfikację wyniku dostarczenia albo zakończenie aktualizacji zbiorczej.

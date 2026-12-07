@@ -65,3 +65,5 @@ Batch Update uses the service’s normal private claim poll. While a journey is 
 Marketers can see previous values in a contact’s Attributes tab, even after a value is removed. Older history entries show the saved names and indicate that values were not recorded. Older enrollments can lack an entry timestamp, and older deliveries can lack an outcome timestamp. The contact workspace displays available records. Tracking activity shows the latest observation per tracking target. Open the delivery to see its hit counts.
 
 Older history rows show the executing Odoo account when available. They can identify a service account, but the campaign and step were first captured with this update.
+
+Customer Marketing users can open waiting contacts from the workflow designer. Counts are read on demand from the Odoo database. This view requires no service configuration.

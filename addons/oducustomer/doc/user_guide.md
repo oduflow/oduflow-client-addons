@@ -169,3 +169,9 @@ Sent lists accepted, failed and unconfirmed deliveries. Filter by status and cre
 Add Batch Update in the workflow designer and select the target segment. Each participant who reaches the card runs one batch over that segment. To update a segment once, send a single participant through the card. Choose Update profile attributes to set or remove keys, or Record an event to create a named event with optional properties on each target. Profile attribute sources read the target’s own values. Trigger and journey sources read the initiating participant’s data.
 
 The worker fixes the target list when it starts processing the card. It skips deleted profiles and profiles that have since withdrawn email consent. The participant continues after the last page. View path shows affected and selected counts. An unchanged profile contributes only to the selected count.
+
+## See who is waiting at a step
+
+Open a scheduled campaign and select Workflow designer. Each step shows a waiting count. Click it to see the contacts currently at that step, then click a row to open the contact. Refresh counts updates the diagram. A contact with two journeys waiting at the same step appears once. Waiting journeys shows how many enrollments that row represents.
+
+Next check shows the earliest scheduled check for that contact at a timer or condition. For Wait Until, Condition deadline shows the earliest timeout. A contact can leave earlier when a condition is met. An email awaiting approval, delivery or review and a batch in progress also keep their participant on the step.
