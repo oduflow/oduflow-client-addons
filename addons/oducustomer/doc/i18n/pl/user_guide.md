@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=a7d0717947f1 lang=pl -->
+<!-- i18n source=user_guide.md sha=91c570376d65 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -194,3 +194,5 @@ Procent obok licznika passed odnosi się do wszystkich różnych kontaktów, kt�
 Opublikowany schemat pokazuje ostatnie zapisane statystyki i czas ich obliczenia. Podczas oglądania schematu usługa odświeża dane kampanii mniej więcej raz na minutę. Przycisk Refresh counts wczytuje ostatnie podsumowanie. Do pierwszego obliczenia widać kreski. Kliknięcie licznika otwiera aktualną listę kontaktów, która może już uwzględniać późniejsze zdarzenia.
 
 Karta Email pokazuje liczbę różnych kontaktów, dla których serwer SMTP przyjął wiadomość na tym kroku. Opened i Clicked podają liczbę kontaktów oraz ich udział wśród odbiorców, dla których SMTP przyjął wiadomość. Wielokrotne wysyłki, otwarcia lub kliknięcia jednego kontaktu liczą się raz w każdym wskaźniku. Gdy SMTP nie przyjął jeszcze żadnej wiadomości, zamiast procentu widać kreskę. Tracking off oznacza, że w opublikowanym kroku wyłączono śledzenie danego wskaźnika.
+
+Wskaźniki Skipped, Failed i Unconfirmed pojawiają się na karcie Email, gdy co najmniej jeden kontakt ma dany wynik wysyłki. Kliknij liczbę, aby zobaczyć poszczególne wysyłki na tym kroku, kontakty, czas wyniku i zapisane przyczyny. Kontakt z dwiema pominiętymi wysyłkami liczy się raz, a na liście ma dwa wiersze. Wiadomość bez potwierdzenia mogła dotrzeć do odbiorcy. Pominięcie kroku ze względu na warunek nie tworzy zapisu wysyłki.

@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=4afdc2867c41 lang=pl -->
+<!-- i18n source=admin_guide.md sha=06faed76bc15 lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw publiczny adres HTTPS usługi w Email service. Wszystkie odnośniki modułu przeznaczone dla odbiorców korzystają z tego adresu. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -74,3 +74,5 @@ Raport ścieżek korzysta z zapisanych decyzji i jest dostępny dla grupy Custom
 Podczas aktualizacji wcześniejsze decyzje Wait Until trafiają do raportu ścieżek na podstawie zapisanego wyniku i nazw ścieżek z chwili publikacji.
 
 Podczas aktualizacji liczniki wyjść Random Cohort i Path experiment są odtwarzane z zapisanych przydziałów, także dla grupy kontrolnej i przejść po wyborze zwycięzcy. Raport korzysta z prywatnej bazy Odoo i wymaga uprawnień Customer Marketing.
+
+Jeśli po autoryzacji minie czas na potwierdzenie wysyłki przez usługę, w jej zapisie pojawi się informacja o braku potwierdzenia w terminie. W starszych zapisach może brakować przyczyny lub czasu wyniku.

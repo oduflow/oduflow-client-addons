@@ -171,3 +171,5 @@ Random Cohort and Path experiment display the same clickable unique-contact coun
 Each published branch count shows its observed share of the distinct contacts with a recorded output on that step. A contact may appear on multiple outputs after re-entry and counts once in the denominator. Waiters with no resolved visit are excluded. Percentages use the same observations as the drill-down lists, including experiment rollout.
 
 Published diagrams read one saved snapshot per campaign. While the diagram is in use, the email service refreshes waiting counts, branch totals and Email results about once a minute. SMTP acceptance, opens and clicks count distinct contacts by step. The open and click percentages use accepted contacts as their denominator. Each metric links to its current contact list.
+
+Skipped, failed and unconfirmed counts use distinct contacts at the Email step in the same minute snapshot. A nonzero count opens the current deliveries matching that outcome with their recorded time and reason. Unconfirmed can later resolve to another outcome.
