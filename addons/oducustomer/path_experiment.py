@@ -32,12 +32,13 @@ class Step(models.Model):
             raise ValidationError(
                 self.env._("Choose a destination for every treatment path.")
             )
+        if self.success_event != event:
+            self.success_event = event
         spec.update(
             success_event=event,
             attribution_days=self.attribution_days,
             sticky=True,
             experiment_routes={r._port(): r.id for r in self.route_ids},
-            control_port=control._port(),
         )
 
 
@@ -63,7 +64,7 @@ class Visit(models.Model):
 
 class Event(models.Model):
     _inherit = "oducustomer.event"
-    _conversion_events = models.Index("(profile_id, name, create_date)")
+    _conversion_events = models.Index("(profile_id, create_date)")
 
 
 class Campaign(models.Model):
@@ -135,7 +136,7 @@ class PathResult(models.Model):
                   LEFT JOIN first_visits f ON f.route_id=r.id
                   LEFT JOIN LATERAL (
                         SELECT 1 AS converted FROM oducustomer_event e
-                         WHERE e.profile_id=f.profile_id AND e.name=btrim(s.success_event)
+                         WHERE e.profile_id=f.profile_id AND e.name=s.success_event
                            AND e.create_date >= f.started
                            AND e.create_date < f.started + s.attribution_days * interval '1 day'
                            AND e.create_date <= timezone('UTC', statement_timestamp())

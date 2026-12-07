@@ -166,7 +166,7 @@
                         <field name="segment_id" column_invisible="parent.kind != 'split' or parent.split_source != 'segment'" options="{'no_create':True}"/>
                         <field name="is_control" column_invisible="parent.kind != 'experiment'"/>
                         <field name="share" column_invisible="parent.kind not in ['cohort','experiment']" sum="Total"/>
-                        <field name="target_id" placeholder="Finish" readonly="parent.kind == 'experiment' and is_control" domain="[('campaign_id','=',parent.campaign_id),('id','!=',parent.id)]" options="{'no_create':True}"/>
+                        <field name="target_id" placeholder="Finish" force_save="1" readonly="parent.kind == 'experiment' and is_control" domain="[('campaign_id','=',parent.campaign_id),('id','!=',parent.id)]" options="{'no_create':True}"/>
                     </list></field>
                 </page><page string="Conditions" invisible="kind in ['split','cohort','experiment']">
                     <group><field name="match_mode" string="Match"/></group>
