@@ -160,14 +160,16 @@ class Event(models.Model):
         if inserted:
             profile.invalidate_recordset(["event_ids"])
             profile._mark_segment_changes()
-            for campaign in self.env["oducustomer.campaign"].search(
+            for campaign in self.env["oducustomer.campaign"].search_fetch(
                 [
                     ("state", "=", "running"),
                     ("trigger", "=", "event"),
                     ("trigger_event", "=", name),
-                ]
+                ],
+                ["published_entry_filter"],
             ):
-                campaign._enroll(profile, entry_event_id=inserted[0])
+                if campaign._accepts_event_payload(payload):
+                    campaign._enroll(profile, entry_event_id=inserted[0])
             self.env["oducustomer.journey"]._notify_waiters(profile=profile)
             waiting = (
                 self.env["oducustomer.journey"]
@@ -446,7 +448,7 @@ class Campaign(models.Model):
     def write(self, values):
         if any(c.state == "running" for c in self):
             raise UserError(self.env._("Duplicate a scheduled campaign to revise it."))
-        if "revision" in values or "state" in values:
+        if {"revision", "state", "published_entry_filter"} & values.keys():
             raise AccessError(self.env._("Use Schedule to publish a revision."))
         return super().write(values)
 
@@ -471,7 +473,13 @@ class Campaign(models.Model):
         if self.trigger == "event" and not self.trigger_event:
             raise ValidationError(self.env._("Choose a trigger event."))
         revision = self._publish_workflow()
-        super(Campaign, self).write({"state": "running", "revision": revision})
+        super(Campaign, self).write(
+            {
+                "state": "running",
+                "revision": revision,
+                "published_entry_filter": self._freeze_entry_filter(),
+            }
+        )
         if self.trigger in ("audience", "segment"):
             self._freeze_audience()
         self.env["oducustomer.delivery"]._wake()

@@ -16,6 +16,26 @@ MATCH_MODES = [
 ATTR_SOURCES = {"profile", "entry", "journey"}
 
 
+def matches_attribute(attrs, rule):
+    actual = attrs.get(rule["key"]) if isinstance(attrs, dict) else None
+    if rule["op"] == "exists":
+        return actual is not None
+    if not isinstance(actual, (str, int, float, bool)):
+        return False
+    scalar = (
+        actual if isinstance(actual, str) else json.dumps(actual, ensure_ascii=False)
+    )
+    return scalar == rule["value"] if rule["op"] == "eq" else rule["value"] in scalar
+
+
+def matches_groups(spec, match):
+    group_match, combine = (all, any) if spec["match"] == "all" else (any, all)
+    return combine(
+        group_match(match(rule) for rule in group)
+        for _, group in groupby(spec["rules"], key=lambda rule: rule["group"])
+    )
+
+
 def event_time_target(payload, key, offset_minutes):
     """Return a UTC scheduler second from a timestamp with an explicit zone."""
     value = payload.get(key) if isinstance(payload, dict) else None
@@ -72,9 +92,12 @@ class Rule(models.Model):
 
     step_id = fields.Many2one("oducustomer.step", index=True, ondelete="cascade")
     route_id = fields.Many2one("oducustomer.route", index=True, ondelete="cascade")
+    campaign_id = fields.Many2one(
+        "oducustomer.campaign", index=True, ondelete="cascade"
+    )
     _one_owner = models.Constraint(
-        "CHECK (num_nonnulls(step_id, route_id) = 1)",
-        "A condition must belong to one step or one path.",
+        "CHECK (num_nonnulls(step_id, route_id, campaign_id) = 1 AND (campaign_id IS NULL OR source = 'entry'))",
+        "Choose one owner for each condition. Campaign entry filters use trigger event attributes.",
     )
     group_no = fields.Integer(string="Group", required=True, default=1)
     source = fields.Selection(
@@ -145,28 +168,29 @@ class Rule(models.Model):
     def _owner_steps(self):
         return self.step_id | self.route_id.step_id
 
+    def _lock_owners(self):
+        steps = self._owner_steps()
+        steps._lock_drafts((steps.campaign_id | self.campaign_id).ids)
+
     @api.model_create_multi
     def create(self, vals_list):
         records = super().create(vals_list)
-        owners = records._owner_steps()
-        owners._lock_drafts(owners.campaign_id.ids)
+        records._lock_owners()
         return records
 
     def write(self, vals):
         if any(
             field in vals and any(row[field].id != vals[field] for row in self)
-            for field in ("step_id", "route_id")
+            for field in ("step_id", "route_id", "campaign_id")
         ):
             raise ValidationError(
-                self.env._("A condition belongs to its original step.")
+                self.env._("A condition stays with its original owner.")
             )
-        owners = self._owner_steps()
-        owners._lock_drafts(owners.campaign_id.ids)
+        self._lock_owners()
         return super().write(vals)
 
     def unlink(self):
-        owners = self._owner_steps()
-        owners._lock_drafts(owners.campaign_id.ids)
+        self._lock_owners()
         return super().unlink()
 
     def _freeze(self, positions):
@@ -208,6 +232,35 @@ class Rule(models.Model):
                 )
             r.update(position=index + 1, metric=self.metric)
         return r
+
+
+class Campaign(models.Model):
+    _inherit = "oducustomer.campaign"
+
+    entry_rule_ids = fields.One2many("oducustomer.condition", "campaign_id", copy=True)
+    entry_match = fields.Selection(
+        MATCH_MODES, required=True, default="all", string="Match"
+    )
+    published_entry_filter = fields.Json(readonly=True, copy=False)
+
+    def _freeze_entry_filter(self):
+        if self.trigger == "event" and self.entry_rule_ids:
+            return dict(
+                match=self.entry_match,
+                rules=[
+                    r._freeze({})
+                    for r in self.entry_rule_ids.sorted(
+                        key=lambda r: (r.group_no, r.id)
+                    )
+                ],
+            )
+        return False
+
+    def _accepts_event_payload(self, payload):
+        spec = self.published_entry_filter
+        return not spec or matches_groups(
+            spec, lambda rule: matches_attribute(payload, rule) != rule["negate"]
+        )
 
 
 class Step(models.Model):
@@ -362,27 +415,10 @@ class Journey(models.Model):
                     attrs = self.entry_event_id.payload
                 else:
                     attrs = self.attributes
-                actual = attrs.get(rule["key"]) if isinstance(attrs, dict) else None
-                if rule["op"] == "exists":
-                    value = actual is not None
-                else:
-                    scalar = (
-                        actual
-                        if isinstance(actual, str)
-                        else json.dumps(actual, ensure_ascii=False)
-                    )
-                    value = isinstance(actual, (str, int, float, bool)) and (
-                        scalar == rule["value"]
-                        if rule["op"] == "eq"
-                        else rule["value"] in scalar
-                    )
+                value = matches_attribute(attrs, rule)
             return value != rule["negate"]
 
-        group_match, combine = (all, any) if step["match"] == "all" else (any, all)
-        return combine(
-            group_match(match(r) for r in group)
-            for _, group in groupby(step["rules"], key=lambda r: r["group"])
-        )
+        return matches_groups(step, match)
 
     def _wait_route(self, step, offset, now):
         deadline = self.wait_deadline or now + timedelta(

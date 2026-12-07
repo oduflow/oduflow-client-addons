@@ -8,7 +8,10 @@ class Campaign(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         if any(
-            v.get("revision") or v.get("state", "draft") != "draft" for v in vals_list
+            v.get("revision")
+            or v.get("published_entry_filter")
+            or v.get("state", "draft") != "draft"
+            for v in vals_list
         ):
             raise ValidationError(self.env._("Use Schedule to publish a revision."))
         return super().create(vals_list)

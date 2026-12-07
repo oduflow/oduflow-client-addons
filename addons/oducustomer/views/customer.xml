@@ -112,6 +112,22 @@
                                 <field name="request_key"/><field name="profile_id"/><field name="enrolled"/><field name="create_date"/>
                             </list></field>
                         </page>
+                        <page string="Entry filter" invisible="trigger != 'event'">
+                            <group string="Trigger event data">
+                                <field name="entry_match" readonly="state != 'draft'"/>
+                            </group>
+                            <p class="text-muted">Leave the list empty to accept every event with the configured name.</p>
+                            <field name="entry_rule_ids" readonly="state != 'draft'" nolabel="1" context="{'default_source': 'entry'}">
+                                <list editable="bottom">
+                                    <field name="group_no"/>
+                                    <field name="key" string="Event property" required="1" placeholder="e.g. plan"/>
+                                    <field name="comparison"/>
+                                    <field name="value" required="comparison != 'exists'" readonly="comparison == 'exists'"/>
+                                    <field name="negate"/>
+                                    <field name="source" column_invisible="1" force_save="1"/>
+                                </list>
+                            </field>
+                        </page>
                         <page string="Participants">
                             <field name="journey_ids" readonly="1">
                                 <list>

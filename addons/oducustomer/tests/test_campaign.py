@@ -101,6 +101,95 @@ class TestEmailCampaign(TransactionCase):
         )
         self.assertTrue(self.profile.subscribed)
 
+    def test_trigger_filter_admission_and_replay(self):
+        from odoo.exceptions import UserError
+
+        def rule(key, group=1, **values):
+            return Command.create(
+                dict(source="entry", key=key, group_no=group, **values)
+            )
+
+        campaign = self.campaign(
+            trigger="event",
+            trigger_event="paid",
+            entry_rule_ids=[
+                rule("tier", value="pro"),
+                rule("reference", comparison="exists"),
+                rule("channel", group=2, comparison="contains", value="partner"),
+            ],
+        )
+        unfiltered = self.campaign(trigger="event", trigger_event="paid")
+        campaign.action_schedule()
+        unfiltered.action_schedule()
+        for row in campaign.entry_rule_ids:
+            with self.assertRaises(UserError):
+                row.value = "changed"
+        copy = campaign.copy()
+        self.assertFalse(copy.published_entry_filter)
+        self.assertEqual(len(copy.entry_rule_ids), 3)
+        copy.entry_rule_ids[0].value = "different"
+        events = self.env["oducustomer.event"]
+
+        def pay(key, payload):
+            return events.track(self.profile.external_id, key, "paid", payload)
+
+        pay("ignored", {"tier": "pro", "reference": None})
+        self.assertFalse(campaign.journey_ids)
+        self.assertEqual(unfiltered.journey_ids.entry_event_id.external_id, "ignored")
+        self.assertIn("ignored", self.profile.event_ids.mapped("external_id"))
+        pay("qualifies", {"tier": "pro", "reference": 0})
+        pay("qualifies", {"tier": "pro", "reference": 0})
+        pay("qualifies-later", {"channel": "our-partner"})
+        self.assertEqual(campaign.journey_ids.entry_event_id.external_id, "qualifies")
+        self.assertEqual(len(campaign.journey_ids), 1)
+
+    def test_workflow_event_filter_groups_and_validation(self):
+        c = self.campaign(trigger="event", trigger_event="renew", entry_match="any")
+        c.entry_rule_ids = [
+            Command.create(
+                dict(source="entry", key="active", group_no=1, value="true")
+            ),
+            Command.create(
+                dict(source="entry", key="source", group_no=1, value="event")
+            ),
+            Command.create(
+                dict(
+                    source="entry",
+                    key="test",
+                    group_no=2,
+                    comparison="exists",
+                    negate=True,
+                )
+            ),
+        ]
+        c.entry_rule_ids[0].key = " "
+        with self.assertRaises(ValidationError):
+            c.action_schedule()
+        c.entry_rule_ids[0].key = "active"
+        c.action_schedule()
+        self.env["oducustomer.event"].track(
+            self.profile.external_id,
+            "ignored-renew",
+            "renew",
+            {"active": True, "test": False},
+        )
+        self.assertFalse(c.journey_ids)
+        sender = self.campaign(
+            [
+                dict(
+                    kind="send_event",
+                    emitted_name="renew",
+                    event_data_mode="json",
+                    event_json='{"source":"event"}',
+                )
+            ]
+        )
+        sender.action_schedule()
+        self.delivery.claim_batch()
+        self.assertEqual(
+            c.journey_ids.entry_event_id.source_journey_id, sender.journey_ids
+        )
+
     def test_scoped_service_ingress_time_and_replay(self):
         rows = [
             dict(
