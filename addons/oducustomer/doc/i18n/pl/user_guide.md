@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=69accadbaf9f lang=pl -->
+<!-- i18n source=user_guide.md sha=8436eeafb424 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -104,3 +104,11 @@ W edytorze scenariusza dodaj kartę Send Event i wpisz nazwę zdarzenia. Pozosta
 Kliknij Preview event, aby sprawdzić profil docelowy i właściwości. Wybierz przykładowy przebieg, aby podstawić jego dane. Podgląd jedynie wyświetla zdarzenie. W zakładce Conditions możesz określić warunki rejestracji.
 
 Na przykład zarejestruj zdarzenie `workshop_requested` z właściwością interest i użyj jego nazwy jako wyzwalacza kolejnej kampanii. Przed wysłaniem wiadomości kampania może sprawdzić zainteresowanie zapisane w zdarzeniu początkowym. Zdarzenie może też zakończyć oczekiwanie w kroku Wait Until lub zostać zaliczone jako osiągnięcie celu eksperymentu. W Participants → View path widać wynik kroku — Event recorded lub Skipped. Zdarzenie i jego właściwości są dostępne w zakładce Events profilu docelowego.
+
+## Automatyczny wybór zwycięzcy
+
+Na karcie Path experiment w wersji roboczej kampanii ustaw Winner selection na Automatic. Wybierz czas zamknięcia naboru i podaj minimalną liczbę profili na każdej ścieżce. Domyślnie obowiązuje wybór ręczny. Czas zamknięcia dotyczy pierwszego dotarcia do tej karty. Osoba, która dołączyła do kampanii wcześniej, ale po raz pierwszy dotarła do eksperymentu w chwili zamknięcia lub później, pozostaje poza próbą.
+
+Odoo czeka na zakończenie okresu pomiaru ostatniej osoby w próbie. W tym czasie nowe osoby trafiają na ścieżki według początkowych udziałów. Włącz kolumnę After close, aby zobaczyć liczbę takich osób. Gdy porównanie wskaże zwycięzcę, nowi uczestnicy trafiają na zwycięską ścieżkę. Dotychczasowi uczestnicy zachowują przydział, również ci, którzy dotarli po zamknięciu naboru. Wygrana grupy kontrolnej kieruje nowe osoby do Finish.
+
+W zakładce Path experiments wybierz Decision details, aby sprawdzić cel, minimum, czas zamknięcia i zapisane wyniki. Przewaga lidera musi przekroczyć wskazany próg względem każdej pozostałej ścieżki. Jeśli któraś grupa jest za mała lub porównanie nie jest rozstrzygające, pojawia się status No winner determined. Początkowe udziały nadal obowiązują. Marketer może wówczas sam wybrać ścieżkę przyciskiem Choose winner. Zapis automatycznej decyzji pozostaje dostępny.

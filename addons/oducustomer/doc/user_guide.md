@@ -103,3 +103,11 @@ Add Send Event in the workflow designer and enter the event name. Leave Record o
 Use Preview event to inspect the target and properties. Select a sample enrollment to resolve dynamic values. The preview only displays the event. Use Conditions to choose when the workflow records it.
 
 For example, emit `workshop_requested` with an interest property, then use that name as the event trigger of a follow-up campaign. That campaign can check the triggering event's interest before sending its email. Events can also release a Wait Until step or count toward a path experiment goal. Participants → View path shows Event recorded or Skipped. The target profile’s Events tab contains the recorded event and its properties.
+
+## Choose a winner automatically
+
+On a draft Path experiment card, set Winner selection to Automatic, choose when enrollment closes and enter the minimum number of profiles required in every path. Manual is the default. The closing time applies to first arrival at this card. A profile that joined the campaign earlier but first reaches the card at or after closing is outside the comparison.
+
+Odoo waits until the last sampled profile has had its full measurement window. Meanwhile new participants follow the published shares. Enable After close in the results table to see how many entered in this period. When the comparison is conclusive, new participants follow the winner. Earlier participants keep their assignments, including those who first arrived after closing. A winning holdout leads to Finish.
+
+Open Path experiments and select Decision details to see the goal, minimum, cutoff and recorded counts. The leading path must beat every other path by more than the displayed margin. If any path falls short of its minimum or the comparison is inconclusive, the result is No winner determined. The published shares continue until a marketer optionally uses Choose winner. The automatic decision record remains available.

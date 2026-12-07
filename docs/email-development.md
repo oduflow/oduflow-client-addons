@@ -65,3 +65,7 @@ Run two API enrollments for one synthetic profile with the same initial interest
 ## Verify an event-triggered follow-up
 
 Publish a follow-up email campaign for an isolated synthetic segment using a unique event trigger. Publish a source API campaign with a conditional Send Event step targeting the current participant. Submit two synthetic profiles with different interests and replay the matching request with its original key. Compare the source visits, profile event properties, follow-up entry event and Mailpit captures. Preview the event using the matching enrollment and verify that the event count stays the same. Development campaigns 872 and 871 contain the source and follow-up. Campaign 873 is an editable example.
+
+## Verify automatic experiment decisions
+
+Use a synthetic segment, distinct Mailpit subjects and independent goal names for three campaigns. Arrange a treatment lead, a holdout lead and a tie. For accelerated development checks, shift only the dedicated synthetic first visits and goal timestamps to complete a measurement window. Keep the enrollment deadline and the service evaluation on the real clock. After closure, check a late entrant, the decision evidence, re-entry and the exact per-address subject counts for first-time entrants. Campaigns 1024, 1026 and 1027 on the development stack contain these cases. Campaign 1025 is the editable example.
