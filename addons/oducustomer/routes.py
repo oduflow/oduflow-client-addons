@@ -104,11 +104,11 @@ class Route(models.Model):
                     route.condition_summary = self.env._("At %s", key)
                 elif route.time_direction == "before":
                     route.condition_summary = self.env._(
-                        "%s minutes before %s", route.time_minutes, key
+                        "%s min before %s", route.time_minutes, key
                     )
                 else:
                     route.condition_summary = self.env._(
-                        "%s minutes after %s", route.time_minutes, key
+                        "%s min after %s", route.time_minutes, key
                     )
                 continue
             route.condition_summary = " · ".join(
