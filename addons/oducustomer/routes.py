@@ -53,6 +53,16 @@ class Route(models.Model):
                     self.env._("Choose a destination in this campaign.")
                 )
 
+    def _graph_label(self):
+        step = self.step_id
+        if step.winner_route_id:
+            if self == step.winner_route_id:
+                return self.env._("%s · Winner", self.name)
+            return self.name
+        if step.kind in ("cohort", "experiment"):
+            return f"{self.name} · {self.share}%"
+        return self.name
+
     def _port(self):
         return f"route_{self.id}"
 

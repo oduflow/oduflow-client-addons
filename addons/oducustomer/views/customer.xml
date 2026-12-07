@@ -85,7 +85,7 @@
                         </page>
                         <page string="Path experiments" invisible="not path_result_ids">
                             <field name="path_result_ids" readonly="1"><list create="0" delete="0" open_form_view="0">
-                                <field name="step_id"/><field name="name"/><field name="is_control"/>
+                                <field name="step_id"/><field name="name" decoration-success="is_winner" decoration-bf="is_winner"/><field name="is_control"/>
                                 <field name="success_event" optional="hide"/><field name="attribution_days" optional="hide"/>
                                 <field name="share" optional="hide"/><field name="participants"/><field name="converted"/>
                                 <field name="pending"/><field name="rate" digits="[7,2]" invisible="not participants"/><field name="difference"/>

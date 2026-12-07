@@ -134,11 +134,7 @@ class Campaign(models.Model):
                 if step.kind == "experiment"
                 else [],
                 port_labels={
-                    route._port(): (
-                        f"{route.name} · {route.share}%"
-                        if step.kind in ("cohort", "experiment")
-                        else route.name
-                    )
+                    route._port(): route._graph_label()
                     for route in step.route_ids
                 },
                 outputs={

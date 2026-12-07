@@ -208,7 +208,7 @@ class PathResult(models.Model):
         if not selected and step.winner_route_id.id != self.id:
             raise UserError(self.env._("This experiment already has a winner."))
         self.invalidate_model()
-        return {"type": "ir.actions.client", "tag": "reload"}
+        return False
 
     @property
     def _table_sql(self):
