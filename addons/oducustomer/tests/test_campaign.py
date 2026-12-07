@@ -327,6 +327,49 @@ class TestEmailCampaign(TransactionCase):
         self.delivery.claim_batch()
         self.assertEqual(c.journey_ids.visit_ids.outcome, "person_unchanged")
 
+    def test_trace_timer_renewal_overlap_and_expiry(self):
+        from datetime import timezone
+        from unittest.mock import patch
+        from ..trace_log import active, scoped, smtp_context
+
+        campaign = self.campaign()
+        campaign.action_schedule()
+        start = fields.Datetime.now()
+        with patch.object(fields.Datetime, "now", return_value=start) as clock:
+            campaign.action_trace_30_minutes()
+            self.assertEqual(campaign.trace_until, start + timedelta(minutes=30))
+            self.assertFalse(campaign.copy().trace_until)
+            clock.return_value += timedelta(minutes=10)
+            self.profile.action_trace_30_minutes()
+            clock.return_value += timedelta(minutes=1)
+            self.profile.action_trace_30_minutes()
+            deadline = start + timedelta(minutes=41)
+            self.assertEqual(self.profile.trace_until, deadline)
+            (job,) = self.delivery.claim_batch()
+            delivery = self.env["oducustomer.delivery"].browse(job["id"])
+            self.assertEqual(
+                job["trace_until"],
+                int(deadline.replace(tzinfo=timezone.utc).timestamp()),
+            )
+            clock.return_value = campaign.trace_until
+            self.assertFalse(active(campaign))
+            with self.assertLogs("oducustomer.trace", level="INFO"):
+                scoped("timer.overlap", delivery=delivery)
+            clock.return_value = deadline
+            with self.assertNoLogs("oducustomer.trace", level="INFO"):
+                scoped("timer.expired", delivery=delivery)
+                self.profile.name = "After expiry"
+            self.assertEqual(smtp_context(delivery), {})
+            campaign.action_trace_continuously()
+            self.assertFalse(campaign.trace_until)
+            self.profile.action_trace_30_minutes()
+            self.assertNotIn("trace_until", smtp_context(delivery))
+            campaign.action_stop_trace()
+            self.assertTrue(active(self.profile))
+            self.profile.action_stop_trace()
+            self.assertFalse(self.profile.trace_until)
+            self.assertEqual(smtp_context(delivery), {})
+
     def test_live_trace_scopes_and_relay(self):
         import json
         from odoo.exceptions import UserError

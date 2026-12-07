@@ -9,7 +9,7 @@ import random
 import uuid
 from datetime import timedelta
 
-from .trace_log import scoped
+from .trace_log import active, scoped, smtp_context
 
 from odoo import Command, api, fields, models
 from odoo.addons.bus.websocket import WebsocketConnectionHandler
@@ -201,7 +201,7 @@ class Event(models.Model):
                     ("trigger", "=", "event"),
                     ("trigger_event", "=", name),
                 ],
-                ["published_entry_filter", "trace_enabled"],
+                ["published_entry_filter", "trace_enabled", "trace_until"],
             ):
                 eligible = campaign._accepts_event_payload(
                     payload, profile, inserted[0]
@@ -215,9 +215,7 @@ class Event(models.Model):
                 )
                 if eligible:
                     enrolled = campaign._enroll(profile, entry_event_id=inserted[0])
-                    if not enrolled and (
-                        campaign.trace_enabled or profile.trace_enabled
-                    ):
+                    if not enrolled and (active(campaign) or active(profile)):
                         reason = "outside_audience"
                         if not profile.subscribed:
                             reason = "unsubscribed"
@@ -532,7 +530,7 @@ class Campaign(models.Model):
             campaign.accepted_count = accepted.get(campaign, 0)
 
     def write(self, values):
-        if values.keys() - {"trace_enabled"} and any(
+        if values.keys() - {"trace_enabled", "trace_until"} and any(
             c.state == "running" for c in self
         ):
             raise UserError(self.env._("Duplicate a scheduled campaign to revise it."))
@@ -1177,19 +1175,7 @@ class Delivery(models.Model):
             batch.append(
                 dict(
                     id=record.id,
-                    **(
-                        {
-                            "trace": dict(
-                                profile_id=profile.id,
-                                campaign_id=record.campaign_id.id,
-                                journey_id=record.journey_id.id,
-                                step=record.step_sequence,
-                                delivery_id=record.id,
-                            )
-                        }
-                        if profile.trace_enabled or record.campaign_id.trace_enabled
-                        else {}
-                    ),
+                    **smtp_context(record),
                     claim=token,
                     email=profile.email,
                     message_ref=record.message_ref,

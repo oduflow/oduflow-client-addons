@@ -2,7 +2,7 @@
 
 from datetime import timedelta
 
-from .trace_log import emit
+from .trace_log import active, emit
 
 from odoo import api, fields, models
 from odoo.tools import SQL
@@ -58,7 +58,7 @@ class Profile(models.Model):
 
     def write(self, values):
         result = super().write(values)
-        if values.keys() - {"trace_enabled"}:
+        if values.keys() - {"trace_enabled", "trace_until"}:
             self._mark_segment_changes()
         return result
 
@@ -86,7 +86,7 @@ class Campaign(models.Model):
     scan_due = fields.Datetime(readonly=True, copy=False)
 
     def _insert_members(self, members, due, request_id=None, entry_event_id=None):
-        self.env["oducustomer.profile"].flush_model(["trace_enabled"])
+        self.env["oducustomer.profile"].flush_model(["trace_enabled", "trace_until"])
         [(count, traced)] = self.env.execute_query(
             SQL(
                 """
@@ -96,7 +96,7 @@ class Campaign(models.Model):
                     ON CONFLICT (campaign_id,profile_id,request_id) DO NOTHING RETURNING id,profile_id
                 )
                 SELECT count(*), json_agg(json_build_array(id,profile_id)) FILTER (
-                    WHERE %s OR profile_id IN (SELECT id FROM oducustomer_profile WHERE trace_enabled)
+                    WHERE %s OR profile_id IN (SELECT id FROM oducustomer_profile WHERE trace_enabled OR trace_until > %s)
                 ) FROM added
             """,
                 self.id,
@@ -104,7 +104,8 @@ class Campaign(models.Model):
                 request_id,
                 entry_event_id,
                 members,
-                self.trace_enabled,
+                active(self),
+                fields.Datetime.now(),
             )
         )
         for journey_id, profile_id in traced or ():

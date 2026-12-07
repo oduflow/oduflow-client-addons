@@ -1,7 +1,9 @@
+from datetime import timedelta
+
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
-from .trace_log import BATCH, emit, scoped
+from .trace_log import BATCH, active, emit, scoped
 
 
 class Trace(models.Model):
@@ -36,8 +38,32 @@ class Trace(models.Model):
         )
 
 
+class TraceSettings(models.AbstractModel):
+    _name = "oducustomer.trace.settings"
+    _description = "Workflow trace settings"
+
+    trace_until = fields.Datetime(
+        string="Trace until", copy=False, index="btree_not_null"
+    )
+
+    def action_trace_30_minutes(self):
+        self.write(
+            {
+                "trace_enabled": False,
+                "trace_until": fields.Datetime.now() + timedelta(minutes=30),
+            }
+        )
+
+    def action_trace_continuously(self):
+        self.write({"trace_enabled": True})
+
+    def action_stop_trace(self):
+        self.write({"trace_enabled": False})
+
+
 class Profile(models.Model):
-    _inherit = "oducustomer.profile"
+    _name = "oducustomer.profile"
+    _inherit = ["oducustomer.profile", "oducustomer.trace.settings"]
 
     trace_enabled = fields.Boolean(string="Trace contact", copy=False)
 
@@ -46,20 +72,22 @@ class Profile(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         records = super().create(vals_list)
-        for profile in records.filtered("trace_enabled"):
+        for profile in records.filtered(active):
             scoped("profile.created", profile=profile, subscribed=profile.subscribed)
         return records
 
     def write(self, values):
+        if "trace_enabled" in values and "trace_until" not in values:
+            values = dict(values, trace_until=False)
         disabling = (
-            self.filtered("trace_enabled")
-            if values.get("trace_enabled") is False
+            self.filtered(active)
+            if {"trace_enabled", "trace_until"} & values.keys()
             else self.browse()
         )
         result = super().write(values)
-        for profile in disabling:
+        for profile in disabling.filtered(lambda p: not active(p)):
             emit(self.env, "profile.trace_disabled", profile_id=profile.id)
-        for profile in self.filtered("trace_enabled"):
+        for profile in self.filtered(active):
             scoped(
                 "profile.changed",
                 profile=profile,
@@ -69,25 +97,29 @@ class Profile(models.Model):
         return result
 
     def unlink(self):
-        for profile in self.filtered("trace_enabled"):
+        for profile in self.filtered(active):
             scoped("profile.deleted", profile=profile)
         return super().unlink()
 
 
 class Campaign(models.Model):
-    _inherit = "oducustomer.campaign"
+    _name = "oducustomer.campaign"
+    _inherit = ["oducustomer.campaign", "oducustomer.trace.settings"]
 
     trace_enabled = fields.Boolean(string="Trace campaign", copy=False)
 
     def write(self, values):
+        if "trace_enabled" in values and "trace_until" not in values:
+            values = dict(values, trace_until=False)
         result = super().write(values)
-        if "trace_enabled" in values:
+        if {"trace_enabled", "trace_until"} & values.keys():
             for campaign in self:
                 emit(
                     self.env,
                     "campaign.trace_changed",
                     campaign_id=campaign.id,
-                    enabled=campaign.trace_enabled,
+                    enabled=active(campaign),
+                    until=fields.Datetime.to_string(campaign.trace_until) or None,
                 )
         return result
 

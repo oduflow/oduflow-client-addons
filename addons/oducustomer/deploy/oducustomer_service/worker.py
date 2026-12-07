@@ -10,6 +10,7 @@ import logging
 import os
 import re
 import sqlite3
+import time
 from email.message import EmailMessage
 
 from aiohttp import web
@@ -25,6 +26,8 @@ LOG = logging.getLogger("oducustomer_service")
 
 
 def smtp_trace(job, event, outcome=None):
+    if job.get("trace_until") is not None and time.time() >= job["trace_until"]:
+        return
     if context := job.get("trace"):
         row = dict(
             context,

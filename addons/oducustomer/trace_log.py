@@ -6,6 +6,8 @@ import sys
 from datetime import datetime, timezone
 from uuid import uuid4
 
+from odoo import fields
+
 
 LOG = logging.getLogger("oducustomer.trace")
 BATCH = 250
@@ -47,6 +49,39 @@ def _insert(cr, lines):
     )
 
 
+def active(record, now=None):
+    return bool(
+        record
+        and (
+            record.trace_enabled
+            or (
+                record.trace_until
+                and record.trace_until > (now or fields.Datetime.now())
+            )
+        )
+    )
+
+
+def smtp_context(delivery):
+    profile, campaign = delivery.profile_id, delivery.campaign_id
+    now = fields.Datetime.now()
+    if not (active(profile, now) or active(campaign, now)):
+        return {}
+    context = {
+        "trace": dict(
+            profile_id=profile.id,
+            campaign_id=campaign.id,
+            journey_id=delivery.journey_id.id,
+            step=delivery.step_sequence,
+            delivery_id=delivery.id,
+        )
+    }
+    if not (profile.trace_enabled or campaign.trace_enabled):
+        deadline = max(d for d in (profile.trace_until, campaign.trace_until) if d)
+        context["trace_until"] = int(deadline.replace(tzinfo=timezone.utc).timestamp())
+    return context
+
+
 def scoped(
     event, *, profile=None, campaign=None, journey=None, delivery=None, **details
 ):
@@ -60,9 +95,7 @@ def scoped(
     if journey:
         profile, campaign = journey.profile_id, journey.campaign_id
         details["journey_id"] = journey.id
-    if not (
-        (campaign and campaign.trace_enabled) or (profile and profile.trace_enabled)
-    ):
+    if not (active(campaign) or active(profile)):
         return
     emit(
         (campaign or profile).env,

@@ -4,7 +4,7 @@ import json
 from urllib.parse import urlsplit
 from uuid import UUID
 
-from .trace_log import scoped
+from .trace_log import active, scoped
 
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, ValidationError
@@ -110,7 +110,7 @@ class Delivery(models.Model):
             .sudo()
             .search([("preference_token", "in", tokens)])
         )
-        for profile in profiles.filtered("trace_enabled"):
+        for profile in profiles.filtered(active):
             scoped("preferences.read", profile=profile)
         return {
             p.preference_token: self._preference_state(p, catalog) for p in profiles
@@ -244,8 +244,12 @@ class Delivery(models.Model):
             [
                 ("id", "in", [r[1] for r in updated]),
                 "|",
+                "|",
+                "|",
                 ("campaign_id.trace_enabled", "=", True),
                 ("profile_id.trace_enabled", "=", True),
+                ("campaign_id.trace_until", ">", fields.Datetime.now()),
+                ("profile_id.trace_until", ">", fields.Datetime.now()),
             ],
             ["profile_id", "campaign_id", "journey_id", "step_sequence"],
         )

@@ -41,7 +41,16 @@
                             <field name="starts_at" readonly="state != 'draft'" />
                             <field name="trigger" readonly="state != 'draft'" />
                             <field name="trigger_event" readonly="state != 'draft'" invisible="trigger != 'event'" />
-                            <field name="trace_enabled" widget="boolean_toggle"/>
+                            <label for="trace_until" string="Trace campaign"/>
+                            <div class="d-flex flex-column align-items-start gap-1">
+                                <field name="trace_enabled" invisible="1"/>
+                                <field name="trace_until" widget="oducustomer_trace_status" readonly="1"/>
+                                <div class="btn-group btn-group-sm" role="group" aria-label="Trace controls">
+                                    <button name="action_trace_30_minutes" type="object" string="30 min" class="btn btn-outline-secondary" title="Start or renew a 30-minute trace"/>
+                                    <button name="action_trace_continuously" type="object" string="Continuous" class="btn btn-outline-secondary"/>
+                                    <button name="action_stop_trace" type="object" string="Stop" class="btn btn-outline-secondary"/>
+                                </div>
+                            </div>
                             <field name="goal_event" readonly="state != 'draft'" />
                         </group>
                     </group>
@@ -386,7 +395,16 @@
                     <group>
                         <group string="Identity">
                             <field name="external_id" string="External ID" />
-                            <field name="trace_enabled" widget="boolean_toggle"/>
+                            <label for="trace_until" string="Trace contact"/>
+                            <div class="d-flex flex-column align-items-start gap-1">
+                                <field name="trace_enabled" invisible="1"/>
+                                <field name="trace_until" widget="oducustomer_trace_status" readonly="1"/>
+                                <div class="btn-group btn-group-sm" role="group" aria-label="Trace controls">
+                                    <button name="action_trace_30_minutes" type="object" string="30 min" class="btn btn-outline-secondary" title="Start or renew a 30-minute trace"/>
+                                    <button name="action_trace_continuously" type="object" string="Continuous" class="btn btn-outline-secondary"/>
+                                    <button name="action_stop_trace" type="object" string="Stop" class="btn btn-outline-secondary"/>
+                                </div>
+                            </div>
                             <field name="partner_id" />
                         </group>
                         <group string="Email preferences">

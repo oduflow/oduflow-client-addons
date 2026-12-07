@@ -1,6 +1,6 @@
 import json
 
-from .trace_log import scoped
+from .trace_log import active, scoped
 
 from odoo import fields, models
 from odoo.exceptions import ValidationError
@@ -118,7 +118,7 @@ class Journey(models.Model):
         scoped(
             "person.target", journey=self, target_profile_id=target.id, outcome="found"
         )
-        if target != self.profile_id and target.trace_enabled:
+        if target != self.profile_id and active(target):
             scoped(
                 "profile.targeted",
                 profile=target,

@@ -14,10 +14,22 @@ from aiohttp import web
 from aiohttp.test_utils import TestServer
 
 from spool import Store
-from worker import run
+from worker import run, smtp_trace
 
 
 class TrackingServiceTest(unittest.IsolatedAsyncioTestCase):
+    def test_smtp_trace_expires_on_claimed_job(self):
+        job = {"trace": {"delivery_id": 1}, "trace_until": 1800}
+        with patch("worker.time.time", return_value=1799.9) as clock:
+            with self.assertLogs("oducustomer_service", level="INFO"):
+                smtp_trace(job, "smtp.start")
+            clock.return_value = 1800
+            with self.assertNoLogs("oducustomer_service", level="INFO"):
+                smtp_trace(job, "smtp.result", "accepted")
+            del job["trace_until"]
+            with self.assertLogs("oducustomer_service", level="INFO"):
+                smtp_trace(job, "smtp.result", "accepted")
+
     def test_queue_report_through_ack_restart_and_window_expiry(self):
         with tempfile.TemporaryDirectory() as temp, patch("spool.time.time") as clock:
             path = str(Path(temp) / "tracking.sqlite3")
