@@ -1232,7 +1232,12 @@ class TestEmailCampaign(TransactionCase):
         from odoo.exceptions import ValidationError
 
         other = self.profile.copy(
-            dict(name="Other", external_id="target-other", email="other@example.test")
+            dict(
+                name="Other",
+                external_id="target-other",
+                email="other@example.test",
+                segment_ids=[Command.clear()],
+            )
         )
         c = self.campaign(
             [

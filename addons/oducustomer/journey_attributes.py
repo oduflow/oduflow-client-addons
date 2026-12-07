@@ -55,10 +55,15 @@ class Step(models.Model):
 
     def _publish(self, position):
         spec = super()._publish(position)
-        if self.kind not in ("set_attributes", "send_event") or (
-            self.kind == "send_event" and self.event_data_mode == "json"
-        ):
-            return spec
+        if self.kind == "set_attributes":
+            spec["assignments"] = self._assignment_map()
+            if not spec["assignments"]:
+                raise ValidationError(
+                    self.env._("Add at least one journey attribute assignment.")
+                )
+        return spec
+
+    def _assignment_map(self):
         assignments = {}
         for row in self.assignment_ids:
             key = (row.key or "").strip()
@@ -70,12 +75,7 @@ class Step(models.Model):
                     )
                 )
             assignments[key] = {"source": row.source, "value": value}
-        if self.kind == "set_attributes" and not assignments:
-            raise ValidationError(
-                self.env._("Add at least one journey attribute assignment.")
-            )
-        spec["assignments"] = assignments
-        return spec
+        return assignments
 
 
 class Journey(models.Model):

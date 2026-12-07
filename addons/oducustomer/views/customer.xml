@@ -167,6 +167,7 @@
                         <field name="source"/><field name="value" required="1"/>
                     </list></field>
                     <field name="event_json" nolabel="1" class="font-monospace" placeholder='{"interest": "workshop"}' invisible="event_data_mode != 'json'"/>
+                    <button name="action_preview_event" string="Preview event" type="object" class="btn btn-secondary mt-2"/>
                 </page><page string="Attributes" invisible="kind != 'set_attributes'">
                     <field name="assignment_ids" nolabel="1"><list editable="bottom">
                         <field name="key" placeholder="e.g. interest"/>
@@ -216,6 +217,17 @@
                     <field name="no_id" string="Timed out" placeholder="Finish" domain="[('campaign_id','=',campaign_id),('id','!=',id)]" options="{'no_create':True}" invisible="kind != 'until'"/>
                 </group>
             </sheet></form>
+        </field>
+    </record>
+    <record id="view_workflow_event_preview" model="ir.ui.view">
+        <field name="name">Workflow event preview</field><field name="model">oducustomer.event.preview</field>
+        <field name="arch" type="xml">
+            <form><sheet>
+                <field name="step_id" invisible="1"/>
+                <group><group string="Preview input"><field name="sample_id" placeholder="Choose an enrollment for dynamic values" options="{'no_create':True}"/></group>
+                    <group string="Profile event"><field name="event_name"/><field name="profile_id" placeholder="Current participant"/></group></group>
+                <group string="Event properties"><field name="payload" widget="oducustomer_journey_attributes" nolabel="1" colspan="2"/></group>
+            </sheet><footer><button string="Close" special="cancel" class="btn-primary"/></footer></form>
         </field>
     </record>
     <record id="view_event_form" model="ir.ui.view">
