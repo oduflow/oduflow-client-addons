@@ -37,10 +37,13 @@ function arrange(steps) {
         n.width = Math.max(CARD, portCount * Math.min(240, Math.max(112, labelWidth)));
     }
     const rowWidth = (row) => row.reduce((total, n) => total + n.width + GUTTER, 0);
-    const holdoutLane = steps.some(n => n.locked_ports?.length) ? GUTTER : 0;
-    const width = holdoutLane + Math.max(...Array.from(levels.values(), rowWidth));
+    const usesFinishLane = (n, port) => !n.outputs[port] && (
+        n.locked_ports?.includes(port) || (n.kind === "until" && finish.level > n.level + 1)
+    );
+    const finishLane = nodes.some(n => Object.keys(n.outputs).some(port => usesFinishLane(n, port))) ? GUTTER : 0;
+    const width = finishLane + Math.max(...Array.from(levels.values(), rowWidth));
     for (const [level, row] of levels) {
-        let left = (width + holdoutLane - rowWidth(row) + GUTTER) / 2;
+        let left = (width + finishLane - rowWidth(row) + GUTTER) / 2;
         for (const n of row) {
             n.x = left;
             n.y = 20 + ROW * level;
@@ -51,7 +54,7 @@ function arrange(steps) {
         const targets = Object.values(n.outputs).map(id => byId.get(id || 0)).filter(Boolean);
         if (targets.length && targets.some(t => t.id) && levels.get(n.level).length === 1) {
             const center = targets.reduce((sum, t) => sum + t.x + t.width / 2, 0) / targets.length;
-            n.x = Math.min(width - n.width, Math.max(holdoutLane, center - n.width / 2));
+            n.x = Math.min(width - n.width, Math.max(finishLane, center - n.width / 2));
         }
         n.style = `left:${n.x}px;top:${n.y}px;width:${n.width}px;height:${HEIGHT}px`;
     }
@@ -69,10 +72,10 @@ function arrange(steps) {
             const tx = target.x + target.width / 2;
             const ty = target.y;
             const middle = y + (ty - y) / 2;
-            if (n.locked_ports?.includes(port) && !target.id) {
+            if (usesFinishLane(n, port)) {
                 const lane = GUTTER / 2;
                 const end = ty + HEIGHT / 2;
-                edges.push({ key: n.id + port, port: "holdout",
+                edges.push({ key: n.id + port, port: n.locked_ports?.includes(port) ? "holdout" : port,
                     path: `M ${x} ${y} Q ${x} ${y + 14} ${x - 14} ${y + 14} H ${lane + 10} Q ${lane} ${y + 14} ${lane} ${y + 24} V ${end - 10} Q ${lane} ${end} ${lane + 10} ${end} H ${target.x - 4}` });
                 continue;
             }
