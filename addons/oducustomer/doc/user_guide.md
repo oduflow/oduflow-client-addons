@@ -154,6 +154,6 @@ To start a second campaign after an upgrade, create a dynamic segment. Set Profi
 
 ## Trace a campaign or a contact
 
-Turn on Trace campaign in the campaign's Schedule section to follow its participants, including in an already scheduled campaign. For one person across campaigns, turn on Trace contact in the profile's Identity section. Either switch enables diagnostics for matching work. Both are off by default. Switch tracing off after investigating. It starts with the next observed activity.
+Open Schedule on a campaign or Identity on a contact. Choose 30 min to trace the next half hour. The form shows the end time in your time zone and returns to Off at expiry. Press 30 min again to restart the half hour, Continuous to keep tracing, or Stop to end tracing for this record. Campaign tracing covers its participants, including after publication. Contact tracing follows that person across campaigns. Both start off. If both apply, tracing continues while either is active.
 
 Use Participants → View path for the recorded business history. For a detailed investigation, give the administrator the record ID from the Odoo URL and the approximate time. The logs show the evaluated conditions, chosen route, next step, waits and delivery outcomes.

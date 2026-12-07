@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=b6cf373eb99c lang=pl -->
+<!-- i18n source=admin_guide.md sha=4c9a19a84c3d lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw publiczny adres HTTPS usługi w Email service. Wszystkie odnośniki modułu przeznaczone dla odbiorców korzystają z tego adresu. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -55,6 +55,6 @@ W Oduflow użyj dziennika środowiska Odoo i dziennika kontenera oducustomer-ser
 docker logs --since 1h oduflow-1-svc-oducustomer-service 2>&1 | sed -n 's/^.*OC_TRACE //p' | jq -c 'select(.journey_id == 18504)'
 ```
 
-Odoo zapisuje obserwacje od razu. Usługa kopiuje zatwierdzone wpisy podczas zwykłego pobierania zadań. Pole trace_id pozwala rozpoznać kopie i powtórzenia. Własne wpisy SMTP usługi mają origin service. Przy śledzeniu kliknięć i otwarć czas rejestracji może różnić się od czasu przetworzenia partii. Przerwa w pracy usługi może opóźnić kopiowanie. Po 24 godzinach okresowe czyszczenie może usunąć oczekujące wpisy. Retencję dzienników aplikacji określa konfiguracja hosta. Pobrana już wysyłka może zakończyć rejestrację z ustawieniem obowiązującym w chwili pobrania.
+Odoo zapisuje obserwacje od razu. Usługa kopiuje zatwierdzone wpisy podczas zwykłego pobierania zadań. Pole trace_id pozwala rozpoznać kopie i powtórzenia. Własne wpisy SMTP usługi mają origin service. Przy śledzeniu kliknięć i otwarć czas rejestracji może różnić się od czasu przetworzenia partii. Przerwa w pracy usługi może opóźnić kopiowanie. Po 24 godzinach okresowe czyszczenie może usunąć oczekujące wpisy. Retencję dzienników aplikacji określa konfiguracja hosta. Przed każdym lokalnym wpisem SMTP usługa sprawdza termin, również dla wcześniej pobranej wysyłki. Ręczne zmiany obowiązują od następnego pobrania zadania. Wpisy zarejestrowane przed upływem terminu mogą pojawić się w dzienniku usługi później. Czas obserwacji wskazuje observed_at.
 
 Dzienniki zawierają wewnętrzne identyfikatory rekordów i nazwy kroków ze scenariusza. Unikaj danych osobowych w tych nazwach. Pola śladu pomijają treść wiadomości, adresy odbiorców, dane zdarzeń, wartości porównań, adresy śledzące i dane uwierzytelniające. Śledzenie dużej kampanii zwiększa liczbę wpisów dla każdego uczestnika.

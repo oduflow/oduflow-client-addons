@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=fbe33742eab0 lang=pl -->
+<!-- i18n source=user_guide.md sha=c981a794cf93 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -155,6 +155,6 @@ Aby uruchomić drugą kampanię po zmianie planu, utwórz segment dynamiczny. Wp
 
 ## Śledzenie kampanii lub kontaktu
 
-Włącz Trace campaign w sekcji Schedule kampanii, aby śledzić jej uczestników. Przełącznik działa również po zaplanowaniu kampanii. Aby śledzić jedną osobę w wielu kampaniach, włącz Trace contact w sekcji Identity jej profilu. Wystarczy jeden z tych przełączników. Domyślnie oba są wyłączone. Wyłącz śledzenie po zakończeniu analizy. Rejestracja zaczyna się od następnej zaobserwowanej aktywności.
+Otwórz sekcję Schedule kampanii lub Identity kontaktu. Wybierz 30 min, aby rozpocząć śledzenie na pół godziny. Formularz pokaże godzinę zakończenia w Twojej strefie czasowej, a po upływie tego czasu stan Off. Ponowne kliknięcie 30 min rozpoczyna nowe pół godziny. Continuous włącza śledzenie na stałe, a Stop kończy je dla tego rekordu. Śledzenie kampanii obejmuje jej uczestników także po publikacji. Śledzenie kontaktu działa we wszystkich jego kampaniach. Domyślnie obie opcje są wyłączone. Jeśli obie mają zastosowanie, zapis trwa, dopóki przynajmniej jedna z nich jest aktywna.
 
 W Participants → View path znajdziesz historię uczestnika. Aby zbadać szczegóły, podaj administratorowi identyfikator rekordu z adresu Odoo i przybliżony czas. W dziennikach widać sprawdzone warunki, wybraną ścieżkę, następny krok, oczekiwanie i wynik wysyłki.
