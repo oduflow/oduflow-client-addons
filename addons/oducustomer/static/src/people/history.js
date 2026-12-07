@@ -11,10 +11,11 @@ const panels = {
         columns: [_t("Activity type"), _t("Activity name"), _t("Timestamp")],
         fields: ["kind", "name", "occurred_at", "event_id", "delivery_id", "journey_id"],
         types: { event: _t("Event"), attribute: _t("Attributes"), consent: _t("Consent"), message: _t("Email created"),
-            open: _t("Email opened"), click: _t("Link clicked"), journey: _t("Journey entered"), step: _t("Workflow step") } },
+            accepted: _t("SMTP accepted"), failed: _t("Email failed"), unknown: _t("Delivery unconfirmed"),
+            skipped: _t("Email skipped"), open: _t("Email opened"), click: _t("Link clicked"), journey: _t("Journey entered"), step: _t("Workflow step") } },
     sent: { model: "oducustomer.delivery", time: "create_date", kind: "state",
-        columns: [_t("Subject"), _t("Campaign"), _t("Status"), _t("Date created")],
-        fields: ["subject", "campaign_id", "state", "create_date"],
+        columns: [_t("Subject"), _t("Campaign"), _t("Recipient"), _t("Status"), _t("Date created")],
+        fields: ["subject", "campaign_id", "recipient_email", "state", "create_date"],
         types: { accepted: _t("SMTP accepted"), failed: _t("Failed"), unknown: _t("Unconfirmed") } },
     journeys: { model: "oducustomer.journey", time: "create_date", kind: "state",
         columns: [_t("Campaign"), _t("Status"), _t("Entered"), _t("Path")],
@@ -32,21 +33,27 @@ class PeopleHistory extends Component {
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
-        this.state = proxy({ rows: [], offset: 0, filter: "", from: "", to: "", more: false, loading: true });
+        this.state = proxy({ rows: [], offset: 0, filter: "", from: "", to: "", more: false, loading: true, failed: false, retry: 0 });
         useEffect(() => {
             const id = this.props.record.resId;
             const section = this.props.section;
             const { offset, filter, from, to } = this.state;
+            // Re-read after the attribute editor saves and the form reloads.
+            this.props.record.data.attributes;
+            this.state.retry;
             let current = true;
             const fetch = async () => {
                 if (!id) { this.state.rows = []; this.state.loading = false; return; }
                 this.state.loading = true;
+                this.state.failed = false;
                 try {
                     const rows = await this.load(id, section, offset, filter, from, to);
                     if (current) {
                         this.state.rows = rows.slice(0, this.limit);
                         this.state.more = rows.length > this.limit;
                     }
+                } catch {
+                    if (current) { this.state.failed = true; this.state.more = false; }
                 } finally {
                     if (current) { this.state.loading = false; }
                 }
@@ -59,10 +66,14 @@ class PeopleHistory extends Component {
     get limit() { return this.props.compact ? 4 : 20; }
     get panel() { return panels[this.props.section]; }
 
+    get columns() {
+        const columns = this.panel.columns;
+        return this.props.compact && this.props.section === "sent" ? columns.filter((_, i) => i !== 2) : columns;
+    }
+
     async load(id, section, offset, filter, from, to) {
         if (section === "segments") {
-            const rows = await this.orm.call("oducustomer.profile", "matching_segments", [[id]]);
-            return rows.slice(offset, offset + this.limit + 1);
+            return this.orm.call("oducustomer.profile", "matching_segments", [[id]], {offset, limit: this.limit + 1});
         }
         const panel = this.panel;
         const domain = [["profile_id", "=", id]];

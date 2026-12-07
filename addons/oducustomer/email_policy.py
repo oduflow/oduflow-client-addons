@@ -64,7 +64,9 @@ class Delivery(models.Model):
         scoped(
             "delivery.skipped", delivery=self, exit_journey=exit_journey, reason=reason
         )
-        self.write(dict(state="skipped", detail=reason))
+        self.write(
+            dict(state="skipped", detail=reason, finished_at=fields.Datetime.now())
+        )
         j = self.journey_id
         if j:
             j.visit_ids.filtered(lambda v: v.position == self.step_sequence).write(

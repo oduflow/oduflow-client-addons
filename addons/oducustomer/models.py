@@ -1083,6 +1083,7 @@ class Delivery(models.Model):
     )
     claim = fields.Char(copy=False, groups="oducustomer.group_worker")
     claimed_at = fields.Datetime()
+    finished_at = fields.Datetime(string="Delivery outcome at", readonly=True)
     detail = fields.Char()
 
     def _worker(self):
@@ -1151,13 +1152,14 @@ class Delivery(models.Model):
         )
         if stale:
             self.env.cr.execute(
-                """UPDATE oducustomer_delivery SET state='unknown'
+                """UPDATE oducustomer_delivery SET state='unknown',finished_at=statement_timestamp() AT TIME ZONE 'UTC'
                                    WHERE id = ANY(%s) AND state='sending' RETURNING journey_id""",
                 [stale.ids],
             )
             self.env["oducustomer.journey"].sudo().browse(
                 [r[0] for r in self.env.cr.fetchall() if r[0]]
             ).write({"state": "review"})
+            stale.invalidate_recordset(["state", "finished_at"], flush=False)
         self.env.cr.execute(
             """
             SELECT d.id FROM oducustomer_delivery d
@@ -1279,12 +1281,14 @@ class Delivery(models.Model):
         if outcome not in ("accepted", "unknown", "failed", "skipped"):
             raise ValidationError(self.env._("Unsupported delivery status."))
         self.env.cr.execute(
-            """UPDATE oducustomer_delivery SET state=%s, detail=%s
+            """UPDATE oducustomer_delivery SET state=%s, detail=%s, finished_at=statement_timestamp() AT TIME ZONE 'UTC'
                                WHERE id=%s AND claim=%s AND (state IN ('sending','unknown') OR (state='claimed' AND %s='skipped')) RETURNING journey_id""",
             [outcome, detail[:200], delivery_id, claim, outcome],
         )
         row = self.env.cr.fetchone()
-        self.browse(delivery_id).invalidate_recordset(["state", "detail"], flush=False)
+        self.browse(delivery_id).invalidate_recordset(
+            ["state", "detail", "finished_at"], flush=False
+        )
         if row:
             scoped(
                 "delivery.finished",

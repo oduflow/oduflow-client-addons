@@ -439,6 +439,17 @@ class TestEmailCampaign(TransactionCase):
         )
         self.assertIn("copied, delete", activity.mapped("name"))
         self.assertTrue(j.create_date)
+        self.assertTrue(self.delivery.authorize_send(job["id"], job["claim"]))
+        self.delivery.finish(job["id"], job["claim"], "accepted")
+        outcome = self.env["oducustomer.profile.activity"].search(
+            [
+                ("profile_id", "=", self.profile.id),
+                ("kind", "=", "accepted"),
+                ("delivery_id", "=", job["id"]),
+            ]
+        )
+        self.assertEqual(len(outcome), 1)
+        self.assertTrue(outcome.occurred_at)
 
     def test_batch_validation_empty_audience_and_attribute_editor(self):
         c = self.campaign([dict(kind="batch")])

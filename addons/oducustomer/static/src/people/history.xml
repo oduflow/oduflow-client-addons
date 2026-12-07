@@ -11,6 +11,7 @@
             <label class="d-flex flex-column gap-1">Through<input type="date" class="form-control" t-att-min="this.state.from" t-on-change="(ev) => this.filter('to', ev.target.value)"/></label>
         </div>
         <div t-if="this.state.loading" class="text-muted py-2">Loading…</div>
+        <div t-elif="this.state.failed" class="text-muted">Could not load this section. <button type="button" class="btn btn-link p-0" t-on-click="() => this.state.retry++">Retry</button></div>
         <t t-elif="this.props.section === 'segments'">
             <div class="d-flex flex-wrap gap-2" t-if="this.state.rows.length">
                 <button t-foreach="this.state.rows" t-as="row" t-key="row.id" type="button" class="btn btn-outline-secondary btn-sm" t-out="row.name" t-on-click="() => this.open(row)"/>
@@ -18,12 +19,12 @@
         </t>
         <div t-elif="this.state.rows.length" class="table-responsive">
             <table class="table table-sm table-hover align-middle"><thead><tr>
-                <th t-foreach="this.panel.columns" t-as="col" t-key="col" class="text-muted fw-normal" t-out="col"/>
+                <th t-foreach="this.columns" t-as="col" t-key="col" class="text-muted fw-normal" t-out="col"/>
             </tr></thead><tbody><tr t-foreach="this.state.rows" t-as="row" t-key="row.id">
                 <t t-if="this.props.section === 'activity'">
                     <td t-out="this.panel.types[row.kind]"/><td><button type="button" t-if="row.event_id or row.delivery_id or row.journey_id" class="btn btn-link p-0 text-start" t-on-click="() => this.open(row)" t-out="row.name"/><span t-else="" t-out="row.name"/></td><td t-out="this.date(row.occurred_at)"/>
                 </t><t t-elif="this.props.section === 'sent'">
-                    <td><button type="button" class="btn btn-link p-0 text-start" t-out="row.subject" t-on-click="() => this.open(row)"/></td><td t-out="row.campaign_id[1]"/><td t-out="this.panel.types[row.state]"/><td t-out="this.date(row.create_date)"/>
+                    <td><button type="button" class="btn btn-link p-0 text-start" t-out="row.subject" t-on-click="() => this.open(row)"/></td><td t-out="row.campaign_id[1]"/><td t-if="!this.props.compact" t-out="row.recipient_email || '—'"/><td t-out="this.panel.types[row.state]"/><td t-out="this.date(row.create_date)"/>
                 </t><t t-elif="this.props.section === 'journeys'">
                     <td t-out="row.campaign_id[1]"/><td t-out="this.panel.types[row.state]"/><td t-out="this.date(row.create_date)"/><td><button type="button" class="btn btn-link p-0" t-on-click="() => this.open(row)">View path</button></td>
                 </t><t t-else=""><td t-out="row.name"/><td t-out="this.date(row.create_date)"/></t>

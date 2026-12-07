@@ -51,29 +51,51 @@ class Profile(models.Model):
             context={"default_profile_id": self.id},
         )
 
-    def matching_segments(self):
+    def matching_segments(self, offset=0, limit=21):
         self.ensure_one()
         self.check_access("read")
+        if (
+            type(offset) is not int
+            or offset < 0
+            or type(limit) is not int
+            or not 1 <= limit <= 51
+        ):
+            raise ValidationError(self.env._("Choose a valid segment page."))
         if not self.subscribed:
             return []
-        segments = self.env["oducustomer.segment"].search(
-            [("kind", "=", "domain")], order="name,id"
-        )
-        # Each predicate looks up this one profile. Combine lookups in bounded SQL statements.
-        matched = []
-        for page in segments.grouped(lambda s: s.id // 50).values():
+        segments = self.env["oducustomer.segment"]
+        after = 0
+        result = []
+        while len(result) < limit:
+            page = segments.search(
+                [("kind", "=", "domain"), ("id", ">", after)], order="id", limit=50
+            )
+            if not page:
+                break
+            after = page[-1].id
+            # Combine at most 50 indexed single-profile lookups in one statement.
             clauses = []
-            for seg in page:
+            for segment in page:
                 query = self._search(
-                    seg._audience_domain() & fields.Domain("id", "=", self.id)
+                    segment._audience_domain() & fields.Domain("id", "=", self.id)
                 )
                 clauses.append(
-                    SQL("SELECT %s WHERE EXISTS (%s)", seg.id, query.select())
+                    SQL("SELECT %s AS id WHERE EXISTS (%s)", segment.id, query.select())
                 )
-            matched.extend(
-                i for (i,) in self.env.execute_query(SQL(" UNION ALL ").join(clauses))
-            )
-        return segments.browse(matched).sorted(lambda s: (s.name, s.id)).read(["name"])
+            matches = [
+                i
+                for (i,) in self.env.execute_query(
+                    SQL(
+                        "SELECT id FROM (%s) matches ORDER BY id",
+                        SQL(" UNION ALL ").join(clauses),
+                    )
+                )
+            ]
+            result.extend(matches[offset : offset + limit - len(result)])
+            offset = max(0, offset - len(matches))
+            if len(page) < 50:
+                break
+        return segments.browse(result).read(["name"])
 
 
 class Change(models.Model):
@@ -135,7 +157,14 @@ class Activity(models.Model):
         "oducustomer.event": ["name", "profile_id", "create_date", "source_journey_id"],
         "oducustomer.consent": ["profile_id", "create_date", "subscribed", "topics"],
         "oducustomer.attribute.change": ["profile_id", "create_date", "name"],
-        "oducustomer.delivery": ["profile_id", "create_date", "subject", "journey_id"],
+        "oducustomer.delivery": [
+            "profile_id",
+            "create_date",
+            "subject",
+            "journey_id",
+            "finished_at",
+            "state",
+        ],
         "oducustomer.tracker": ["delivery_id", "last_at", "kind", "hits"],
         "oducustomer.journey": ["campaign_id", "profile_id", "create_date"],
         "oducustomer.campaign": ["name"],
@@ -151,6 +180,10 @@ class Activity(models.Model):
             ("consent", "Consent"),
             ("attribute", "Attributes"),
             ("message", "Email created"),
+            ("accepted", "SMTP accepted"),
+            ("failed", "Email failed"),
+            ("unknown", "Delivery unconfirmed"),
+            ("skipped", "Email skipped"),
             ("open", "Email opened"),
             ("click", "Link clicked"),
             ("journey", "Journey entered"),
@@ -180,6 +213,8 @@ class Activity(models.Model):
                 FROM oducustomer_journey j JOIN oducustomer_campaign c ON c.id=j.campaign_id WHERE j.create_date IS NOT NULL
             UNION ALL SELECT v.id::bigint*8+6,j.profile_id,v.create_date,'step',v.label,NULL,NULL,j.id
                 FROM oducustomer_visit v JOIN oducustomer_journey j ON j.id=v.journey_id
+            UNION ALL SELECT id::bigint*8+7,profile_id,finished_at,state,subject,NULL,id,journey_id
+                FROM oducustomer_delivery WHERE finished_at IS NOT NULL AND state IN ('accepted','failed','skipped','unknown')
         )""",
             to_flush=(
                 self.env[m]._fields[f]
