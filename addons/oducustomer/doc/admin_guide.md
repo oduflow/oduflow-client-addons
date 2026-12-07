@@ -63,3 +63,5 @@ Logs include internal record IDs and configured workflow labels. Keep personal i
 Batch Update uses the service’s normal private claim poll. While a journey is Processing batch, committed pages survive a worker restart. Inspect View path for the affected and selected totals after completion. For a live investigation enable a timed trace on the source campaign or a target contact.
 
 Marketers can see previous values in a contact’s Attributes tab, even after a value is removed. Older history entries show the saved names and indicate that values were not recorded. Older enrollments can lack an entry timestamp, and older deliveries can lack an outcome timestamp. The contact workspace displays available records. Tracking activity shows the latest observation per tracking target. Open the delivery to see its hit counts.
+
+Older history rows show the executing Odoo account when available. They can identify a service account, but the campaign and step were first captured with this update.

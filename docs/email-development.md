@@ -99,3 +99,5 @@ For timed tracing, click 30 min on each synthetic fixture and verify a deadline 
 To verify Batch Update, trigger a single enrollment against a segment larger than one 25-profile page. Use a second event campaign restricted to two synthetic recipients. Replay the initiating event, inspect the source visit totals, check one event per eligible target, and compare the two captures in Mailpit. In People inspect the six tabs, change a custom attribute, filter Sent and Activity, and open a journey path.
 
 For attribute history, edit a key on an unsubscribed synthetic contact and check both columns after adding, changing and removing it. Include a JSON null to distinguish a stored null from a missing key, and open a names-only entry saved before the upgrade.
+
+To check attribution, edit a key as a marketer, then run a data-only event campaign with a person step and a batch step touching that contact. In Attributes verify the user, campaign link and the published number and label of each step. An older change should still display its recorded account.
