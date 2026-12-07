@@ -166,7 +166,12 @@ class Journey(models.Model):
         return True
 
     def _apply_batch_targets(self, step, members):
-        profiles = self.env["oducustomer.profile"].search(
+        profiles = self.env["oducustomer.profile"]
+        if step["batch_action"] == "attributes":
+            profiles = profiles._at_workflow_step(
+                self.campaign_id, step, self.position + 1
+            )
+        profiles = profiles.search(
             [("id", "in", members), ("subscribed", "=", True)], order="id"
         )
         affected = 0

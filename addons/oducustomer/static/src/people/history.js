@@ -23,8 +23,8 @@ const panels = {
         types: { waiting: _t("Waiting"), sending: _t("Sending"), review: _t("Needs review"), done: _t("Completed"),
             batch: _t("Processing batch"), exit: _t("Exited"), draft: _t("Awaiting email approval") } },
     changes: { model: "oducustomer.attribute.change", time: "create_date",
-        columns: [_t("Attribute"), _t("Old value"), _t("New value"), _t("Timestamp")],
-        fields: ["name", "value_changes", "create_date"] },
+        columns: [_t("Attribute"), _t("Old value"), _t("New value"), _t("Changed by"), _t("Timestamp")],
+        fields: ["name", "value_changes", "create_uid", "workflow_campaign_id", "workflow_source", "create_date"] },
 };
 
 class PeopleHistory extends Component {
@@ -89,6 +89,11 @@ class PeopleHistory extends Component {
 
     date(value) { return value ? formatDateTime(deserializeDateTime(value)) : "—"; }
     filter(key, value) { this.state.offset = 0; this.state[key] = value; }
+
+    openCampaign(id) {
+        return this.action.doAction({ type: "ir.actions.act_window", res_model: "oducustomer.campaign",
+            res_id: id, views: [[false, "form"]], target: "current" });
+    }
 
     async open(row) {
         const section = this.props.section;

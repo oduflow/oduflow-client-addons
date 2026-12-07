@@ -79,8 +79,11 @@ class Step(models.Model):
 class Journey(models.Model):
     _inherit = "oducustomer.journey"
 
-    def _update_person(self, step):
-        target = self.profile_id
+    def _update_person(self, step, position):
+        profiles = self.env["oducustomer.profile"]._at_workflow_step(
+            self.campaign_id, step, position
+        )
+        target = profiles.browse(self.profile_id.id)
         if step["person_target"] != "current":
             payload = self.entry_event_id.payload or {}
             key = step["person_key"]
@@ -88,7 +91,6 @@ class Journey(models.Model):
             if not isinstance(external_id, str) or not external_id.strip():
                 return "missing_person"
             external_id = external_id.strip()
-            profiles = self.env["oducustomer.profile"]
             target = profiles.search([("external_id", "=", external_id)], limit=1)
             if not target:
                 if step["email_source"] == "none":

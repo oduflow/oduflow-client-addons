@@ -926,7 +926,7 @@ class Journey(models.Model):
                 )
                 return
             elif kind == "person":
-                outcome = self._update_person(step)
+                outcome = self._update_person(step, offset + 1)
             elif kind == "segment_update":
                 segment = self.env["oducustomer.segment"].browse(step["segment"])
                 if segment.kind != "manual":

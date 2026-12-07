@@ -1,10 +1,18 @@
 """Contact workspace. Activity is read from existing business records."""
 
 import json
+from typing import NamedTuple
 
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 from odoo.tools import SQL
+
+
+class _AttributeStep(NamedTuple):
+    campaign_id: int
+    campaign: str
+    number: int
+    label: str
 
 
 def _value_changes(before, after, source):
@@ -25,8 +33,15 @@ def _value_changes(before, after, source):
 class Profile(models.Model):
     _inherit = "oducustomer.profile"
 
+    def _at_workflow_step(self, campaign, step, number):
+        origin = _AttributeStep(campaign.id, campaign.name, number, step["label"])
+        return self.with_context(oducustomer_attribute_step=origin)
+
     def _record_attribute_changes(self, previous, watched):
         rows = []
+        # Only the workflow runner can supply this Python type. RPC context is client input.
+        origin = self.env.context.get("oducustomer_attribute_step")
+        workflow = isinstance(origin, _AttributeStep)
         identity_fields = watched - {"attributes"}
         for profile in self:
             old = previous.get(profile.id, {})
@@ -51,7 +66,17 @@ class Profile(models.Model):
                 keys = sorted({item["key"] or '""' for item in delta})
                 rows.append(
                     dict(
-                        profile_id=profile.id, name=", ".join(keys), value_changes=delta
+                        profile_id=profile.id,
+                        name=", ".join(keys),
+                        value_changes=delta,
+                        workflow_campaign_id=origin.campaign_id if workflow else False,
+                        workflow_source=dict(
+                            campaign=origin.campaign,
+                            number=origin.number,
+                            label=origin.label,
+                        )
+                        if workflow
+                        else False,
                     )
                 )
         if rows:
@@ -141,6 +166,10 @@ class Change(models.Model):
     )
     name = fields.Char(required=True)
     value_changes = fields.Json(readonly=True)
+    workflow_campaign_id = fields.Many2one(
+        "oducustomer.campaign", readonly=True, ondelete="set null"
+    )
+    workflow_source = fields.Json(readonly=True)
 
 
 class EditAttribute(models.TransientModel):

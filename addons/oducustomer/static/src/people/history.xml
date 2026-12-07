@@ -1,4 +1,16 @@
 <templates>
+<t t-name="oducustomer.AttributeChangeAuthor">
+    <td class="text-break">
+        <t t-if="row.workflow_source">
+            <button type="button" class="btn btn-link p-0 text-start" t-if="row.workflow_campaign_id"
+                    t-on-click="() => this.openCampaign(row.workflow_campaign_id[0])" t-out="row.workflow_source.campaign"/>
+            <span t-else="" t-out="row.workflow_source.campaign"/>
+            <small class="d-block text-muted">Workflow · Step <t t-out="row.workflow_source.number"/> · <t t-out="row.workflow_source.label"/></small>
+        </t>
+        <span t-elif="row.create_uid" t-out="row.create_uid[1]"/>
+        <span t-else="" class="text-muted">Unknown</span>
+    </td>
+</t>
 <t t-name="oducustomer.PeopleHistory">
     <div class="my-2">
         <div t-if="!this.props.compact and this.panel?.types" class="d-flex flex-wrap gap-3 align-items-end mb-3">
@@ -27,10 +39,12 @@
                         <td class="text-break"><span t-out="change.key || '&quot;&quot;'"/><small t-if="change.source === 'field'" class="d-block text-muted">Profile field</small></td>
                         <td class="text-break"><code t-if="change.old !== undefined" class="text-body" t-out="change.old"/><span t-else="" class="text-muted">Not set</span></td>
                         <td class="text-break"><code t-if="change.new !== undefined" class="text-body" t-out="change.new"/><span t-else="" class="text-muted">Not set</span></td>
+                        <t t-call="oducustomer.AttributeChangeAuthor"/>
                         <td t-out="this.date(row.create_date)"/>
                     </tr>
                     <tr t-if="!row.value_changes">
                         <td class="text-break" t-out="row.name"/><td colspan="2" class="text-muted">Values were not recorded</td>
+                        <t t-call="oducustomer.AttributeChangeAuthor"/>
                         <td t-out="this.date(row.create_date)"/>
                     </tr>
                 </t>

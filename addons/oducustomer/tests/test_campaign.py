@@ -437,6 +437,11 @@ class TestEmailCampaign(TransactionCase):
         self.assertTrue(
             {"attribute", "event", "consent"} <= set(activity.mapped("kind"))
         )
+        changed_targets = self.env["oducustomer.attribute.change"].search(
+            [("profile_id", "in", people.ids), ("workflow_campaign_id", "=", source.id)]
+        )
+        self.assertEqual(set(changed_targets.profile_id.ids), set(people[:2].ids))
+        self.assertEqual([c.workflow_source["number"] for c in changed_targets], [1, 1])
         self.assertIn("copied, delete", activity.mapped("name"))
         batch_change = self.env["oducustomer.attribute.change"].search(
             [("profile_id", "=", people[0].id), ("name", "=", "copied, delete")]
@@ -460,6 +465,112 @@ class TestEmailCampaign(TransactionCase):
         )
         self.assertEqual(len(outcome), 1)
         self.assertTrue(outcome.occurred_at)
+
+    def test_attribute_history_author_and_workflow_steps(self):
+        history = self.env["oducustomer.attribute.change"]
+        marketer = (
+            self.env["res.users"]
+            .with_context(no_reset_password=True)
+            .create(
+                dict(
+                    login="history-marketer",
+                    name="History Marketer",
+                    group_ids=[
+                        Command.set(
+                            [
+                                self.env.ref("base.group_user").id,
+                                self.env.ref("oducustomer.group_marketer").id,
+                            ]
+                        )
+                    ],
+                )
+            )
+        )
+        profile = self.profile.with_user(marketer).with_context(
+            oducustomer_attribute_step={
+                "campaign_id": 123,
+                "number": 2,
+                "label": "fake",
+            },
+            default_workflow_source={"number": 99},
+            default_workflow_campaign_id=123,
+        )
+        profile.write({"attributes": {"tier": "manual"}})
+        manual = history.search([("profile_id", "=", profile.id)], limit=1)
+        self.assertEqual(manual.create_uid, marketer)
+        self.assertFalse(manual.workflow_source)
+        self.assertFalse(manual.workflow_campaign_id)
+
+        def step(label, value, **kw):
+            return dict(
+                kind="person",
+                label=label,
+                assignment_ids=[Command.create(dict(key="tier", value=value))],
+                **kw,
+            )
+
+        campaign = self.campaign(
+            [
+                step(
+                    "Create owner",
+                    "new",
+                    person_target="fixed",
+                    person_key="audit-owner",
+                    person_email_source="fixed",
+                    person_email="audit-owner@example.test",
+                ),
+                step("Promote participant", "pro"),
+                step(
+                    "Update owner",
+                    "updated",
+                    person_target="fixed",
+                    person_key="audit-owner",
+                ),
+                dict(
+                    kind="batch",
+                    label="Batch tier",
+                    batch_segment_id=self.segment.id,
+                    assignment_ids=[Command.create(dict(key="tier", value="batch"))],
+                ),
+            ]
+        )
+        campaign.action_schedule()
+        self.delivery.claim_batch()
+        self.delivery.claim_batch()
+        owner = self.env["oducustomer.profile"].search(
+            [("external_id", "=", "audit-owner")]
+        )
+        changes = history.search(
+            [("workflow_campaign_id", "=", campaign.id)], order="id"
+        )
+        self.assertEqual(
+            changes.mapped("workflow_source"),
+            [
+                {"campaign": campaign.name, "number": pos, "label": label}
+                for pos, label in enumerate(
+                    [
+                        "Create owner",
+                        "Promote participant",
+                        "Update owner",
+                        "Batch tier",
+                    ],
+                    1,
+                )
+            ],
+        )
+        self.assertEqual(
+            [r.profile_id.id for r in changes],
+            [owner.id, profile.id, owner.id, profile.id],
+        )
+        self.assertEqual(changes.create_uid, self.user)
+        self.assertFalse(manual.workflow_source)
+        profile.write({"attributes": {"tier": "batch"}})
+        self.assertEqual(
+            history.search_count(
+                [("id", ">", changes[-1].id), ("profile_id", "=", profile.id)]
+            ),
+            0,
+        )
 
     def test_attribute_history_keeps_typed_values_per_profile(self):
         history = self.env["oducustomer.attribute.change"]
