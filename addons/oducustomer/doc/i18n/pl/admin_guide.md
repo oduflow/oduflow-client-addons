@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=08a30f866cad lang=pl -->
+<!-- i18n source=admin_guide.md sha=b3ad57eeb0ee lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw i zablokuj publiczny bazowy URL, aby odnośniki do preferencji były poprawne. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -38,3 +38,5 @@ Gdy brakuje otwarcia lub kliknięcia, sprawdź ustawienia kampanii i kartę Trac
 Jako administrator systemu otwórz OduCustomer → Email service. Ustaw publiczny adres HTTPS do śledzenia oraz maksymalną liczbę równoczesnych żądań do Odoo, liczbę celów w partii i odstęp między wysyłkami. Domyślne wartości to 1 połączenie, 250 różnych celów i 5 sekund. Gdy Odoo jest dostępne, usługa sprawdza ustawienia co dziesięć sekund. Większa równoległość może zająć dodatkowe procesy robocze Odoo. Osobne połączenie WebSocket odbiera powiadomienia sterujące.
 
 Przechowuj kolejkę śledzenia na trwałym wolumenie z prawem zapisu. Zachowuj katalog tokenów i niepotwierdzone partie podczas aktualizacji. Do wykonywania kopii używaj interfejsu kopii zapasowych SQLite. Opis wdrożenia zawiera regułę routingu dla starego hosta, sposób montowania poświadczeń oraz procedurę odtwarzania.
+
+W Email service sekcja Tracking queue pokazuje liczbę przyjętych otwarć i kliknięć oczekujących na potwierdzenie z Odoo. Każde powtórne żądanie liczy się osobno. Licznik obejmuje także zdarzenia w partiach oczekujących na odpowiedź lub ponowienie. Otwarty formularz odświeża się co dziesięć sekund i pokazuje czas ostatniego raportu w strefie czasowej użytkownika. Do chwili otrzymania pierwszego raportu wyświetla komunikat o oczekiwaniu. Po minucie bez raportu pojawia się ostrzeżenie, że widoczna liczba to ostatnia znana wartość. Zero w aktualnym raporcie oznacza, że w chwili pomiaru kolejka była pusta.
