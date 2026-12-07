@@ -97,7 +97,10 @@ class Campaign(models.Model):
                 members,
             )
         )
-        return self.env.cr.rowcount
+        count = self.env.cr.rowcount
+        if count:
+            self.invalidate_recordset(["journey_ids", "participant_count"], flush=False)
+        return count
 
     def _enroll(self, profile=None, request_id=None, entry_event_id=None):
         domain = self.segment_id._audience_domain()
