@@ -12,6 +12,7 @@ AUTO_STATES = [
     ("winner", "Automatic winner"),
     ("none", "No winner determined"),
     ("manual", "Manually selected"),
+    ("closed", "Closed"),
 ]
 
 
@@ -423,6 +424,7 @@ class PathResult(models.Model):
                        s.success_event, s.attribution_days, s.winner_route_id IS NOT NULL AS has_winner,
                        r.id=s.winner_route_id AS is_winner, s.winner_uid, s.winner_at,
                        CASE WHEN s.winner_mode='auto' THEN CASE
+                            WHEN s.winner_route_id IS NOT NULL AND r.id<>s.winner_route_id THEN 'closed'
                             WHEN s.winner_uid IS NOT NULL THEN 'manual'
                             WHEN s.winner_route_id IS NOT NULL THEN 'winner'
                             WHEN s.evaluated_at IS NOT NULL THEN 'none'
