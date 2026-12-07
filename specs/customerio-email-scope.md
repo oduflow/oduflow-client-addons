@@ -32,3 +32,5 @@ The workflow can also write per-enrollment attributes and use them in later cond
 Send Event bridges workflows through a named profile event. The downstream campaign receives its properties as triggering event data. Conditional steps and existing audience and consent checks govern subsequent mail.
 
 Automatic winner selection closes the statistical sample at a fixed time, waits for its last conversion window and selects a path only when its lead clears the required margin against every other path. The default is manual selection.
+
+Wait Until can check several named paths in order with separate conditions and a shared timeout. The participant history records the chosen path.

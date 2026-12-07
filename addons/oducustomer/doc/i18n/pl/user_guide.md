@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=8436eeafb424 lang=pl -->
+<!-- i18n source=user_guide.md sha=66b64164cb96 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -112,3 +112,9 @@ Na karcie Path experiment w wersji roboczej kampanii ustaw Winner selection na A
 Odoo czeka na zakończenie okresu pomiaru ostatniej osoby w próbie. W tym czasie nowe osoby trafiają na ścieżki według początkowych udziałów. Włącz kolumnę After close, aby zobaczyć liczbę takich osób. Gdy porównanie wskaże zwycięzcę, nowi uczestnicy trafiają na zwycięską ścieżkę. Dotychczasowi uczestnicy zachowują przydział, również ci, którzy dotarli po zamknięciu naboru. Wygrana grupy kontrolnej kieruje nowe osoby do Finish.
 
 W zakładce Path experiments wybierz Decision details, aby sprawdzić cel, minimum, czas zamknięcia i zapisane wyniki. Przewaga lidera musi przekroczyć wskazany próg względem każdej pozostałej ścieżki. Jeśli któraś grupa jest za mała lub porównanie nie jest rozstrzygające, pojawia się status No winner determined. Początkowe udziały nadal obowiązują. Marketer może wówczas sam wybrać ścieżkę przyciskiem Choose winner. Zapis automatycznej decyzji pozostaje dostępny.
+
+## Oczekiwanie na kilka wyników
+
+W roboczym schemacie dodaj Wait Until, wybierz Ordered paths i ustaw czas oczekiwania w minutach. Na karcie Wait paths dodaj nazwaną ścieżkę, wybierz cel i dodaj co najmniej jeden warunek. Grupy reguł działają tak samo jak w rozgałęzieniach. Pusty cel kończy ścieżkę uczestnika. Osobno wybierz cel po upływie czasu.
+
+Przeciągnij ścieżki, aby ustalić ich priorytet. Przy każdym sprawdzeniu wygrywa pierwsza pasująca ścieżka. Dla zaproszenia na webinar umieść rejestrację nad prośbą o program. Rejestracja zakończy wtedy ścieżkę uczestnika także po spełnieniu obu warunków. Po upływie czasu skieruj uczestnika do przypomnienia. W Participants → View path zobaczysz nazwę wybranej ścieżki lub wpis Timed out.

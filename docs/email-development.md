@@ -69,3 +69,7 @@ Publish a follow-up email campaign for an isolated synthetic segment using a uni
 ## Verify automatic experiment decisions
 
 Use a synthetic segment, distinct Mailpit subjects and independent goal names for three campaigns. Arrange a treatment lead, a holdout lead and a tie. For accelerated development checks, shift only the dedicated synthetic first visits and goal timestamps to complete a measurement window. Keep the enrollment deadline and the service evaluation on the real clock. After closure, check a late entrant, the decision evidence, re-entry and the exact per-address subject counts for first-time entrants. Campaigns 1024, 1026 and 1027 on the development stack contain these cases. Campaign 1025 is the editable example.
+
+## Verify an ordered Wait Until
+
+Campaign 1296 sends an invitation to four synthetic workshop profiles. Verify that each reaches the wait, restart the worker and confirm the same deadlines. Register one, visit the invitation’s tracking link for another, and record both registration and a programme request for a third in one transaction. Allow the last deadline to expire. Compare participant paths with Mailpit by recipient and subject. Draft 1297 is the editable copy.

@@ -86,3 +86,7 @@ A ninth card writes fixed text or copies top-level profile, entry event and jour
 ## Send Event delivered
 
 The tenth card records an event on the current participant or a selected existing profile. It supports attribute rows, fixed JSON properties, conditional execution and a sample-enrollment preview. Event intake can enroll a downstream campaign, release a conditional wait or satisfy an experiment goal. Published and editable examples are recorded in the [December 7 verification](../log/2026-12-07-oducustomer-20-email.md).
+
+## Ordered Wait Until paths delivered
+
+Wait Until now supports named paths with individual rule groups, priority ordering and a separate timeout. The workflow can finish or continue on each output. A matching path takes precedence over timeout for timestamped evidence within the deadline. Elapsed delays per path and waits relative to a trigger timestamp remain open.

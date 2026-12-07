@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=168463cb6215 lang=pl -->
+<!-- i18n source=admin_guide.md sha=c378f90896c3 lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw i zablokuj publiczny bazowy URL, aby odnośniki do preferencji były poprawne. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -28,3 +28,5 @@ Użytkownik grupy Customer Marketing z uprawnieniami do edycji kampanii może po
 Kampania wyzwalana zdarzeniem stosuje reguły odbiorców i zapisów do profilu docelowego. Wysyłka wiadomości podlega zwykłym kontrolom zgody. Każda karta Send Event rejestruje najwyżej jedno zdarzenie w danym przebiegu, również przy ponowieniu przetwarzania. Nowy zapis przez API może utworzyć osobne zdarzenie. Aby sprawdzić pochodzenie zdarzenia, otwórz je na profilu docelowym i sprawdź pola Source enrollment i Workflow step.
 
 Usługa wysyłki sprawdza zamknięte eksperymenty podczas odświeżania segmentów, zwykle raz na minutę. Jedno z kolejnych odświeżeń kończy ocenę po zamknięciu naboru i upływie wszystkich okresów pomiaru w próbie. Po ponownym uruchomieniu usługa wznawia oczekujące oceny. Raport zachowuje liczebność próby, liczbę konwersji oraz czas decyzji. Przy kopiowaniu eksperymentu ustaw nowy termin zamknięcia.
+
+Po ponownym uruchomieniu usługi dostarczania sprawdź termin oczekiwania i wybraną ścieżkę w widoku Participants. Oczekujący uczestnicy zachowują kolejność ścieżek z opublikowanej kampanii i pierwotny termin.

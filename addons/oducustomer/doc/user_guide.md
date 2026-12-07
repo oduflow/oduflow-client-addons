@@ -111,3 +111,9 @@ On a draft Path experiment card, set Winner selection to Automatic, choose when 
 Odoo waits until the last sampled profile has had its full measurement window. Meanwhile new participants follow the published shares. Enable After close in the results table to see how many entered in this period. When the comparison is conclusive, new participants follow the winner. Earlier participants keep their assignments, including those who first arrived after closing. A winning holdout leads to Finish.
 
 Open Path experiments and select Decision details to see the goal, minimum, cutoff and recorded counts. The leading path must beat every other path by more than the displayed margin. If any path falls short of its minimum or the comparison is inconclusive, the result is No winner determined. The published shares continue until a marketer optionally uses Choose winner. The automatic decision record remains available.
+
+## Wait for several outcomes
+
+In a draft workflow, add Wait Until, choose Ordered paths and set a timeout in minutes. Under Wait paths, add a named path, choose its destination and add at least one condition. Use the same rule groups as on a branch. Leave the destination empty to finish the journey. Choose the timeout destination separately.
+
+Drag the paths into priority order. On each check the first matching path wins. For a workshop invitation, place Registered above Requested programme. Registration can then finish the journey even when the programme condition also matches. Connect the timeout to a reminder. Participants → View path shows the selected name or Timed out.

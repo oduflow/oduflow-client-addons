@@ -27,3 +27,5 @@ An API request can supply the initial journey attributes. Each enrollment can ov
 An event-triggered campaign applies its published audience and enrollment rules to the target profile. Email delivery uses the ordinary consent checks. Each Send Event step records at most one event per enrollment, even when processing is retried. A separate API enrollment can record a new event. For troubleshooting, open the event on the target profile and use Source enrollment and Workflow step to locate its origin.
 
 The delivery service checks closed automatic experiments during its regular segment refresh, normally once per minute. A later refresh completes the evaluation after the assignment boundary and all sampled observation windows have closed. A service restart resumes outstanding decisions. The report keeps the sample counts and time used for the decision. When duplicating an automatic experiment, set a new closing time on the copy.
+
+After restarting the delivery service, review the condition deadline and the selected path under Participants. Waiting enrollments resume using their original published path order and deadline.
