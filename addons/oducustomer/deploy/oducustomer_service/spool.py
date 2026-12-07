@@ -94,6 +94,14 @@ class Store:
                 result.append((key, payload))
         return result
 
+    def pending_events(self):
+        # Count accepted GETs, including batches kept until Odoo acknowledges them.
+        return self.db.execute("""
+            SELECT coalesce((SELECT sum(hits) FROM pending), 0)
+                 + coalesce((SELECT sum(json_extract(r.value, '$.hits'))
+                             FROM batch b, json_each(b.payload) r), 0)
+        """).fetchone()[0]
+
     def pending_since(self):
         # The outbox holds at most one export wave. Include failed, unacknowledged batches.
         return self.db.execute("""

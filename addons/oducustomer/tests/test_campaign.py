@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 from odoo import Command, fields
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import TransactionCase, tagged
 
 
@@ -294,6 +294,29 @@ class TestEmailCampaign(TransactionCase):
                 for t in self.delivery.tracking_targets(tracker.id - 1)
             )
         )
+
+    def test_tracking_queue_last_report(self):
+        snapshot = self.env.ref("oducustomer.tracking_queue")
+        self.assertFalse(snapshot.reported_at)
+        public = self.env.ref("base.public_user")
+        with self.assertRaises(AccessError):
+            self.delivery.with_user(public).service_settings(pending_events=7)
+        with self.assertRaises(AccessError):
+            snapshot.with_user(self.user).read(["pending_events"])
+        for invalid in [-1, True, 2.5, "12"]:
+            with self.assertRaises(ValidationError):
+                self.delivery.service_settings(pending_events=invalid)
+        self.delivery.service_settings(pending_events=314)
+        self.assertEqual(snapshot.pending_events, 314)
+        self.assertTrue(snapshot.reported_at)
+        self.assertFalse(snapshot.stale)
+        snapshot.reported_at = fields.Datetime.now() - timedelta(seconds=61)
+        self.delivery.service_settings()  # A previous worker cannot report a count.
+        self.assertTrue(snapshot.stale)
+        self.assertEqual(snapshot.pending_events, 314)
+        self.delivery.service_settings(pending_events=0)
+        self.assertFalse(snapshot.stale)
+        self.assertEqual(snapshot.pending_events, 0)
 
     def test_queued_click_can_release_expired_wait(self):
         from uuid import uuid4

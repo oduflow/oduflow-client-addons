@@ -1,3 +1,4 @@
+from datetime import timedelta
 import json
 from urllib.parse import urlsplit
 from uuid import UUID
@@ -53,6 +54,24 @@ class ServiceConfig(models.Model):
                 )
 
 
+class TrackingQueue(models.Model):
+    _name = "oducustomer.tracking.queue"
+    _description = "Tracking queue snapshot"
+    _log_access = False
+
+    pending_events = fields.Float(digits=(20, 0), readonly=True)
+    reported_at = fields.Datetime(readonly=True)
+    stale = fields.Boolean(compute="_compute_stale")
+
+    @api.depends("reported_at")
+    def _compute_stale(self):
+        cutoff = fields.Datetime.now() - timedelta(seconds=60)
+        for snapshot in self:
+            snapshot.stale = bool(
+                snapshot.reported_at and snapshot.reported_at <= cutoff
+            )
+
+
 class TrackingBatch(models.Model):
     _name = "oducustomer.tracking.batch"
     _description = "Applied tracking batch"
@@ -66,8 +85,17 @@ class Delivery(models.Model):
     _inherit = "oducustomer.delivery"
 
     @api.model
-    def service_settings(self):
+    def service_settings(self, pending_events=None):
         self._worker()
+        if pending_events is not None:
+            if type(pending_events) is not int or not 0 <= pending_events < 2**53:
+                raise ValidationError(self.env._("Invalid tracking event count."))
+            self.env.ref("oducustomer.tracking_queue").sudo().write(
+                {
+                    "pending_events": pending_events,
+                    "reported_at": fields.Datetime.now(),
+                }
+            )
         config = self.env.ref("oducustomer.service_config").sudo()
         return dict(
             connections=config.connections,

@@ -16,6 +16,30 @@ from worker import run
 
 
 class TrackingServiceTest(unittest.IsolatedAsyncioTestCase):
+    def test_monitor_counts_pending_and_unacknowledged_hits(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = str(Path(temp) / "tracking.sqlite3")
+            store = Store(path)
+            store.register([dict(kind="open", token="a", destination="")])
+            hit = ("a", "open", "2026-12-07 12:00:00")
+            store.capture(
+                [hit] * 5 + [("a", "open", None), ("unknown", "open", hit[2])]
+            )
+            self.assertEqual(store.pending_events(), 5)
+            [(key, _)] = store.batches(1, 1)
+            store.capture([hit] * 2)
+            self.assertEqual(store.pending_events(), 7)
+            store.db.close()
+            store = Store(path)
+            self.assertEqual(store.pending_events(), 7)
+            self.assertEqual(store.batches(1, 1)[0][0], key)
+            store.ack(key)
+            self.assertEqual(store.pending_events(), 2)
+            [(key, _)] = store.batches(1, 1)
+            store.ack(key)
+            self.assertEqual(store.pending_events(), 0)
+            store.db.close()
+
     async def test_offline_restart_and_bounded_replay(self):
         asyncio.get_running_loop().set_debug(False)
         count = int(os.getenv("TRACKING_TEST_HITS", "6000"))
@@ -28,6 +52,7 @@ class TrackingServiceTest(unittest.IsolatedAsyncioTestCase):
         applied = set()
         hits = 0
         replayed = False
+        reports = []
 
         async def rpc(request):
             nonlocal active, hits, replayed
@@ -39,6 +64,7 @@ class TrackingServiceTest(unittest.IsolatedAsyncioTestCase):
             peaks[limit] = max(peaks[limit], active)
             try:
                 if method == "service_settings":
+                    reports.append((await request.json())["pending_events"])
                     reply = dict(connections=limit, batch_size=size, interval=1)
                 elif method == "bus_settings":
                     reply = dict(channel="qa", version="qa")
@@ -122,8 +148,9 @@ class TrackingServiceTest(unittest.IsolatedAsyncioTestCase):
                             await asyncio.sleep(0.05)
                         self.assertEqual(peaks[1], 1)
                         limit = 4
-                        while hits < count:
+                        while hits < count or reports[-1] != 0:
                             await asyncio.sleep(0.1)
+                    self.assertEqual(reports[0], count)
                     self.assertEqual(hits, count)
                     self.assertEqual(peaks[4], 4)
                     print(
