@@ -247,7 +247,7 @@
                 </page><page string="Profile attributes" invisible="kind != 'person'">
                     <field name="assignment_ids" nolabel="1"><list editable="bottom">
                         <field name="key" string="Attribute" placeholder="e.g. plan"/>
-                        <field name="remove"/>
+                        <field name="remove" string="Remove"/>
                         <field name="source" readonly="remove"/>
                         <field name="value" required="not remove" readonly="remove"/>
                     </list></field>
