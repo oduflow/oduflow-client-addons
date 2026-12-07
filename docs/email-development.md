@@ -77,3 +77,7 @@ Campaign 1296 sends an invitation to four synthetic workshop profiles. Verify th
 ## Verify trigger-relative waits
 
 Campaign 1411 uses eight synthetic profiles. The entry events use two representations of the same instant, an elapsed target, a future cancellation, missing and malformed fields, a target beyond the timeout and an after-event follow-up. Verify the persisted deadlines across a worker restart. Reconcile Mailpit messages by address and subject, checking that the timed messages arrive at or after the expected UTC instant. Campaign 1412 is the editable copy.
+
+## Verify per-email tracking
+
+Campaign 1534 sends all four tracking combinations to a synthetic recipient. Campaign 1535 turns off tracking for the whole campaign. Inspect the HTML returned by the internal Mailpit message endpoint. Request only the Odoo pixel and tracking link found in each message, keeping redirects disabled. Check the original destination and preferences link, then reconcile per-delivery tracker kinds and counts with the campaign totals. Drafts 1536 and 1537 contain the editable examples.

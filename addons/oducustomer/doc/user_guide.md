@@ -16,6 +16,8 @@ Schedule publishes the revision. Open Participants to inspect the current step a
 
 ## Opens and clicks
 
+In the workflow designer, open an Email card and select Tracking. Track opens adds a pixel. Track clicks replaces eligible links with tracking links. Both switches start on. To measure only clicks, turn off Track opens. Turning off tracking at campaign level disables both for every email. The preferences link works in all modes.
+
 Enable Track opens and clicks before scheduling. The campaign list counts distinct emails with a pixel request or a link request. In Delivery log, open a message and select Engagement for the destination, total requests and first and latest timestamps. Loading the image records an open independently of clicking. Image blocking, privacy proxies and automated link checks affect these numbers.
 
 Choose API request as the trigger to publish a campaign for an integration. Publication waits for a send request. The API requests tab shows each request key, its optional individual recipient and the enrollment count.

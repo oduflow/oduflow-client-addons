@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=bc372beaae94 lang=pl -->
+<!-- i18n source=admin_guide.md sha=664dff5f3122 lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw i zablokuj publiczny bazowy URL, aby odnośniki do preferencji były poprawne. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -32,3 +32,5 @@ Usługa wysyłki sprawdza zamknięte eksperymenty podczas odświeżania segment�
 Po ponownym uruchomieniu usługi dostarczania sprawdź termin oczekiwania i wybraną ścieżkę w widoku Participants. Oczekujący uczestnicy zachowują kolejność ścieżek z opublikowanej kampanii i pierwotny termin.
 
 Jeżeli wiadomość dotarła o nieoczekiwanej porze, porównaj wartość pola i strefę czasową zdarzenia wejściowego z ustawieniami opublikowanej ścieżki oraz terminem oczekiwania uczestnika. Różne strefy mogą wskazywać tę samą chwilę. Ponowne uruchomienie usługi zachowuje termin oczekiwania.
+
+Gdy brakuje otwarcia lub kliknięcia, sprawdź ustawienia kampanii i kartę Tracking konkretnej opublikowanej wiadomości. Warunek dotyczący wiadomości wymaga włączenia dla niej wybranej miary. W teście A/B włącz przynajmniej jedną miarę. Oba warianty korzystają z tych samych ustawień.

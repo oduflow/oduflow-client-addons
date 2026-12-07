@@ -94,3 +94,7 @@ Wait Until now supports named paths with individual rule groups, priority orderi
 ## Trigger event time delivered
 
 An ordered Wait Until path may release at a timestamp from the triggering event, or before or after it by a configured number of minutes. The editor displays the field, direction and offset. A cancellation path may take precedence. An independent elapsed delay per path remains open.
+
+## Per-email engagement tracking delivered
+
+The Email card now controls tracking of opens and clicks independently. The campaign switch applies across steps. The published configuration covers both A/B variants and a specific-message condition validates its source metric.

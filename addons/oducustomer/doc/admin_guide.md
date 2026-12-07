@@ -31,3 +31,5 @@ The delivery service checks closed automatic experiments during its regular segm
 After restarting the delivery service, review the condition deadline and the selected path under Participants. Waiting enrollments resume using their original published path order and deadline.
 
 For an unexpectedly timed message, compare the entry event’s timestamp field and offset with the published path and the participant’s condition deadline. Different explicit time zones can represent the same instant. Restarting the service preserves the deadline.
+
+When diagnosing a missing open or click, check the campaign switch and the Tracking tab of the specific published email. A condition on a specific email requires that email to track the selected metric. For an A/B email, enable at least one metric. Both variants use the same settings.

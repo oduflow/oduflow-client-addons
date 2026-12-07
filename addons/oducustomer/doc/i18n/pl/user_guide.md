@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=490da265adbc lang=pl -->
+<!-- i18n source=user_guide.md sha=9879c2ac429e lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -16,6 +16,8 @@ W Campaigns wybierz odbiorców, czas rozpoczęcia i wyzwalacz. Current audience 
 Schedule publikuje wersję. W Participants sprawdź bieżący krok i termin. Deliveries pokazuje wynik każdej wysyłki. SMTP accepted oznacza przyjęcie przez serwer testowy. Needs review wskazuje niepewny wynik. Powiel zaplanowaną kampanię, aby przygotować nową wersję. Odbiorca może zmienić zgodę i wybrane tematy przez odnośnik w przechwyconej wiadomości.
 
 ## Otwarcia i kliknięcia
+
+W edytorze schematu otwórz kartę Email i wybierz Tracking. Track opens dodaje piksel pomiarowy. Track clicks zastępuje odpowiednie odnośniki linkami śledzącymi. Początkowo oba przełączniki są włączone. Aby mierzyć tylko kliknięcia, wyłącz Track opens. Wyłączenie śledzenia w kampanii wyłącza oba pomiary we wszystkich wiadomościach. Link do preferencji działa w każdym trybie.
 
 Przed zaplanowaniem włącz Track opens and clicks. Lista kampanii pokazuje liczbę odrębnych wiadomości z żądaniem obrazu lub odnośnika. W Delivery log otwórz wiadomość i wybierz Engagement, aby sprawdzić cel, liczbę żądań oraz czas pierwszego i ostatniego żądania. Pobranie obrazu i kliknięcie są liczone niezależnie. Blokowanie obrazów, serwery pośredniczące i automatyczne skanery odnośników wpływają na wyniki.
 
