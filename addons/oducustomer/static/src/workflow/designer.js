@@ -1,4 +1,5 @@
-import { Component, onWillStart, proxy, useProps } from "@odoo/owl";
+import { Component, onMounted, onWillDestroy, onWillStart, proxy, useProps } from "@odoo/owl";
+import { deserializeDateTime, formatDateTime } from "@web/core/l10n/dates";
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
@@ -12,15 +13,14 @@ const GUTTER = 50;
 const ROW = 116;
 const HEIGHT = 82;
 
-function passedLabel(count, total) {
+function percentage(count, total) {
     if (!total) {
-        return _t("%s passed · —", count);
+        return "—";
     }
     const ratio = count / total;
-    const percent = ratio > 0 && ratio < 0.001
+    return ratio > 0 && ratio < 0.001
         ? _t("<%s", formatPercentage(0.001))
         : formatPercentage(ratio, { digits: [16, 1] });
-    return _t("%s passed · %s", count, percent);
 }
 
 function arrange(steps, draft) {
@@ -45,14 +45,15 @@ function arrange(steps, draft) {
     }
     const levels = Map.groupBy(nodes, (n) => n.level);
     for (const n of nodes) {
-        n.height = n.passed_counts ? height + 20 : height;
+        n.height = height + (n.passed_counts ? 20 : 0) + (n.email_stats ? 82 : 0);
         const portCount = Object.keys(n.outputs).length;
         const labelWidth = Math.max(0, ...Object.values(n.port_labels || {}).map(s => s.length * 8 + 30));
         let portWidth = Math.min(240, Math.max(112, labelWidth));
         if (n.passed_counts) {
             n.passedLabels = {};
             for (const port of Object.keys(n.outputs)) {
-                const label = passedLabel(n.passed_counts[port] || 0, n.passed_contacts);
+                const count = n.passed_counts[port] || 0;
+                const label = n.waiting_count === null ? _t("— passed") : _t("%s passed · %s", count, percentage(count, n.passed_contacts));
                 n.passedLabels[port] = label;
                 portWidth = Math.max(portWidth, label.length * 8 + 16);
             }
@@ -126,13 +127,78 @@ class WorkflowDesigner extends Component {
         this.props.updateActionState({ resId: this.campaign });
         this.state = proxy({ graph: null, linking: null, busy: false });
         onWillStart(() => this.reload());
+        onMounted(() => {
+            if (this.state.graph.draft) {
+                return;
+            }
+            const poll = async () => {
+                if (document.visibilityState === "visible") {
+                    try {
+                        await this.reload();
+                    } catch {
+                        // Keep the last snapshot on screen while the server is unreachable.
+                    }
+                }
+                if (!this.destroyed) {
+                    this.timer = setTimeout(poll, this.state.graph.refreshed_at ? 60000 : 10000);
+                }
+            };
+            this.timer = setTimeout(poll, this.state.graph.refreshed_at ? 60000 : 10000);
+        });
+        onWillDestroy(() => {
+            this.destroyed = true;
+            clearTimeout(this.timer);
+        });
     }
 
-    async reload() {
+    reload() {
+        this.loading ??= this.loadGraph().finally(() => { this.loading = null; });
+        return this.loading;
+    }
+
+    async loadGraph() {
         const data = await this.orm.call("oducustomer.campaign", "workflow_graph", [[this.campaign]]);
+        if (this.destroyed) {
+            return;
+        }
         this.env.config.setDisplayName(data.name);
         this.state.graph = { ...data, ...arrange(data.nodes, data.draft) };
         this.state.linking = null;
+    }
+
+    get summaryTime() {
+        const utc = this.state.graph.refreshed_at;
+        return utc ? _t("Statistics updated %s", formatDateTime(deserializeDateTime(utc))) : _t("Preparing statistics…");
+    }
+
+    emailMetrics(node) {
+        const stats = node.email_stats;
+        return [["accepted", _t("SMTP accepted")], ["open", _t("Opened")], ["click", _t("Clicked")]].map(([key, name]) => {
+            const disabled = key !== "accepted" && !node.email_tracking[key];
+            const count = stats[key] || 0;
+            let value = "—";
+            if (disabled) {
+                value = _t("Tracking off");
+            } else if (node.waiting_count !== null) {
+                value = key === "accepted" ? count : _t("%s · %s", count, percentage(count, stats.accepted));
+            }
+            return { key, name, value, disabled };
+        });
+    }
+
+    openEmail(node, metric) {
+        const delivery = [["campaign_id", "=", this.campaign], ["journey_id", "!=", false],
+            ["step_sequence", "=", node.index + 1], ["state", "=", "accepted"]];
+        if (metric.key !== "accepted") {
+            delivery.push(["tracker_ids", "any", [["kind", "=", metric.key], ["hits", ">", 0]]]);
+        }
+        return this.action.doAction({
+            type: "ir.actions.act_window",
+            name: _t("%s · %s", node.name, metric.name),
+            res_model: "oducustomer.profile",
+            views: [[false, "list"], [false, "form"]],
+            domain: [["delivery_ids", "any", delivery]],
+        });
     }
 
     openWaiting(node) {
@@ -156,6 +222,9 @@ class WorkflowDesigner extends Component {
     }
 
     passedTitle(node, port) {
+        if (node.waiting_count === null) {
+            return this.summaryTime;
+        }
         const description = node.passed_contacts
             ? _t("%s of %s distinct contacts who took a path at this step", node.passed_counts[port] || 0, node.passed_contacts)
             : _t("No contacts have taken a path at this step yet");
@@ -163,7 +232,7 @@ class WorkflowDesigner extends Component {
     }
 
     waitingLabel(node) {
-        return _t("%s waiting", node.waiting_count);
+        return _t("%s waiting", node.waiting_count ?? "—");
     }
 
     typeName(kind) {

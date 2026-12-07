@@ -154,28 +154,15 @@ class Campaign(models.Model):
         self.ensure_one()
         self.check_access("read")
         steps = self.step_ids
-        counts = {}
+        refreshed_at, summary = False, {}
         if self.state != "draft":
-            counts = dict(
-                self.env["oducustomer.waiting.contact"]._read_group(
-                    [("campaign_id", "=", self.id)], ["step_number"], ["__count"]
-                )
+            refreshed_at, summary = self.env["oducustomer.workflow.summary"]._request(
+                self
             )
-        passed = {}
-        step_totals = {}
-        if self.state != "draft" and any(
-            step.kind in BRANCH_REPORT_KINDS for step in steps
-        ):
-            by_step, by_port = self.env[
-                "oducustomer.branch.contact"
-            ]._read_grouping_sets(
-                [("campaign_id", "=", self.id)],
-                [["step_number"], ["step_number", "branch_port"]],
-                ["profile_id:count_distinct"],
-            )
-            step_totals = dict(by_step)
-            for number, port, total in by_port:
-                passed.setdefault(number, {})[port] = total
+        counts = summary.get("waiting", {})
+        passed = summary.get("branches", {})
+        step_totals = summary.get("totals", {})
+        emails = summary.get("emails", {})
         nodes = [
             dict(
                 id=step.id,
@@ -183,9 +170,18 @@ class Campaign(models.Model):
                 name=(self.revision[i].get("label") if self.revision else None)
                 or step.display_name,
                 sequence=step.sequence,
-                waiting_count=counts.get(i + 1, 0),
-                passed_contacts=step_totals.get(i + 1, 0),
-                passed_counts=passed.get(i + 1, {})
+                waiting_count=counts.get(str(i + 1), 0) if refreshed_at else None,
+                email_stats=emails.get(str(i + 1), {})
+                if self.revision and step.kind == "email"
+                else None,
+                email_tracking=self.revision[i].get(
+                    "tracking",
+                    {"open": self.track_engagement, "click": self.track_engagement},
+                )
+                if self.revision and step.kind == "email"
+                else None,
+                passed_contacts=step_totals.get(str(i + 1), 0),
+                passed_counts=passed.get(str(i + 1), {})
                 if self.state != "draft" and step.kind in BRANCH_REPORT_KINDS
                 else None,
                 locked_ports=[r._port() for r in step.route_ids if r.is_control]
@@ -205,6 +201,7 @@ class Campaign(models.Model):
             name=self.name,
             draft=self.state == "draft",
             nodes=nodes,
+            refreshed_at=refreshed_at,
             view_id=self.env.ref("oducustomer.view_workflow_step_form").id,
         )
 

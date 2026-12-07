@@ -111,6 +111,7 @@ async def run():
     bus_ready = asyncio.Event()
     bus = {}
     refresh_at = flush_at = settings_at = catalog_at = claim_at = 0
+    summary_at = 0
     trace_ack = []
     config = dict(connections=1, batch_size=250, interval=5)
     timeout = aiohttp.ClientTimeout(total=30)
@@ -331,6 +332,13 @@ async def run():
                                 job["preferences"].rsplit("/", 1)[-1]: smtp
                                 for job in authorized
                             }
+                    if loop.time() >= summary_at:
+                        try:
+                            delay = await rpc("refresh_workflow_summary", {})
+                        except (aiohttp.ClientError, OSError, TimeoutError):
+                            LOG.warning("Workflow summary refresh will retry")
+                            delay = 60
+                        summary_at = loop.time() + max(0.1, min(60, delay))
                     if gateway.has_work(sending) or more_ingress:
                         continue
                 except (aiohttp.ClientError, OSError, TimeoutError):
@@ -348,6 +356,7 @@ async def run():
                                 catalog_at,
                                 flush_at,
                                 refresh_at,
+                                summary_at,
                             )
                             - loop.time(),
                         ),

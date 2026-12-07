@@ -102,6 +102,8 @@ class TrackingServiceTest(unittest.IsolatedAsyncioTestCase):
                 if method == "service_settings":
                     reports.append((await request.json())["pending_events"])
                     reply = dict(connections=limit, batch_size=size, interval=1)
+                elif method == "refresh_workflow_summary":
+                    reply = 60
                 elif method == "bus_settings":
                     reply = dict(channel="qa", version="qa")
                 elif method == "claim_batch":
@@ -190,6 +192,7 @@ class TrackingServiceTest(unittest.IsolatedAsyncioTestCase):
                             await asyncio.sleep(0.1)
                     self.assertEqual(reports[0], count)
                     self.assertEqual(hits, count)
+                    self.assertGreater(requests["refresh_workflow_summary"], 0)
                     self.assertEqual(peaks[4], 4)
                     print(
                         f"{count} offline GETs, {len(applied)} distinct batches, replay deduplicated, peak RPCs 1 then 4",

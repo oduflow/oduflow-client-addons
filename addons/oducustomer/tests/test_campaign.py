@@ -69,6 +69,45 @@ class TestEmailCampaign(TransactionCase):
     def email(self):
         return dict(kind="email", template_id=self.template.id)
 
+    def refreshed_graph(self, campaign):
+        graph = campaign.workflow_graph()
+        if not graph["draft"]:
+            self.env["oducustomer.workflow.summary"].search(
+                [("campaign_id", "=", campaign.id)]
+            )._refresh()
+            graph = campaign.workflow_graph()
+        return graph
+
+    def test_workflow_summary_reads_saved_email_statistics(self):
+        campaign = self.campaign()
+        campaign.action_schedule()
+        self.assertEqual(len(self.delivery.claim_batch()), 1)
+        self.assertFalse(campaign.workflow_graph()["refreshed_at"])
+        self.assertIsNone(campaign.workflow_graph()["nodes"][0]["waiting_count"])
+        summary = self.env["oducustomer.workflow.summary"].search(
+            [("campaign_id", "=", campaign.id)]
+        )
+        self.assertEqual(len(summary), 1)
+
+        def drain():
+            while self.delivery.refresh_workflow_summary() == 0:
+                pass
+
+        drain()
+        self.assertTrue(campaign.workflow_graph()["refreshed_at"])
+        self.assertEqual(campaign.workflow_graph()["nodes"][0]["email_stats"], {})
+        delivery = campaign.delivery_ids
+        delivery.state = "accepted"
+        delivery.tracker_ids.filtered(lambda t: t.kind == "open").hits = 2
+        drain()
+        self.assertEqual(campaign.workflow_graph()["nodes"][0]["email_stats"], {})
+        summary.refreshed_at = fields.Datetime.now() - timedelta(minutes=2)
+        drain()
+        self.assertEqual(
+            campaign.workflow_graph()["nodes"][0]["email_stats"],
+            dict(accepted=1, open=1, click=0),
+        )
+
     def test_waiting_counts_follow_contacts_across_steps(self):
         c = self.campaign(
             [
@@ -100,7 +139,7 @@ class TestEmailCampaign(TransactionCase):
         repeat._advance(repeat.due)
 
         def counts():
-            return [n["waiting_count"] for n in c.workflow_graph()["nodes"]]
+            return [n["waiting_count"] for n in self.refreshed_graph(c)["nodes"]]
 
         contacts = self.env["oducustomer.waiting.contact"]
         rows = contacts.search([("campaign_id", "=", c.id)])
@@ -109,8 +148,8 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual(rows.action_open_contact()["res_id"], self.profile.id)
         j._advance(j.due)
         self.assertEqual(counts(), [1, 1, 0])
-        self.assertEqual(c.workflow_graph()["nodes"][1]["passed_contacts"], 0)
-        self.assertEqual(c.workflow_graph()["nodes"][1]["passed_counts"], {})
+        self.assertEqual(self.refreshed_graph(c)["nodes"][1]["passed_contacts"], 0)
+        self.assertEqual(self.refreshed_graph(c)["nodes"][1]["passed_counts"], {})
         self.env.invalidate_all()
         row = contacts.search([("campaign_id", "=", c.id), ("step_number", "=", 2)])
         self.assertEqual((row.next_check, row.deadline), (j.due, j.wait_deadline))
@@ -127,7 +166,7 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual(repeat.state, "draft")
         self.assertEqual(counts(), [0, 0, 1])
         self.assertEqual(
-            c.workflow_graph()["nodes"][1]["passed_counts"],
+            self.refreshed_graph(c)["nodes"][1]["passed_counts"],
             {"matched": 1, "timeout": 1},
         )
         for port in ("matched", "timeout"):
@@ -168,7 +207,7 @@ class TestEmailCampaign(TransactionCase):
         )
 
         def counts():
-            return [n["waiting_count"] for n in c.workflow_graph()["nodes"]]
+            return [n["waiting_count"] for n in self.refreshed_graph(c)["nodes"]]
 
         self.assertEqual(counts(), [0, 0, 0])
         j._advance(start)
@@ -491,7 +530,7 @@ class TestEmailCampaign(TransactionCase):
                 (j.state, j.batch_total, j.batch_affected), ("batch", 3, 1)
             )
             self.assertEqual(
-                [n["waiting_count"] for n in source.workflow_graph()["nodes"]],
+                [n["waiting_count"] for n in self.refreshed_graph(source)["nodes"]],
                 [1, 0, 0],
             )
             people[1].segment_ids = [Command.unlink(target.id)]
@@ -1743,7 +1782,8 @@ class TestEmailCampaign(TransactionCase):
             self.assertEqual((visit.outcome, visit.route_name), ("matched", name))
             winner = c.step_ids[1].route_ids.filtered(lambda r: r.name == name)
             self.assertEqual(
-                c.workflow_graph()["nodes"][1]["passed_counts"], {winner._port(): 1}
+                self.refreshed_graph(c)["nodes"][1]["passed_counts"],
+                {winner._port(): 1},
             )
             self.assertFalse(c.journey_ids.wait_deadline)
         self.assertEqual(len(campaign.delivery_ids), 1)
@@ -1788,7 +1828,7 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual(j.visit_ids[0].outcome, "timeout")
         self.assertFalse(j.visit_ids[0].route_name)
         self.assertEqual(
-            c.workflow_graph()["nodes"][0]["passed_counts"], {"timeout": 1}
+            self.refreshed_graph(c)["nodes"][0]["passed_counts"], {"timeout": 1}
         )
         self.assertFalse(j.wait_deadline)
 
@@ -1841,7 +1881,7 @@ class TestEmailCampaign(TransactionCase):
             j._advance(now + timedelta(seconds=119))
             self.assertEqual(j.due, now + timedelta(minutes=2))
             self.assertFalse(j.visit_ids)
-            self.assertEqual(c.workflow_graph()["nodes"][0]["passed_counts"], {})
+            self.assertEqual(self.refreshed_graph(c)["nodes"][0]["passed_counts"], {})
             self.env["oducustomer.event"].track(
                 self.profile.external_id, f"signal-{c.id}", f"signal-{c.id}"
             )
@@ -1850,7 +1890,7 @@ class TestEmailCampaign(TransactionCase):
                 j.visit_ids[0].route_name, "Timer" if timer_first else "Signal"
             )
             self.assertEqual(
-                c.workflow_graph()["nodes"][0]["passed_counts"],
+                self.refreshed_graph(c)["nodes"][0]["passed_counts"],
                 {gate._ordered_wait_paths()[0]._port(): 1},
             )
 
@@ -2106,7 +2146,7 @@ class TestEmailCampaign(TransactionCase):
                 ],
             )
         )
-        self.assertIsNone(c.workflow_graph()["nodes"][0]["passed_counts"])
+        self.assertIsNone(self.refreshed_graph(c)["nodes"][0]["passed_counts"])
         c.action_schedule()
         self.user.group_ids = [
             Command.link(self.env.ref("oducustomer.group_api_sender").id)
@@ -2121,7 +2161,7 @@ class TestEmailCampaign(TransactionCase):
         self.delivery.claim_batch()
         self.assertEqual(set(c.journey_ids.mapped("state")), {"done"})
         first_port = split.route_ids[0]._port()
-        nodes = c.workflow_graph()["nodes"]
+        nodes = self.refreshed_graph(c)["nodes"]
         self.assertEqual(nodes[0]["passed_contacts"], 1)
         self.assertEqual(nodes[1]["passed_contacts"], 1)
         self.assertEqual(nodes[0]["passed_counts"], {"yes": 1, "no": 1})
@@ -2263,7 +2303,7 @@ class TestEmailCampaign(TransactionCase):
                 self.delivery.claim_batch()
         a, b, unused = gate.route_ids
         self.assertEqual(
-            c.workflow_graph()["nodes"][0]["passed_counts"],
+            self.refreshed_graph(c)["nodes"][0]["passed_counts"],
             {a._port(): 1, b._port(): 1},
         )
         rows = self.env["oducustomer.branch.contact"].search(
@@ -2572,10 +2612,12 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual(
             (treatment.participants, treatment.converted, treatment.rollout), (0, 0, 1)
         )
-        self.assertEqual(campaign.workflow_graph()["nodes"][0]["passed_contacts"], 2)
+        self.assertEqual(
+            self.refreshed_graph(campaign)["nodes"][0]["passed_contacts"], 2
+        )
         holdout_port, treatment_port = [route._port() for route in step.route_ids]
         self.assertEqual(
-            campaign.workflow_graph()["nodes"][0]["passed_counts"],
+            self.refreshed_graph(campaign)["nodes"][0]["passed_counts"],
             {holdout_port: 1, treatment_port: 1},
         )
         rows = self.env["oducustomer.branch.contact"].search(
@@ -2607,7 +2649,7 @@ class TestEmailCampaign(TransactionCase):
         self.assertFalse(other.path_result_ids.filtered("has_winner"))
         holdout = c.step_ids[0].route_ids.filtered("is_control")
         self.assertEqual(
-            c.workflow_graph()["nodes"][0]["passed_counts"], {holdout._port(): 1}
+            self.refreshed_graph(c)["nodes"][0]["passed_counts"], {holdout._port(): 1}
         )
         row = self.env["oducustomer.branch.contact"].search(
             [("campaign_id", "=", c.id), ("branch_port", "=", holdout._port())]

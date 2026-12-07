@@ -9,7 +9,10 @@
                             <t t-out="this.addLabel(kind)"/>
                         </button>
                     </div>
-                    <button t-else="" type="button" class="btn btn-secondary" t-on-click="() => this.reload()">Refresh counts</button>
+                    <div t-else="" class="d-flex align-items-center gap-3">
+                        <span class="text-muted" t-out="this.summaryTime"/>
+                        <button type="button" class="btn btn-secondary" t-on-click="() => this.reload()">Refresh counts</button>
+                    </div>
                 </section>
                 <div class="o_oc_hint" t-if="this.state.linking" role="status">
                     <strong t-out="this.portName(this.state.linking.node,this.state.linking.port)"/> · <t t-out="this.state.linking.node.name"/>
@@ -34,6 +37,14 @@
                                     t-on-click="() => this.openWaiting(n)">
                                 <i class="fa fa-clock-o me-1" aria-hidden="true"/><t t-out="this.waitingLabel(n)"/>
                             </button>
+                            <div t-if="n.email_stats" class="o_oc_email_stats">
+                                <button t-foreach="this.emailMetrics(n)" t-as="metric" t-key="metric.key" type="button"
+                                        t-att-disabled="metric.disabled" t-att-data-metric="metric.key"
+                                        t-att-aria-label="n.name + ' · ' + metric.name + ' · ' + metric.value"
+                                        t-on-click="() => this.openEmail(n, metric)">
+                                    <span t-out="metric.name"/><strong t-out="metric.value"/>
+                                </button>
+                            </div>
                             <div class="o_oc_ports" t-if="n.passed_counts">
                                 <button t-foreach="Object.keys(n.outputs)" t-as="port" t-key="port" type="button"
                                         class="o_oc_branch_count" t-att-data-port="port"

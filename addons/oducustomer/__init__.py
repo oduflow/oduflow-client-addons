@@ -17,3 +17,4 @@ from . import admission
 from . import trace
 from . import workflow_batch
 from . import people
+from . import workflow_summary
