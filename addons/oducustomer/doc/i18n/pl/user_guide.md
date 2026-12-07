@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=fa1cd650740f lang=pl -->
+<!-- i18n source=user_guide.md sha=0c276ed5b237 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -130,3 +130,11 @@ Aby wysłać przypomnienie godzinę przed webinarem, wybierz Before i wpisz 60 m
 Linki śledzące i piksele otwarć prowadzą do usługi pocztowej. Dane pojawiają się w Odoo po wysłaniu kolejnej partii. Gdy w kolejce nagromadzą się zdarzenia, raporty mogą mieć opóźnienie. Czas pierwszego i ostatniego żądania odpowiada chwili jego odebrania.
 
 Odnośnik Email preferences otwiera publiczną usługę pocztową. Zaznacz lub odznacz Receive email, wybierz tematy i zapisz. Potwierdzenie oznacza, że ustawienia zostały zapisane. Jeśli formularz zgłosi konflikt, sprawdź aktualne ustawienia i zapisz ponownie. W dużej kampanii lista uczestników zapełnia się partiami na podstawie grupy ustalonej przy publikacji.
+
+## Oczekiwanie od wejścia do kroku
+
+W kroku Wait Until wybierz Ordered paths, dodaj ścieżkę i zaznacz Elapsed time. Podaj liczbę minut od wejścia do kroku, maksymalnie równą limitowi czasu. Aby wysłać przypomnienie po dobie, wpisz 1440. Umieść warunek kliknięcia w zaproszeniu nad przypomnieniem, jeśli zarejestrowane kliknięcie ma mieć pierwszeństwo, gdy obie ścieżki spełniają warunki podczas tego samego sprawdzenia. Po ponownym uruchomieniu obowiązuje pierwotny termin.
+
+## Zmiana składu segmentu ręcznego
+
+W edytorze wybierz Manual Segment Update. Wskaż segment ręczny i wybierz Add participant lub Remove participant. W zakładce Conditions możesz ograniczyć wykonanie kroku. Kolejny krok od razu uwzględnia zmianę. W Participants → View path sprawdzisz, czy uczestnika włączono do segmentu, wyłączono z niego lub pominięto krok. Zmiana członkostwa zachowuje zgodę na e-mail i wybór tematów.

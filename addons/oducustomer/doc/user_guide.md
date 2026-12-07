@@ -129,3 +129,11 @@ For example, set Before to 60 minutes to send a reminder an hour before the webi
 Tracking links and open pixels use the email service. Engagement appears in Odoo after the next export batch. During a backlog reports can lag behind the visit time. The recorded first and last times reflect the actual requests.
 
 The Email preferences link opens on the public email service. Select or clear Receive email and choose topics, then save. A confirmation means the change is recorded. If the form reports a conflict, review the current choices and save again. When a large campaign is scheduled, the participant list fills in pages from the audience captured at publication.
+
+## Wait for time spent on a step
+
+In Wait Until, choose Ordered paths, add a path and select Elapsed time. Enter the minutes from arrival at this step, up to and including its timeout. For a reminder after one day, enter 1440. Place the invitation-click condition above the reminder to give a known click priority when both qualify on the same check. A restart preserves the original deadline.
+
+## Update a manual segment
+
+In the workflow designer choose Manual Segment Update. Select the manual segment and choose Add participant or Remove participant. Use the Conditions tab to limit the action. The next step can use the updated membership immediately. Participants → View path shows whether the participant was included, excluded or skipped. Changing membership preserves email consent and topic choices.

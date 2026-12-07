@@ -98,3 +98,7 @@ An ordered Wait Until path may release at a timestamp from the triggering event,
 ## Per-email engagement tracking delivered
 
 The Email card now controls tracking of opens and clicks independently. The campaign switch applies across steps. The published configuration covers both A/B variants and a specific-message condition validates its source metric.
+
+## Elapsed time and Manual Segment Update delivered
+
+Ordered Wait Until paths now accept elapsed minutes measured from step entry. They compete with condition and trigger-time paths in the displayed order. Manual Segment Update adds or removes the current participant from one manual segment and supports shared step conditions.
