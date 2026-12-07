@@ -78,3 +78,7 @@ Email cards now offer automatic sending, draft review and suppression, an option
 ## Path experiments delivered
 
 The email designer includes an eighth card, Path experiment. A marketer defines a profile event, measurement window, named treatment paths and a no-email holdout. Each treatment can contain multiple steps. The campaign compares observed event conversion across paths. A marketer can select any path as the winner. First-time entrants then follow it automatically, while previous participants keep their paths. Automatic statistical winner selection remains open. The [December 7 verification](../log/2026-12-07-oducustomer-20-email.md) records the three-arm Mailpit run.
+
+## Set Journey Attributes delivered
+
+A ninth card writes fixed text or copies top-level profile, entry event and journey values into the current enrollment. Existing conditions, branches and Multi-Split read the effective values. The participant path displays them. Send Event remains an open workflow action.

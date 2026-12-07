@@ -87,3 +87,11 @@ Open the scheduled campaign and select Path experiments. Compare the conversion 
 Everyone who first reaches this experiment after confirmation follows the winner, including people who entered the campaign earlier and were waiting upstream. People who have already reached the experiment keep their original path on re-entry. Rollout counts the new profiles separately. The original groups continue to accrue conversions until their individual measurement windows end.
 
 The decision is final for this experiment. To test a different allocation, duplicate the campaign and publish the copy.
+
+## Set journey attributes
+
+Choose Set Journey Attributes in the workflow designer. On Attributes, add a row for each key you want to set. Choose Fixed text to enter a value directly. To copy an existing value, select Profile attribute, Trigger event attribute or Journey attribute and enter the source key. The Conditions tab controls when the step runs.
+
+For example, connect the matched path of a Wait Until invitation click to a card that sets `interest` to `workshop`. On the next Multi-Split, select Journey attribute and compare `interest` with `workshop`. Someone who clicks can receive workshop details, while the timeout path can lead to a reading guide.
+
+Each enrollment keeps its own values. All rows read the values present on arrival at the card. A missing or null source leaves the destination as it was. Open Participants and select View path to inspect the assignments' outcome and the current journey attributes.

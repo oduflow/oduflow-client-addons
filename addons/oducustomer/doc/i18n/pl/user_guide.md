@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=1fb35d63887a lang=pl -->
+<!-- i18n source=user_guide.md sha=e84bf320b0b0 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -88,3 +88,11 @@ Otwórz zaplanowaną kampanię i przejdź do zakładki Path experiments. Porówn
 Każdy, kto po potwierdzeniu po raz pierwszy dotrze do tego eksperymentu, trafi na zwycięską ścieżkę. Dotyczy to również osób, które wcześniej weszły do kampanii i czekają na poprzednim etapie. Przy ponownym udziale w eksperymencie uczestnik zachowuje pierwotną ścieżkę. Kolumna Rollout zlicza osobno nowe profile. Konwersje w pierwotnych grupach są nadal rejestrowane do końca indywidualnego okresu pomiaru.
 
 Decyzja jest ostateczna dla danego eksperymentu. Aby sprawdzić inny podział, utwórz i opublikuj kopię kampanii.
+
+## Ustawianie atrybutów przebiegu
+
+W edytorze scenariusza wybierz Set Journey Attributes. W zakładce Attributes dodaj wiersz dla każdego klucza. Aby wpisać tekst, wybierz Fixed text i podaj wartość. Aby skopiować istniejącą wartość, wybierz Profile attribute, Trigger event attribute lub Journey attribute i podaj klucz źródłowy. W zakładce Conditions możesz określić warunki wykonania kroku.
+
+Na przykład połącz wyjście Wait Until odpowiadające kliknięciu w zaproszenie z kartą przypisującą atrybutowi `interest` wartość `workshop`. W następnym rozgałęzieniu Multi-Split wybierz Journey attribute i porównaj `interest` z wartością `workshop`. Osoba, która kliknie zaproszenie, może otrzymać szczegóły warsztatu, a ścieżka po upływie czasu oczekiwania może prowadzić do wysyłki poradnika.
+
+Każdy przebieg przechowuje własne wartości. Wszystkie wiersze odczytują stan z chwili wejścia do karty. Jeśli klucz źródłowy nie istnieje lub ma wartość null, dotychczasowa wartość docelowa zostaje zachowana. W zakładce Participants wybierz View path, aby sprawdzić wynik kroku i bieżące atrybuty przebiegu.

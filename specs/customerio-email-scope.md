@@ -26,3 +26,5 @@ Email cards support manual approval, suppression, an additional subscription top
 Path experiments compare complete treatment routes against a no-email holdout. Success is a named profile event within a configurable window after initial assignment. Campaign results count unique participants, conversions and pending observations, and compare the treatment rates with the holdout.
 
 A marketer can confirm a winner, including the holdout. Odoo routes subsequent first-time participants to that path and tracks them separately from the original groups.
+
+The workflow can also write per-enrollment attributes and use them in later conditions and named branches. Participants exposes the effective values and whether an assignment ran.

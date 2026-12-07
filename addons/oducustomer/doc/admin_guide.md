@@ -21,3 +21,5 @@ Odoo stores the waiting deadline in UTC. After an interruption, timestamped clic
 Send the marketer's configured event name for the correct profile through `oducustomer.event.track`. For example, a product integration can record `trial_activated` when activation succeeds. Send this event for all qualifying profiles, including those who received no campaign email. The report uses the recorded event time in UTC. Reuse the same event ID on retry. The measurement window starts when the profile reaches the experiment card.
 
 Customer Marketing users with campaign write access can confirm a winner from Path experiments. Enable the optional Selected by and Selected at columns to audit the decision. A copied campaign starts with a fresh allocation and decision.
+
+An API request can supply the initial journey attributes. Each enrollment can overwrite or extend its own values during the workflow. Retrying the original request uses the original payload for the idempotency check. The participant path shows the effective values for that enrollment.
