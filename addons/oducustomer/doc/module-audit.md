@@ -80,3 +80,7 @@ A separate wait-only fixture scheduled 1,000 participants at an unsatisfied even
 Start with point membership, then durable integration admission and paged enrollment. Address wait-only scheduling in the same release planning cycle. Track the oldest accepted integration request, oldest due journey, service RPC latency by method and interactive Odoo latency. Size any throughput changes against those measurements.
 
 Ordinary performance reports already use grouped database counts, the detail action returns a domain, and the CSV is built from summaries in the browser (`performance.py:43–105`, `static/src/performance/performance.js:106–120`). The path experiment view joins visits and events and can run inside automatic winner selection (`path_experiment.py:168–215,408–476`). Profile its query plan with realistic history before adding stored rollups. The administrator monitor, report rendering and low-volume configuration calls are lower priorities than the measured paths above.
+
+## Implementation follow-up
+
+The findings above describe 4c12baf. Changes through 38acf75 introduce scoped durable ingress, external consent forms, bounded enrollment and reconciliation, targeted event lookup, link plan reuse, paged recovery and independent SMTP scheduling. The public development Odoo frontend requires a separately verified VPN cutover. The original measurements remain a baseline.

@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=8428c7df8037 lang=pl -->
+<!-- i18n source=user_guide.md sha=fa1cd650740f lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -128,3 +128,5 @@ W kampanii wyzwalanej zdarzeniem otwórz Wait Until → Ordered paths. Dodaj śc
 Aby wysłać przypomnienie godzinę przed webinarem, wybierz Before i wpisz 60 minut. Podaj czas ze strefą czasową, na przykład `2026-12-07T18:00:00+02:00`. Jeżeli wyliczony termin już minął w chwili wejścia, ścieżka jest dostępna od razu. Gdy pole jest puste lub nieprawidłowe, pozostałe ścieżki są nadal dostępne. Jeżeli żadna nie pasuje przed końcem oczekiwania ani w chwili jego zakończenia, uczestnik przechodzi do celu wybranego dla limitu czasu.
 
 Linki śledzące i piksele otwarć prowadzą do usługi pocztowej. Dane pojawiają się w Odoo po wysłaniu kolejnej partii. Gdy w kolejce nagromadzą się zdarzenia, raporty mogą mieć opóźnienie. Czas pierwszego i ostatniego żądania odpowiada chwili jego odebrania.
+
+Odnośnik Email preferences otwiera publiczną usługę pocztową. Zaznacz lub odznacz Receive email, wybierz tematy i zapisz. Potwierdzenie oznacza, że ustawienia zostały zapisane. Jeśli formularz zgłosi konflikt, sprawdź aktualne ustawienia i zapisz ponownie. W dużej kampanii lista uczestników zapełnia się partiami na podstawie grupy ustalonej przy publikacji.

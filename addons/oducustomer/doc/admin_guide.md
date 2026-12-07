@@ -1,14 +1,14 @@
 # Email administration
 
-Install the addon on Odoo 20. Assign Customer Marketing to operators. Give the separate service account Customer Delivery Service and issue a scoped, expiring RPC key. Set the public base URL and freeze it so preference links resolve correctly. The worker reads its key from the mounted credential at startup. Rotate it by replacing the file, restarting the service and revoking the old key.
+Install the addon on Odoo 20. Assign Customer Marketing to operators. Give the separate service account Customer Delivery Service and issue a scoped, expiring RPC key. Configure the public HTTPS service URL in Email service. Recipients use this origin for all links provided by the module. The worker reads its key from the mounted credential at startup. Rotate it by replacing the file, restarting the service and revoking the old key.
 
 Configure the isolated outgoing mail server to use Mailpit on port 1025. Build and start the async worker as described in the [deployment overview](../deploy/README.md). Check its readiness and compare captured messages with the Odoo delivery log. Investigate uncertain deliveries before taking any manual action. Restrict mailbox access to the team network.
 
 ## Email send API
 
-Assign Customer Email API Sender to a dedicated integration account. Use its expiring RPC key with the JSON-2 endpoint `/json/2/oducustomer.send.request/send`. Supply `campaign_id`, a unique `request_key` and optionally `profile_external_id`. Omit the profile to enroll the published campaign's eligible audience. Reuse the same key and payload on retry. The response contains the original enrollment count and request ID.
+Assign Customer Email API Sender to a dedicated integration account. Use a scoped service bearer on the service hostname for the synchronous endpoint `/json/2/oducustomer.send.request/send`. Supply `campaign_id`, a unique `request_key` and optionally `profile_external_id`. Omit the profile to enroll the published campaign's eligible audience. Reuse the same key and payload on retry. The response contains the original enrollment count and request ID.
 
-Keep the public base URL reachable by email clients for tracking. Public tracking routes use opaque tokens and redirect only to destinations stored when preparing an email. Only static absolute HTTP and HTTPS links are rewritten. Preference links are independent of tracking.
+Keep the public email service reachable by recipients. Public tracking routes use opaque tokens and redirect only to destinations stored when preparing an email. Only static absolute HTTP and HTTPS links are rewritten. Preference links are independent of tracking.
 
 ## Data used by workflow rules
 
@@ -41,3 +41,5 @@ Keep the tracking spool on a writable persistent volume. Preserve the token cata
 In Email service, Tracking queue shows the number of accepted opens and clicks awaiting confirmation from Odoo. Repeated hits count separately, including hits in batches awaiting a reply or retry. The open form refreshes every ten seconds and shows the time of the last report in your time zone. Before the first report it shows a waiting message. After one minute without a report, use the displayed count as the last known value. A zero in a fresh report means the queue was empty when sampled.
 
 Oldest waiting event shows how long the earliest open or click had waited at the time of the report, including events in a batch being retried. An empty queue shows “Queue empty”. Events confirmed in the last minute counts individual hits acknowledged during the preceding 60 seconds. A batch retry counts once. After a burst, the queue can be empty while the rate is still positive. During an outage the form keeps all values from the last report. A worker that reports only the queue count shows “Unavailable” for the missing measurements.
+
+For asynchronous integrations, submit an event to `/api/v1/events` or a send to `/api/v1/sends`. Follow the receipt URL in the response with the same credential. A queued receipt means durable acceptance. An applied receipt includes the outcome in Odoo. For a large broadcast the audience is fixed before background enrollment finishes. Administrators use the private Odoo address. See the [deployment overview](../deploy/README.md) for credentials and the VPN cutover.

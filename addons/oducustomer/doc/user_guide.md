@@ -127,3 +127,5 @@ In an event-triggered campaign, open Wait Until → Ordered paths. Add a path, c
 For example, set Before to 60 minutes to send a reminder an hour before the webinar. Include a time zone in each timestamp, such as `2026-12-07T18:00:00+02:00`. A target already reached on arrival is immediately eligible. A missing or invalid field leaves the other paths available. If no path qualifies by the timeout, the participant takes the timeout destination.
 
 Tracking links and open pixels use the email service. Engagement appears in Odoo after the next export batch. During a backlog reports can lag behind the visit time. The recorded first and last times reflect the actual requests.
+
+The Email preferences link opens on the public email service. Select or clear Receive email and choose topics, then save. A confirmation means the change is recorded. If the form reports a conflict, review the current choices and save again. When a large campaign is scheduled, the participant list fills in pages from the audience captured at publication.

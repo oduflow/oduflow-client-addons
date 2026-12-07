@@ -1,15 +1,15 @@
-<!-- i18n source=admin_guide.md sha=21f62b060fe1 lang=pl -->
+<!-- i18n source=admin_guide.md sha=38c9e2d9a90e lang=pl -->
 # Administracja pocztą e-mail
 
-Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw i zablokuj publiczny bazowy URL, aby odnośniki do preferencji były poprawne. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
+Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw publiczny adres HTTPS usługi w Email service. Wszystkie odnośniki modułu przeznaczone dla odbiorców korzystają z tego adresu. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
 
 Skieruj serwer poczty wychodzącej środowiska do Mailpit na porcie 1025. Zbuduj i uruchom proces asynchroniczny zgodnie z [opisem wdrożenia](../deploy/README.md). Sprawdź jego gotowość i porównaj przechwycone wiadomości z dziennikiem Odoo. Wyjaśnij niepewne wyniki przed ręczną interwencją. Ogranicz dostęp do skrzynki do sieci zespołu.
 
 ## API wysyłki wiadomości
 
-Przydziel osobnemu kontu integracji grupę Customer Email API Sender. Użyj jego czasowego klucza RPC z punktem JSON-2 `/json/2/oducustomer.send.request/send`. Podaj `campaign_id`, unikatowy `request_key` i opcjonalnie `profile_external_id`. Pominięcie profilu zapisuje kwalifikujących się odbiorców opublikowanej kampanii. Przy ponawianiu użyj tego samego klucza i parametrów. Odpowiedź zawiera pierwotną liczbę uczestników i identyfikator żądania.
+Przydziel osobnemu kontu integracji grupę Customer Email API Sender. Do żądań synchronicznych użyj tokenu usługi o odpowiednim zakresie i jej adresu `/json/2/oducustomer.send.request/send`. Podaj `campaign_id`, unikatowy `request_key` i opcjonalnie `profile_external_id`. Pominięcie profilu zapisuje kwalifikujących się odbiorców opublikowanej kampanii. Przy ponawianiu użyj tego samego klucza i parametrów. Odpowiedź zawiera pierwotną liczbę uczestników i identyfikator żądania.
 
-Publiczny bazowy URL musi być dostępny dla klientów poczty. Śledzenie korzysta z nieprzezroczystych tokenów i przekierowuje do adresów zapisanych podczas przygotowania wiadomości. Zastępowane są tylko statyczne, bezwzględne odnośniki HTTP i HTTPS. Odnośniki do preferencji działają niezależnie od śledzenia.
+Publiczna usługa pocztowa musi być dostępna dla odbiorców. Śledzenie korzysta z nieprzezroczystych tokenów i przekierowuje do adresów zapisanych podczas przygotowania wiadomości. Zastępowane są tylko statyczne, bezwzględne odnośniki HTTP i HTTPS. Odnośniki do preferencji działają niezależnie od śledzenia.
 
 ## Dane wykorzystywane przez reguły przepływu
 
@@ -42,3 +42,5 @@ Przechowuj kolejkę śledzenia na trwałym wolumenie z prawem zapisu. Zachowuj k
 W Email service sekcja Tracking queue pokazuje liczbę przyjętych otwarć i kliknięć oczekujących na potwierdzenie z Odoo. Każde powtórne żądanie liczy się osobno. Licznik obejmuje także zdarzenia w partiach oczekujących na odpowiedź lub ponowienie. Otwarty formularz odświeża się co dziesięć sekund i pokazuje czas ostatniego raportu w strefie czasowej użytkownika. Do chwili otrzymania pierwszego raportu wyświetla komunikat o oczekiwaniu. Po minucie bez raportu pojawia się ostrzeżenie, że widoczna liczba to ostatnia znana wartość. Zero w aktualnym raporcie oznacza, że w chwili pomiaru kolejka była pusta.
 
 Oldest waiting event pokazuje, jak długo najstarsze otwarcie lub kliknięcie czekało w chwili pomiaru. Uwzględnia zdarzenia w partiach oczekujących na ponowienie. Przy pustej kolejce widać „Queue empty”. Events confirmed in the last minute pokazuje liczbę pojedynczych zdarzeń potwierdzonych w ciągu ostatnich 60 sekund. Ponowienie partii nie podwaja wyniku. Po serii żądań kolejka może być już pusta, chociaż wskaźnik nadal jest dodatni. Po utracie połączenia formularz zachowuje wszystkie wartości z ostatniego raportu. Jeśli starsza wersja usługi zgłasza tylko długość kolejki, brakujące pomiary mają oznaczenie „Unavailable”.
+
+Integracje asynchroniczne wysyłają zdarzenia na `/api/v1/events`, a żądania wysyłki na `/api/v1/sends`. Otwórz adres potwierdzenia z odpowiedzi, używając tego samego tokenu. Status queued oznacza trwałe przyjęcie żądania. Status applied udostępnia wynik operacji w Odoo. Przy dużej wysyłce skład grupy odbiorców jest ustalany przed zakończeniem zapisywania uczestników w tle. Administratorzy korzystają z prywatnego adresu Odoo. Klucze i przejście na VPN opisuje [instrukcja wdrożenia](../deploy/README.md).

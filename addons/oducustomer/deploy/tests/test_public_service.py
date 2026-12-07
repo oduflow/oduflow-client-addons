@@ -1,6 +1,11 @@
+import asyncio
 import os
+import re
 import tempfile
 import unittest
+from aiohttp import web
+from aiohttp.test_utils import TestClient, TestServer
+from gateway import Gateway
 from spool import Store
 
 
@@ -30,6 +35,65 @@ class DurableIngressTest(unittest.TestCase):
             self.assertIsNone(store.ingress_batch())
             self.assertTrue(store.receipt("source", accepted["id"])["result"])
             store.db.close()
+
+
+class PreferenceHttpTest(unittest.IsolatedAsyncioTestCase):
+    async def test_cold_reads_coalesce_and_only_confirm_a_committed_save(self):
+        token = "a" * 43
+        path = "/oducustomer/preferences/" + token
+        gateway = Gateway(None, asyncio.Event(), {})
+        app = web.Application()
+        gateway.routes(app)
+        calls = []
+        state = dict(
+            version="abc", subscribed=True, selected=[], topics=[[1, "News & events"]]
+        )
+
+        async def rpc(method, args):
+            calls.append(method)
+            return {token: state}
+
+        async def wait_for_queue(n):
+            async with asyncio.timeout(3):
+                while len(gateway.pending) < n:
+                    await asyncio.sleep(0.005)
+
+        async with TestClient(TestServer(app)) as client:
+            reads = [asyncio.create_task(client.get(path)) for _ in range(12)]
+            await wait_for_queue(12)
+            await gateway.pump(rpc, {})
+            responses = await asyncio.gather(*reads)
+            self.assertTrue(all(r.status == 200 for r in responses))
+            self.assertEqual(calls, ["preference_states"])
+            page = await responses[0].text()
+            self.assertIn("News &amp; events", page)
+            data = dict(
+                re.findall(r'<input type="hidden" name="([^"]+)" value="([^"]+)"', page)
+            )
+            cookie = responses[0].cookies["__Host-oducustomer-form"].value
+            self.assertEqual((await client.post(path, data=data)).status, 403)
+            task = asyncio.create_task(
+                client.post(
+                    path,
+                    data=data,
+                    headers={"Cookie": "__Host-oducustomer-form=" + cookie},
+                )
+            )
+            await wait_for_queue(1)
+            handoff = asyncio.get_running_loop().create_future()
+            await gateway.pump(rpc, {token: handoff})
+            self.assertFalse(task.done())
+            self.assertEqual(calls, ["preference_states"])
+            handoff.set_result(None)
+
+            async def missing_upstream(method, args):
+                self.assertEqual(method, "save_preferences")
+                raise web.HTTPServiceUnavailable()
+
+            await gateway.pump(missing_upstream, {token: handoff})
+            failed = await task
+            self.assertEqual(failed.status, 503)
+            self.assertNotIn("have been saved", await failed.text())
 
 
 if __name__ == "__main__":
