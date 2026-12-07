@@ -25,6 +25,9 @@ class Campaign(models.Model):
                     copied = mapping[step.id]
                     if links:
                         copied.write(links)
+                    for old, new in zip(step.route_ids, copied.route_ids, strict=True):
+                        if old.target_id:
+                            new.target_id = mapping[old.target_id.id]
                     for rule in copied.rule_ids.filtered("message_id"):
                         rule.message_id = mapping.get(rule.message_id.id, False)
         return copies
@@ -34,7 +37,9 @@ class Campaign(models.Model):
         positions = {step.id: i for i, step in enumerate(steps)}
         reachable = {0}
         revision = []
-        traced = bool({"branch", "until", "window"} & set(steps.mapped("kind")))
+        traced = bool(
+            {"branch", "until", "window", "split", "cohort"} & set(steps.mapped("kind"))
+        )
         for i, step in enumerate(steps):
             if i not in reachable:
                 raise ValidationError(
@@ -70,7 +75,10 @@ class Campaign(models.Model):
                         self.env._("Enable tracking for engagement branches.")
                     )
             spec = step._publish(i + 1)
-            step._freeze_conditions(spec, positions)
+            if step.kind in ("split", "cohort"):
+                step._freeze_routes(spec)
+            else:
+                step._freeze_conditions(spec, positions)
             if traced:
                 spec["label"] = step.display_name
             if step.kind == "branch":
@@ -110,6 +118,14 @@ class Campaign(models.Model):
                 name=(self.revision[i].get("label") if self.revision else None)
                 or step.display_name,
                 sequence=step.sequence,
+                port_labels={
+                    route._port(): (
+                        f"{route.name} · {route.share}%"
+                        if step.kind == "cohort"
+                        else route.name
+                    )
+                    for route in step.route_ids
+                },
                 outputs={
                     port: target.id
                     for port, target in step._outputs(steps[i + 1 : i + 2])
@@ -157,6 +173,11 @@ class Step(models.Model):
             step.display_name = step.label or step.summary
 
     def _outputs(self, following):
+        if self.kind in ("split", "cohort"):
+            outputs = [(r._port(), r.target_id) for r in self.route_ids]
+            if self.kind == "split":
+                outputs.append(("otherwise", self.no_id))
+            return outputs
         if self.kind == "until":
             return [("matched", self.yes_id), ("timeout", self.no_id)]
         if self.kind == "branch":
@@ -228,6 +249,13 @@ class Journey(models.Model):
         "oducustomer.visit", "journey_id", string="Workflow path"
     )
 
+    has_named_routes = fields.Boolean(compute="_compute_has_named_routes")
+
+    @api.depends("visit_ids.route_name")
+    def _compute_has_named_routes(self):
+        for journey in self:
+            journey.has_named_routes = any(journey.visit_ids.mapped("route_name"))
+
     def action_path(self):
         self.ensure_one()
         self.check_access("read")
@@ -279,9 +307,11 @@ class Visit(models.Model):
             ("no", "No"),
             ("matched", "Condition met"),
             ("timeout", "Timed out"),
+            ("routed", "Path selected"),
         ],
         required=True,
     )
+    route_name = fields.Char(string="Selected path")
     destination = fields.Integer(string="Next step")
     _one_visit = models.Constraint(
         "UNIQUE(journey_id, position)", "This step has already been visited."

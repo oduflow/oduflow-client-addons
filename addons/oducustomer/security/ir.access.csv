@@ -17,3 +17,4 @@ access_design_block,Email design blocks,oducustomer.design.block,oducustomer.gro
 access_template_block,Email template block placement,oducustomer.template.block,oducustomer.group_marketer,crud,
 access_visit,Workflow path,oducustomer.visit,oducustomer.group_marketer,r,
 access_workflow_condition,Workflow conditions,oducustomer.condition,oducustomer.group_marketer,crud,
+access_workflow_route,Workflow routes,oducustomer.route,oducustomer.group_marketer,crud,

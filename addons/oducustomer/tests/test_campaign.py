@@ -650,3 +650,124 @@ class TestEmailCampaign(TransactionCase):
             api.send(c.id, "attrs", attributes={"locale": "pl"})
         (job,) = self.delivery.claim_batch()
         self.assertEqual(c.delivery_ids.step_sequence, 2)
+
+    def test_multi_split_priority_copy_and_fallback(self):
+        from odoo.exceptions import UserError
+
+        c = self.campaign(
+            [
+                dict(kind="split", split_key="tier"),
+                self.email(),
+                self.email(),
+                self.email(),
+            ]
+        )
+        split, first, second, other = c.step_ids
+        c.step_ids[1:].write(dict(finish_here=True))
+        split.write(
+            dict(
+                no_id=other.id,
+                route_ids=[
+                    Command.create(
+                        dict(
+                            name="Pro",
+                            comparison="contains",
+                            value="pro",
+                            target_id=first.id,
+                        )
+                    ),
+                    Command.create(
+                        dict(
+                            name="Known tier", comparison="exists", target_id=second.id
+                        )
+                    ),
+                ],
+            )
+        )
+        c.action_schedule()
+        copied = c.copy()
+        self.assertEqual(
+            copied.step_ids[0].route_ids.mapped("target_id"), copied.step_ids[1:3]
+        )
+        self.assertEqual(copied.step_ids[0].no_id, copied.step_ids[-1])
+        with self.assertRaises(UserError):
+            split.route_ids[0].write(dict(name="Changed"))
+        with self.assertRaises(UserError):
+            split.route_ids[0].unlink()
+        j = c.journey_ids
+        for attrs, route, target in [
+            ({"tier": "pro"}, "Pro", 2),
+            ({"tier": "trial"}, "Known tier", 3),
+            ({}, "All others", 4),
+        ]:
+            j.profile_id.attributes = attrs
+            spec = c.revision[0]
+            key, name = j._named_path(spec)
+            self.assertEqual((name, spec[key] + 1), (route, target))
+        (mail,) = self.delivery.claim_batch()
+        self.assertEqual(j.visit_ids[0].route_name, "All others")
+        self.assertEqual(
+            self.env["oducustomer.delivery"].browse(mail["id"]).step_sequence, 4
+        )
+
+    def test_cohort_validation_and_bucket_boundaries(self):
+        from unittest.mock import patch
+        from odoo.exceptions import ValidationError
+
+        c = self.campaign([dict(kind="cohort"), self.email()])
+        gate, email = c.step_ids
+        for seq, name in enumerate(["Control", "Weekly", "Monthly"]):
+            gate.route_ids = [
+                Command.create(
+                    dict(sequence=seq, name=name, share=30, target_id=email.id)
+                )
+            ]
+        with self.assertRaises(ValidationError):
+            c.action_schedule()
+        gate.action_distribute_evenly()
+        self.assertEqual(gate.route_ids.mapped("share"), [34, 33, 33])
+        c.action_schedule()
+        spec = c.revision[0]
+        j = c.journey_ids
+        for bucket, name in [
+            (0, "Control"),
+            (33, "Control"),
+            (34, "Weekly"),
+            (66, "Weekly"),
+            (67, "Monthly"),
+            (99, "Monthly"),
+        ]:
+            with patch.object(type(j), "_bucket", return_value=bucket) as draw:
+                self.assertEqual(j._named_path(spec)[1], name)
+                draw.assert_called_once_with(gate.id, j.profile_id.id)
+                j._named_path(dict(spec, sticky=False))
+                draw.assert_called_with(gate.id, j.id)
+
+    def test_split_segment_foreign_target_and_order(self):
+        from odoo.exceptions import ValidationError
+
+        c = self.campaign(
+            [self.email(), dict(kind="split", split_source="segment"), self.email()]
+        )
+        first, split, last = c.step_ids
+        split.write(
+            dict(
+                route_ids=[
+                    Command.create(
+                        dict(
+                            name="Members",
+                            segment_id=self.segment.id,
+                            target_id=first.id,
+                        )
+                    )
+                ]
+            )
+        )
+        with self.assertRaises(ValidationError):
+            c.action_schedule()
+        with self.assertRaises(ValidationError), self.env.cr.savepoint():
+            split.route_ids.target_id = self.campaign().step_ids
+        split.route_ids.target_id = last
+        c.action_schedule()
+        spec = c.revision[1]
+        self.assertEqual(c.journey_ids._named_path(spec)[1], "Members")

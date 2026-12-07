@@ -7,7 +7,7 @@ import { ControlPanel } from "@web/search/control_panel/control_panel";
 import { standardActionServiceProps } from "@web/webclient/actions/action_plugin";
 
 const CARD = 236;
-const COLUMN = 286;
+const GUTTER = 50;
 const ROW = 116;
 const HEIGHT = 82;
 
@@ -24,24 +24,32 @@ function arrange(steps) {
         }
     }
     const levels = Map.groupBy(nodes, (n) => n.level);
-    const width = Math.max(...Array.from(levels.values(), (row) => row.length)) * COLUMN;
+    for (const n of nodes) {
+        n.width = Math.max(CARD, Object.keys(n.outputs).length * 112);
+    }
+    const rowWidth = (row) => row.reduce((total, n) => total + n.width + GUTTER, 0);
+    const width = Math.max(...Array.from(levels.values(), rowWidth));
     for (const [level, row] of levels) {
-        row.forEach((n, i) => {
-            n.x = (width - row.length * COLUMN) / 2 + i * COLUMN + (COLUMN - CARD) / 2;
+        let left = (width - rowWidth(row) + GUTTER) / 2;
+        for (const n of row) {
+            n.x = left;
             n.y = 20 + ROW * level;
-            n.style = `left:${n.x}px;top:${n.y}px;width:${CARD}px;height:${HEIGHT}px`;
-        });
+            n.style = `left:${left}px;top:${n.y}px;width:${n.width}px;height:${HEIGHT}px`;
+            left += n.width + GUTTER;
+        }
     }
     const edges = [];
     for (const n of nodes) {
-        for (const [port, id] of Object.entries(n.outputs)) {
+        const ports = Object.keys(n.outputs);
+        for (const [i, port] of ports.entries()) {
+            const id = n.outputs[port];
             const target = byId.get(id || 0);
             if (!target) {
                 continue;
             }
-            const x = n.x + CARD * ({ yes: 0.25, matched: 0.25, no: 0.75, timeout: 0.75, next: 0.5 }[port]);
+            const x = n.x + n.width * (i + 0.5) / ports.length;
             const y = n.y + HEIGHT;
-            const tx = target.x + CARD / 2;
+            const tx = target.x + target.width / 2;
             const ty = target.y;
             const middle = y + (ty - y) / 2;
             edges.push({ key: n.id + port, port,
@@ -74,15 +82,15 @@ class WorkflowDesigner extends Component {
     }
 
     typeName(kind) {
-        return { email: _t("Email"), wait: _t("Wait"), branch: _t("Branch"), until: _t("Wait Until"), window: _t("Time Window"), finish: _t("Finish") }[kind];
+        return { email: _t("Email"), wait: _t("Wait"), branch: _t("Branch"), until: _t("Wait Until"), window: _t("Time Window"), split: _t("Multi-Split"), cohort: _t("Random Cohort"), finish: _t("Finish") }[kind];
     }
 
     addLabel(kind) {
-        return { email: _t("Add email"), wait: _t("Add wait"), branch: _t("Add branch"), until: _t("Add Wait Until"), window: _t("Add Time Window") }[kind];
+        return { email: _t("Add email"), wait: _t("Add wait"), branch: _t("Add branch"), until: _t("Add Wait Until"), window: _t("Add Time Window"), split: _t("Add Multi-Split"), cohort: _t("Add Random Cohort") }[kind];
     }
 
-    portName(port) {
-        return { yes: _t("Yes"), no: _t("No"), matched: _t("Condition met"), timeout: _t("Timeout"), next: _t("Next") }[port];
+    portName(node, port) {
+        return node.port_labels?.[port] || { otherwise: _t("All others"), yes: _t("Yes"), no: _t("No"), matched: _t("Condition met"), timeout: _t("Timeout"), next: _t("Next") }[port];
     }
 
     edit(kind, node = null) {
@@ -93,6 +101,9 @@ class WorkflowDesigner extends Component {
             resId: node?.id || false, canExpand: false, size: "lg",
             readonly: !graph.draft, preventEdit: !graph.draft,
             context: { default_campaign_id: this.campaign, default_kind: kind,
+                ...(!node && ["split", "cohort"].includes(kind) ? {
+                    default_route_ids: [_t("Path A"), _t("Path B")].map((name, i) => [0, 0, { name, sequence: (i+1)*10, share: 50 }]),
+                } : {}),
                 default_sequence: Math.max(0, ...graph.nodes.map((n) => n.sequence || 0)) + 10 },
             onRecordSaved: () => this.reload(),
         });
@@ -115,10 +126,18 @@ class WorkflowDesigner extends Component {
         }
         this.state.busy = true;
         try {
-            const values = link.port === "next"
-                ? { next_id: node.id || false, finish_here: !node.id }
-                : { [({ matched: "yes", timeout: "no" }[link.port] || link.port) + "_id"]: node.id || false };
-            await this.orm.write("oducustomer.step", [link.node.id], values);
+            const target = node.id || false;
+            if (link.port.startsWith("route_")) {
+                const routeId = Number(link.port.slice("route_".length));
+                await this.orm.write("oducustomer.route", [routeId], { target_id: target });
+            } else {
+                const field = { matched: "yes", timeout: "no", otherwise: "no" }[link.port] || link.port;
+                const values = { [field + "_id"]: target };
+                if (field === "next") {
+                    values.finish_here = !target;
+                }
+                await this.orm.write("oducustomer.step", [link.node.id], values);
+            }
             await this.reload();
         } finally {
             this.state.busy = false;

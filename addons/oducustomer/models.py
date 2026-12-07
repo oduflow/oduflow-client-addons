@@ -450,6 +450,8 @@ class Step(models.Model):
             ("branch", "Branch"),
             ("until", "Wait Until"),
             ("window", "Time Window"),
+            ("split", "Multi-Split"),
+            ("cohort", "Random Cohort"),
         ],
         required=True,
         default="email",
@@ -524,7 +526,7 @@ class Step(models.Model):
         for step in self:
             if step.kind == "email":
                 step.summary = step.template_id.name or self.env._("Choose a template")
-            elif step.kind in ("until", "window"):
+            elif step.kind in ("until", "window", "split", "cohort"):
                 step.summary = (
                     step.label
                     or dict(step._fields["kind"]._description_selection(self.env))[
@@ -618,12 +620,30 @@ class Journey(models.Model):
             not campaign.topic_id or campaign.topic_id in profile.topic_ids
         )
 
+    def _bucket(self, seed, member_id):
+        key = f"{seed}:{member_id}".encode("ascii")
+        return int.from_bytes(hashlib.sha256(key).digest()[:8], "big") % 100
+
+    def _named_path(self, step):
+        if step["kind"] == "split":
+            for path in step["routes"]:
+                if self._matches_rules(path):
+                    return path["port"], path["name"]
+            return "otherwise", self.env._("All others")
+        bucket = self._bucket(
+            step["seed"], self.profile_id.id if step["sticky"] else self.id
+        )
+        for path in step["routes"]:
+            if bucket < path["share"]:
+                return path["port"], path["name"]
+            bucket -= path["share"]
+        raise ValidationError(self.env._("Invalid published cohort allocation."))
+
     def _email_values(self, step):
         values = dict(subject=step["subject"], body=step["body"])
         experiment = step.get("experiment")
         if experiment:
-            key = f"{experiment['seed']}:{self.profile_id.id}".encode("ascii")
-            bucket = int.from_bytes(hashlib.sha256(key).digest()[:8], "big") % 100
+            bucket = self._bucket(experiment["seed"], self.profile_id.id)
             if bucket < experiment["b_share"]:
                 values.update(
                     subject=experiment["subject"],
@@ -648,7 +668,12 @@ class Journey(models.Model):
             kind = step["kind"]
             following = step.get("next", offset + 1)
             outcome = "visited"
-            if kind == "until":
+            route_name = False
+            if kind in ("split", "cohort"):
+                port, route_name = self._named_path(step)
+                outcome = "routed"
+                following = step[port]
+            elif kind == "until":
                 outcome = self._wait_route(step, offset, now)
                 if outcome is None:
                     return
@@ -683,6 +708,7 @@ class Journey(models.Model):
                         position=offset + 1,
                         label=step["label"],
                         outcome=outcome,
+                        route_name=route_name,
                         destination=following + 1 if following < len(revision) else 0,
                     )
                 )
