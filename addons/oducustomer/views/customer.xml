@@ -410,7 +410,7 @@
                             </field>
                         </page>
                         <page string="Profile attributes">
-                            <field name="attributes" widget="oducustomer_journey_attributes" readonly="1" nolabel="1"/>
+                            <field name="attributes" widget="oducustomer_journey_attributes" class="d-block w-100" readonly="1" nolabel="1"/>
                         </page>
                         <page string="Consent history">
                             <field name="consent_ids" readonly="1">
