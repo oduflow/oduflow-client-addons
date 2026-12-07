@@ -118,6 +118,14 @@ class Journey(models.Model):
         scoped(
             "person.target", journey=self, target_profile_id=target.id, outcome="found"
         )
+        if target != self.profile_id and target.trace_enabled:
+            scoped(
+                "profile.targeted",
+                profile=target,
+                campaign=self.campaign_id,
+                source_journey_id=self.id,
+                participant_id=self.profile_id.id,
+            )
         previous = target.attributes
         if previous is not False and not isinstance(previous, dict):
             return "invalid_attributes"

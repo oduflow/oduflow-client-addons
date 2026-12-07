@@ -2,19 +2,22 @@
 
 import json
 import logging
+import sys
+from datetime import datetime, timezone
 from uuid import uuid4
 
-from odoo import fields
 
 LOG = logging.getLogger("oducustomer.trace")
 BATCH = 250
 
 
-def emit(env, event, **details):
+def emit(env, event, *, method=None, **details):
     row = dict(
         event=event,
+        origin="odoo",
+        method=method or sys._getframe(1).f_code.co_qualname,
         trace_id=uuid4().hex,
-        observed_at=fields.Datetime.now().isoformat(),
+        observed_at=datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
         **{k: v for k, v in details.items() if v is not None},
     )
     line = json.dumps(row, separators=(",", ":"), ensure_ascii=True)
@@ -64,6 +67,7 @@ def scoped(
     emit(
         (campaign or profile).env,
         event,
+        method=sys._getframe(1).f_code.co_qualname,
         profile_id=profile.id if profile else None,
         campaign_id=campaign.id if campaign else None,
         **details,

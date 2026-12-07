@@ -4,6 +4,8 @@ import asyncio
 import html
 import json
 from pathlib import Path
+from datetime import datetime, timezone
+from uuid import uuid4
 import logging
 import os
 import re
@@ -24,7 +26,13 @@ LOG = logging.getLogger("oducustomer_service")
 
 def smtp_trace(job, event, outcome=None):
     if context := job.get("trace"):
-        row = dict(context, event=event)
+        row = dict(
+            context,
+            event=event,
+            origin="service",
+            trace_id=uuid4().hex,
+            observed_at=datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+        )
         if outcome:
             row["outcome"] = outcome
         LOG.info("OC_TRACE %s", json.dumps(row, separators=(",", ":")))

@@ -110,6 +110,8 @@ class Delivery(models.Model):
             .sudo()
             .search([("preference_token", "in", tokens)])
         )
+        for profile in profiles.filtered("trace_enabled"):
+            scoped("preferences.read", profile=profile)
         return {
             p.preference_token: self._preference_state(p, catalog) for p in profiles
         }
@@ -238,8 +240,19 @@ class Delivery(models.Model):
         self.env["oducustomer.tracker"].browse(
             [r[0] for r in updated]
         ).invalidate_recordset(["hits", "first_at", "last_at"], flush=False)
-        deliveries = {d.id: d for d in self.sudo().browse([r[1] for r in updated])}
+        traced = self.sudo().search_fetch(
+            [
+                ("id", "in", [r[1] for r in updated]),
+                "|",
+                ("campaign_id.trace_enabled", "=", True),
+                ("profile_id.trace_enabled", "=", True),
+            ],
+            ["profile_id", "campaign_id", "journey_id", "step_sequence"],
+        )
+        deliveries = {d.id: d for d in traced}
         for tracker_id, delivery_id, _, kind, hits, first, last in updated:
+            if delivery_id not in deliveries:
+                continue
             scoped(
                 "tracking.applied",
                 delivery=deliveries[delivery_id],

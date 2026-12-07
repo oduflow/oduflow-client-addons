@@ -200,7 +200,7 @@ class Event(models.Model):
                     ("trigger", "=", "event"),
                     ("trigger_event", "=", name),
                 ],
-                ["published_entry_filter"],
+                ["published_entry_filter", "trace_enabled"],
             ):
                 eligible = campaign._accepts_event_payload(
                     payload, profile, inserted[0]
@@ -226,6 +226,13 @@ class Event(models.Model):
                     ]
                 )
             )
+            for stopped in waiting:
+                scoped(
+                    "journey.exit",
+                    journey=stopped,
+                    reason="goal_event",
+                    event_id=inserted[0],
+                )
             waiting.write({"state": "exit"})
             self.env["oducustomer.delivery"]._wake()
             return self.browse(inserted[0])
