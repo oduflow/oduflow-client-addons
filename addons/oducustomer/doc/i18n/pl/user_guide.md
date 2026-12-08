@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=8f5b71c88144 lang=pl -->
+<!-- i18n source=user_guide.md sha=4a36be3120bf lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -238,3 +238,5 @@ Odwiedzający podaje adres email, wypełnia pola i wyraża zgodę na wiadomości
 Otwórz Signup forms → Design. Wybierz kolor tła, tekstu i obramowania pól oraz kolor tła i tekstu przycisków. Kliknij próbkę lub wpisz sześciocyfrowy kod szesnastkowy. Podgląd pokazuje aktualny tytuł, pola i przycisk przed zapisaniem zmian. Wpisz nagłówek lub stopkę dla tego formularza. Puste pole dziedziczy tekst usługi. Ten sam wygląd towarzyszy odwiedzającym podczas potwierdzania adresu.
 
 W zakładce Contact fields wpisz etykietę, klucz atrybutu (np. campaign_source) oraz utm_campaign w kolumnie Hidden URL parameter. Pozostaw Required wyłączone. Skopiuj Example tagged link i zastąp example nazwą kampanii. Na przykład ?utm_campaign=spring zapisuje spring w campaign_source po potwierdzeniu adresu email. Odwiedzający z każdej kampanii widzą ten sam formularz. Zwykły link zachowuje poprzednią wartość. Atrybutu możesz użyć w segmencie lub warunku procesu. Każdy może zmienić parametr w adresie, więc używaj go tylko do oznaczenia źródła.
+
+W kampanii uruchamianej potwierdzeniem zapisu wybierz Signup source at entry w warunku Branch lub w polu Split by kroku Multi-Split. Wpisz przypisany klucz atrybutu kontaktu (np. campaign_source dla parametru utm_campaign). Reguła używa wartości podanej przy tym zapisie, nawet po zmianie danych kontaktu. Zwykły link nie przekazuje znaczników. W People → Journeys zobaczysz nazwę formularza i znaczniki wejścia dla każdej kampanii. Wybierz View path, aby zobaczyć link odtworzony z zapisanych znaczników. Starsze przebiegi nie mają zapisanego źródła.

@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=058e105175e9 lang=pl -->
+<!-- i18n source=admin_guide.md sha=a6dbbd26ec41 lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw publiczny adres HTTPS usługi w Email service. Wszystkie odnośniki modułu przeznaczone dla odbiorców korzystają z tego adresu. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -106,3 +106,5 @@ Formularze wyświetla publiczna usługa email. Dla formularzy udostępnij prefik
 W Email service → Public form layout ustaw wspólny nagłówek i stopkę. Oba pola przyjmują opcjonalny zwykły tekst z podziałem na wiersze. Strona preferencji korzysta z obu ustawień. Formularz zapisu może zastąpić każde z nich osobno. Zmiany wyglądu są widoczne po odświeżeniu katalogu i zachowują ważność oczekujących linków potwierdzających.
 
 W Email service → Public form layout → Shared form logo prześlij plik PNG lub JPEG i zapisz zmiany. Odoo skaluje obraz do rozmiaru mieszczącego się w 640 × 240 pikselach. Usługa publiczna wyświetla logo nad tekstem nagłówka na stronach zapisu, potwierdzenia i preferencji, również przy własnym nagłówku formularza. Zastąp lub usuń obraz w tym miejscu, aby zaktualizować wszystkie formularze przy kolejnym odświeżeniu katalogu.
+
+Po aktualizacji potwierdź przez Mailpit testową rejestrację z oznaczonego linku. W People → Journeys → View path sprawdź pierwotny formularz i link ze znacznikiem. Zapisywanie źródła rozpoczyna się od nowych wejść przez formularz. Późniejsze zmiany nazwy formularza, mapowania parametru lub atrybutu kontaktu zachowują dane wejścia.

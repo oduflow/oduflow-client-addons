@@ -144,3 +144,5 @@ Time Window supports a fixed zone or the participant’s timezone profile attrib
 Time Window includes a contact preview with an editable arrival time, the effective zone, fallback reason and expected passage.
 
 Form submission entry is implemented as Confirmed signup form. Marketers configure the public page and text attribute mappings in Odoo. The email service renders it and an explicit confirmation POST enrolls the eligible contact.
+
+Confirmed form entries preserve the signup form and its hidden URL attributes on each journey. Branch and Multi-Split can route on these original attributes. Contact Journeys and View path show the admission source.
