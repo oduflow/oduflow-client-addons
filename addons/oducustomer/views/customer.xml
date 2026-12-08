@@ -454,9 +454,12 @@
                 <group string="Transitions" invisible="kind in ['split','cohort','experiment'] or (kind == 'until' and wait_mode == 'paths')">
                     <field name="yes_id" placeholder="Finish" domain="[('campaign_id','=',campaign_id),('id','!=',id)]" options="{'no_create':True}" invisible="kind != 'branch'"/>
                     <field name="no_id" placeholder="Finish" domain="[('campaign_id','=',campaign_id),('id','!=',id)]" options="{'no_create':True}" invisible="kind != 'branch'"/>
+                    <field name="query_branch" invisible="kind != 'query'"/>
+                    <field name="yes_id" string="On match" placeholder="Finish" domain="[('campaign_id','=',campaign_id),('id','!=',id)]" options="{'no_create':True}" invisible="kind != 'query' or not query_branch"/>
+                    <field name="no_id" string="On empty result" placeholder="Finish" domain="[('campaign_id','=',campaign_id),('id','!=',id)]" options="{'no_create':True}" invisible="kind != 'query' or not query_branch"/>
                     <field name="condition_event" invisible="kind in ['branch','until']"/>
-                    <field name="finish_here" invisible="kind in ['branch','until']"/>
-                    <field name="next_id" placeholder="Following step in sort order" domain="[('campaign_id','=',campaign_id),('id','!=',id)]" options="{'no_create':True}" invisible="kind in ['branch','until'] or finish_here"/>
+                    <field name="finish_here" invisible="kind in ['branch','until'] or (kind == 'query' and query_branch)"/>
+                    <field name="next_id" placeholder="Following step in sort order" domain="[('campaign_id','=',campaign_id),('id','!=',id)]" options="{'no_create':True}" invisible="kind in ['branch','until'] or (kind == 'query' and query_branch) or finish_here"/>
                     <field name="yes_id" string="Condition met" placeholder="Finish" domain="[('campaign_id','=',campaign_id),('id','!=',id)]" options="{'no_create':True}" invisible="kind != 'until'"/>
                 </group>
             </sheet></form>

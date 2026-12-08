@@ -1170,6 +1170,11 @@ class Journey(models.Model):
                     )
                     return
                 due = now
+            query_branch = kind == "query" and "query_found" in step
+            if query_branch:
+                # A skipped query and an access exit have no matching result to count.
+                port = outcome if outcome in ("query_found", "query_empty") else False
+                following = step[port] if port else len(revision)
             if not offset < following <= len(revision):
                 raise ValidationError(
                     self.env._("Invalid published workflow transition.")
@@ -1195,7 +1200,7 @@ class Journey(models.Model):
                         label=step["label"],
                         outcome=outcome,
                         route_name=route_name,
-                        branch_port=port if kind in BRANCH_REPORT_KINDS else False,
+                        branch_port=port if kind in BRANCH_REPORT_KINDS or query_branch else False,
                         **visit_values,
                         destination=following + 1
                         if self.state != "exit" and following < len(revision)

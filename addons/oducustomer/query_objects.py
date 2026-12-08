@@ -77,6 +77,10 @@ class Step(models.Model):
     )
     query_limit = fields.Integer(default=10, string="Maximum records")
     query_key = fields.Char(string="Journey attribute")
+    query_branch = fields.Boolean(
+        string="Branch on query result",
+        help="Route by whether the query matched a record. If step conditions skip the query, the journey finishes here.",
+    )
     query_include_currency = fields.Boolean(string="Save order currency with the total")
     query_include_lines = fields.Boolean(string="Save order items for email")
     query_available = fields.Boolean(compute="_compute_query_available")

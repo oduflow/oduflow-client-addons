@@ -1,0 +1,50 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 20.0\n"
+"Language: ru\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/workflow.py:0
+msgid "Order found"
+msgstr "Заказ найден"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/workflow.py:0
+msgid "Order not found"
+msgstr "Заказ не найден"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/workflow.py:0
+msgid "Records found"
+msgstr "Записи найдены"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/workflow.py:0
+msgid "No records found"
+msgstr "Записи не найдены"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_step__query_branch
+msgid "Branch on query result"
+msgstr "Ветвление по результату запроса"
+
+#. module: oducustomer
+#: model:ir.model.fields,help:oducustomer.field_oducustomer_step__query_branch
+msgid "Route by whether the query matched a record. If step conditions skip the query, the journey finishes here."
+msgstr "Выберите ветку по наличию записи. Если условия шага пропускают запрос, прохождение завершается здесь."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_step_form
+msgid "On match"
+msgstr "Если запись найдена"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_step_form
+msgid "On empty result"
+msgstr "Если результат пуст"

@@ -132,6 +132,36 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual(j._run_query(missing, 1), "query_denied")
         self.assertEqual((j.state, j.exit_reason), ("exit", "query_access"))
 
+    def test_query_branches_route_and_count_only_executed_results(self):
+        publisher = self.env.ref("base.user_admin")
+        field = self.env.ref("oducustomer.query_event_name")
+        query = dict(kind="query", query_key="matched", query_branch=True, query_event="receipt",
+                     condition_event="eligible", query_field_ids=[Command.set(field.ids)])
+        campaign = self.campaign([query, dict(self.email(), finish_here=True),
+                                  dict(kind="send_event", emitted_name="missing")])
+        step, found, empty = campaign.step_ids
+        step.write({"yes_id": found.id, "no_id": empty.id})
+        copied = campaign.copy()
+        q, yes, no = copied.step_ids
+        self.assertEqual(q._outputs(yes), [("query_found", yes), ("query_empty", no)])
+        other, skipped = self.env["oducustomer.profile"].create([
+            dict(name=key, external_id=key, email=key + "@example.test", subscribed=True)
+            for key in ("without-order", "skipped-query")])
+        self.segment.write({"profile_ids": [Command.link(other.id), Command.link(skipped.id)]})
+        for person in (self.profile, other):
+            self.env["oducustomer.event"].track(person.external_id, person.external_id + "-ok", "eligible")
+        self.env["oducustomer.event"].track(self.profile.external_id, "existing-receipt", "receipt")
+        campaign.with_user(publisher).action_schedule()
+        jobs = self.delivery.claim_batch()
+        self.assertEqual([job["email"] for job in jobs], [self.profile.email])
+        visits = campaign.journey_ids.visit_ids.filtered(lambda v: v.position == 1)
+        self.assertEqual({v.journey_id.profile_id.id: (v.outcome, v.branch_port, v.destination) for v in visits},
+                         {self.profile.id: ("query_found", "query_found", 2),
+                          other.id: ("query_empty", "query_empty", 3), skipped.id: ("skipped", False, 0)})
+        node = self.refreshed_graph(campaign)["nodes"][0]
+        self.assertEqual(node["passed_counts"], {"query_found": 1, "query_empty": 1})
+        self.assertEqual(node["passed_contacts"], 2)
+
     def test_sale_query_matches_original_event_order_number(self):
         if "sale.order" not in self.env:
             self.skipTest("Sales order integration requires the optional sale module")
