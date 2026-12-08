@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=ccc404ef4728 lang=pl -->
+<!-- i18n source=user_guide.md sha=c8037679e870 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -254,3 +254,11 @@ Otwórz Workflow designer kampanii źródłowej, wybierz Copy steps i kliknij ty
 W warunku Branch lub na ścieżce Wait Until wybierz Specific email i wskaż wcześniejszą wiadomość z tego przebiegu kampanii. Skipped oznacza zapisane pominięcie wysyłki, na przykład z powodu braku subskrypcji tematu kroku. Failed oznacza jednoznaczną odmowę SMTP. Unconfirmed oznacza, że usługa nie wie, czy serwer przyjął wiadomość. Brak rekordu dostawy nie spełnia tych warunków. Wszystkie trzy działają przy wyłączonym śledzeniu otwarć i kliknięć. SMTP accepted oznacza przyjęcie przez serwer, a Opened i Clicked dotyczą zarejestrowanej aktywności.
 
 Po pominięciu zaproszenia można na przykład wysłać inną wiadomość, a pozostałe osoby skierować do zwykłego przypomnienia. Wait Until sprawdza ten sam wynik i wybiera ścieżkę przekroczenia czasu, jeśli do terminu żaden warunek nie zostanie spełniony. Nadal obowiązują zgoda na wysyłkę i reguły wyjścia z kampanii.
+
+## Wyszukiwanie powiązanych rekordów Odoo
+
+W Workflow designer wybierz Query Objects. Źródło Profile events wyszukuje zdarzenia uczestnika, opcjonalnie według dokładnej nazwy. Linked Odoo contact odczytuje partnera powiązanego z profilem. Gdy aplikacja Sales jest zainstalowana, Sales orders wyszukuje zamówienia tego partnera. Można wybrać potwierdzone zamówienia, oferty lub wszystkie statusy. Profil bez powiązanego partnera nie zwróci kontaktu ani zamówień.
+
+Na karcie Query result wybierz jedno pole z pierwszego rekordu lub listę do 50 rekordów z wybranymi polami. Ustaw kolejność od najnowszych, od najstarszych lub powtarzalną próbę ze 100 najnowszych dopasowań. Podaj nazwę docelowego atrybutu przebiegu. Preview for a contact pokazuje znalezione wiersze i JSON, który krok zapisałby dla tego kontaktu przy Twoich uprawnieniach. Na karcie Conditions ustawiasz warunki wykonania kroku.
+
+Na przykład wybierz Sales orders, Confirmed orders, Newest first i Total amount. Zapisz pojedynczą wartość jako last_order_total. Następny Branch może sprawdzić istnienie tego atrybutu przebiegu. Brak widocznych dopasowań zastępuje wcześniejszą pojedynczą wartość przez null, a wcześniejszą listę przez pustą listę. Do rozgałęzienia według istnienia użyj trybu pojedynczej wartości. Pominięcie kroku ze względu na Conditions zachowuje poprzednią wartość. View path pokazuje, czy zapytanie znalazło rekordy.

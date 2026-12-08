@@ -253,3 +253,11 @@ Open the source campaign’s Workflow designer, choose Copy steps, and click the
 In a Branch condition or a Wait Until path, select Specific email and choose an earlier email in this journey. Use Skipped when a delivery was recorded as skipped, for example when a contact lacked the email step’s topic. Failed means the service recorded a definite SMTP refusal. Unconfirmed means the service cannot tell whether the handoff succeeded. Missing deliveries do not match these statuses. The three outcomes work with opening and click tracking disabled. Use SMTP accepted for a successful handoff, or Opened and Clicked for tracked activity.
 
 For example, route a skipped invitation to an alternative email and send the usual follow-up on the other branch. A Wait Until checks the same delivery and takes its timeout path if no condition matches by the deadline. Campaign consent and exit rules still apply.
+
+## Query related Odoo records
+
+In Workflow designer choose Query Objects. Select Profile events to look up this participant’s events, optionally by exact event name. Linked Odoo contact uses the partner on the profile. Sales orders uses that same partner and offers confirmed orders, quotations or all statuses when Sales is installed. A profile without a linked partner has no matching contact or orders.
+
+On Query result choose one field from the first record or a list of up to 50 records with selected fields. Choose newest, oldest, or a repeatable sample from the latest 100 matches. Name the destination journey attribute. Preview for a contact shows the matching rows and the JSON that the step would save for that contact using your access. The Conditions tab controls whether the step runs.
+
+For example, choose Sales orders, Confirmed orders, Newest first and Total amount. Save the single value as last_order_total. A following Branch can check whether this journey attribute exists. A query with no visible matches replaces any prior single value with null or a prior list with an empty list. Use single-value mode when branching on existence. A step skipped by its Conditions leaves the previous value alone. View path shows whether the query found records.

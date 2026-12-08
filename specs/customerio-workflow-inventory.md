@@ -148,3 +148,7 @@ Form submission entry is implemented as Confirmed signup form. Marketers configu
 Confirmed form entries preserve the signup form and its hidden URL attributes on each journey. Branch and Multi-Split can route on these original attributes. Contact Journeys and View path show the admission source.
 
 The workflow designer can copy selected steps and their internal connections into another draft. Branch and Wait Until can test a specific email for a skipped, failed or unconfirmed delivery.
+
+## Query Objects delivered
+
+The palette includes Query Objects for profile events, the linked Odoo contact and optional Sales orders. Marketers select the fields, choose the source-specific filter, chronological order or bounded sample and save one value or a list to a journey attribute. Preview displays the rows and stored value for a selected contact. Queries follow the exact profile-to-partner or event relationship. Customer.io’s general object relationship system is outside this implementation.
