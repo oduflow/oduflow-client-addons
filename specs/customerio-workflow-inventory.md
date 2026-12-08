@@ -132,3 +132,5 @@ Enter segment campaigns support an optional new journey on each return to a manu
 Enter segment campaigns also support an optional exit when the contact leaves. The participant path shows the end time and early-exit reason.
 
 Published cards expose distinct contacts who exited at that step via the minute summary. The drill-down lists one row per contact with exit count and latest exit time. View path shows the recorded step.
+
+The exit drill-down shows the saved distinct contact count for each reason. Each live contact row lists the reasons recorded at that step.
