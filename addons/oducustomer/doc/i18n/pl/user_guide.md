@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=2321c315a707 lang=pl -->
+<!-- i18n source=user_guide.md sha=897ead93e796 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -230,3 +230,7 @@ Otwórz People, wybierz kontakt i przejdź do zakładki Activity. Każdy wiersz 
 W edytorze przepływu otwórz Time Window i wybierz Contact time zone. Ustaw zapasową strefę (Fallback time zone), godziny otwarcia i zamknięcia oraz dni rozpoczęcia. Okno korzysta z atrybutu timezone kontaktu, na przykład America/New_York. Jeśli wartość jest pusta lub niepoprawna, obowiązuje strefa zapasowa. Aby użyć jednego harmonogramu dla wszystkich, wybierz Fixed time zone.
 
 Otwórz kartę Time Window i wybierz Preview for a contact. Wybierz kontakt i ustaw zakładany czas dotarcia do kroku w swojej strefie czasowej Odoo. Domyślnie jest to bieżąca chwila. Wynik pokazuje strefę kontaktu, strefę zastosowaną przez okno oraz to, czy kontakt przejdzie od razu, czy będzie czekać. Czas przejścia jest widoczny w strefie okna z przesunięciem UTC oraz w Twojej strefie Odoo. Przed zaplanowaniem kampanii możesz porównać kontakty lub daty.
+
+W Signup forms utwórz formularz, nadaj mu publiczny tytuł i wprowadzenie oraz dodaj pola tekstowe. Dla każdego pola wybierz etykietę, klucz atrybutu kontaktu (np. company) i wymagalność. Opublikuj formularz i skopiuj link. W kampanii wybierz Confirmed signup form, wskaż formularz i zaplanuj kampanię. Odbiorcami są osoby, które potwierdzą formularz po zaplanowaniu kampanii. Jeśli ustawiono temat, kontakt musi być już na niego zapisany.
+
+Odwiedzający podaje adres email, wypełnia pola i wyraża zgodę na wiadomości. Otwiera link z poczty, sprawdza dane i wybiera Confirm signup. Potwierdzenie tworzy kontakt lub aktualizuje jedyny kontakt z tym adresem, zapisuje zgodę, uzupełnia podane atrybuty i uruchamia odpowiednie kampanie. Puste pole opcjonalne zachowuje poprzednią wartość. Kontakt uczestniczy w danej kampanii formularza jeden raz.

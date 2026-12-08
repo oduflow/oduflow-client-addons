@@ -142,3 +142,5 @@ On every segment entry supports an optional minimum interval in whole days per c
 Time Window supports a fixed zone or the participant’s timezone profile attribute with a fallback zone chosen on the step.
 
 Time Window includes a contact preview with an editable arrival time, the effective zone, fallback reason and expected passage.
+
+Form submission entry is implemented as Confirmed signup form. Marketers configure the public page and text attribute mappings in Odoo. The email service renders it and an explicit confirmation POST enrolls the eligible contact.

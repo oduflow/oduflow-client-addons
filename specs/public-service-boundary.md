@@ -13,13 +13,15 @@ Accepted on 2026-12-07 for OduCustomer on Odoo 20. The only Internet-facing appl
 | Integration | POST /api/v1/events or /api/v1/sends | Durable acceptance returns HTTP 202 and a receipt URL. Repeating the same ID and body returns the existing receipt. |
 | Integration | GET /api/v1/receipts/{receipt} | Only the admitting integration can read queued, applied or rejected status and result. |
 | Synchronous client | POST /json/2/oducustomer.event/track or /json/2/oducustomer.send.request/send | Finishes the private operation before replying. The send response includes the enrollment count. These are exact service adapters. |
+| Visitor | GET or POST /forms/{form_key} | Renders the published definition or queues a verification email locally. |
+| Visitor | GET or POST /forms/confirm/{token} | Renders the review page or privately commits consent, attributes and campaign entry. |
 | Monitoring | GET /livez | Service readiness. |
 
 Expose only these paths. Configure the service origin independently of the Odoo web base URL. Never forward a client-selected database, model, method, backend authorization header or arbitrary private URL. Issue scoped service credentials to integrations, map each identity to its own private Odoo principal, and document key rotation. Keep the one-connection default across delivery, integration, preference and tracking traffic.
 
 ## Consent and failure behavior
 
-GET and HEAD are read-only. Form reads reuse a short private in-process cache and coalesce concurrent misses. The service renders the form without Odoo web assets. On POST, Odoo locks the profile, compares the submitted version and records the current choices. Successful revocation precedes any later send authorization. A handoff already started can finish; the service orders confirmation against that handoff. If Odoo is unavailable, the form cannot confirm a change. Clients can retry safely. Generic anonymous signup by arbitrary email address would require a separately designed ownership confirmation flow.
+GET and HEAD are read-only. Form reads reuse a short private in-process cache and coalesce concurrent misses. The service renders the form without Odoo web assets. On POST, Odoo locks the profile, compares the submitted version and records the current choices. Successful revocation precedes any later send authorization. A handoff already started can finish; the service orders confirmation against that handoff. If Odoo is unavailable, the form cannot confirm a change. Clients can retry safely. Signup forms have a separate 24-hour ownership confirmation flow on the service. Mailbox links open a review page, and the explicit confirmation POST applies the signup.
 
 ## Deployment and migration
 
