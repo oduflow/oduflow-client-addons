@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=5104913155fc lang=pl -->
+<!-- i18n source=user_guide.md sha=fb402c68b09d lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -275,4 +275,6 @@ Dostępne są również porównania mniejsze niż, mniejsze lub równe, większe
 
 W Query Objects zapisz kwotę wybranego zamówienia jako last_order_total i umieść krok Email za zapytaniem. W Email templates wpisz temat, na przykład „Kwota zamówienia: `{{journey.last_order_total}}`”. Użyj tego samego znacznika w widocznej treści wiadomości lub we współdzielonym bloku szablonu. Dla zamówienia na 125.75 obydwa miejsca pokażą 125.75. Walutę można dopisać w szablonie albo przekazać sformatowaną wartość tekstową.
 
-Zamiast last_order_total podaj klucz najwyższego poziomu złożony z liter A–Z lub a–z, cyfr, podkreśleń lub łączników. Wiadomość korzysta z atrybutów bieżącego przebiegu wraz ze zmianami z poprzednich kroków. Zero i false są wyświetlane. Brak wartości, null, lista lub obiekt dają pusty tekst. Podgląd szablonu według profilu nie zawiera danych konkretnego przebiegu. Aby sprawdzić wynik, uruchom kampanię dla subskrybującego kontaktu z adresem example.test i otwórz przechwyconą wiadomość w Mailpit.
+Zamiast last_order_total podaj klucz najwyższego poziomu złożony z liter A–Z lub a–z, cyfr, podkreśleń lub łączników. Wiadomość korzysta z atrybutów bieżącego przebiegu wraz ze zmianami z poprzednich kroków. Zero i false są wyświetlane. Brak wartości, null, lista lub obiekt dają pusty tekst.
+
+Otwórz Preview, wybierz kontakt w polu Preview profile, a następnie jego przebieg w polu Sample journey. Lista pokazuje kampanię, identyfikator wejścia (jeśli jest dostępny) i numer przebiegu. Po zmianie przebiegu temat, treść wiadomości i wspólne bloki od razu pokazują aktualne atrybuty przebiegu i dane zdarzenia początkowego. Puste pole Sample journey pozostawia widoczne znaczniki przebiegu i zdarzenia. Aby odebrać kopię w Mailpit, wybierz subskrybujący kontakt testowy z adresem w domenie example.test i kliknij Send to Mailpit. Wiadomość wykorzysta wartości wybranego przebiegu z chwili wysyłania.
