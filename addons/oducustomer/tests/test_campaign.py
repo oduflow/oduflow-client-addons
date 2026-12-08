@@ -1989,6 +1989,32 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual(self.delivery.confirm_signup(**params, ticket="b"*64, attributes={}), "confirmed")
         self.assertEqual(self.profile.attributes["source"], "spring")
 
+    def test_signup_source_funnel_handles_replay_and_confirmation_before_sync(self):
+        form = self.env["oducustomer.signup.form"].create(dict(
+            name="Webinar", published=True,
+            field_ids=[Command.create(dict(name="Source", key="campaign_source", url_parameter="utm_campaign"))],
+        ))
+        tags = {"campaign_source": "spring"}
+        spring = dict(ticket="a"*64, form_key=form.public_key, tags=tags)
+        plain = dict(ticket="b"*64, form_key=form.public_key, tags={})
+        for _ in range(2):
+            self.delivery.service_settings(signup_submissions=[spring, plain, spring])
+        def totals():
+            return {r.source: (r.submitted, r.confirmed, r.entered) for r in form.source_stat_ids}
+        label = "campaign_source = spring"
+        self.assertEqual(totals(), {label: (1, 0, 0), "Untagged": (1, 0, 0)})
+        params = dict(form_key=form.public_key, version=form._definition()["version"], email=self.profile.email)
+        self.assertEqual(self.delivery.confirm_signup(**params, ticket=plain["ticket"], attributes={}), "confirmed")
+        for _ in range(2):
+            campaign = self.campaign(trigger="form", segment_id=False, signup_form_id=form.id)
+            campaign.action_schedule()
+        later = dict(spring, ticket="c"*64)
+        for _ in range(2):
+            self.assertEqual(self.delivery.confirm_signup(**params, ticket=later["ticket"], attributes=tags), "confirmed")
+        self.delivery.service_settings(signup_submissions=[later, spring])
+        self.assertEqual(self.delivery.confirm_signup(**params, ticket=spring["ticket"], attributes=tags), "confirmed")
+        self.assertEqual(totals(), {label: (2, 2, 1), "Untagged": (1, 1, 0)})
+
     def test_signup_entry_source_survives_changes_and_repeat_confirmation(self):
         form = self.env["oducustomer.signup.form"].create(dict(
             name="Workshop", published=True,

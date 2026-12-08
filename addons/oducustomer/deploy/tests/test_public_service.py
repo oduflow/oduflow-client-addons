@@ -60,10 +60,10 @@ class SignupPersistenceTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "signup.sqlite")
             store = Store(path)
-            args = ("form", "version", "join@example.test", {"company": "Acme"})
+            args = ("form", "version", "join@example.test", {"company": "Acme"}, {})
             self.assertTrue(store.signup_request(*args))
             self.assertTrue(store.signup_request(*args))
-            self.assertFalse(store.signup_request(*args[:3], {"company": "Other"}))
+            self.assertFalse(store.signup_request(*args[:3], {"company": "Other"}, {}))
             store.db.close()
             store = Store(path)
             (job,) = store.signup_jobs()
@@ -72,6 +72,9 @@ class SignupPersistenceTest(unittest.TestCase):
             self.assertEqual(store.signup_jobs(), [])
             store.signup_sent(digest)
             self.assertEqual(json.loads(store.signup_lookup(digest)[3]), args[3])
+            self.assertEqual(store.signup_stat_batch(), [dict(ticket=digest, form_key="form", tags={})])
+            store.signup_stat_ack([digest])
+            self.assertEqual(store.signup_stat_batch(), [])
             store.signup_complete(digest)
             self.assertEqual(store.signup_lookup(digest)[3:], ("{}", 1))
             with store.db:
@@ -116,7 +119,7 @@ class SignupLinksTest(unittest.IsolatedAsyncioTestCase):
             headers = {"Cookie": "__Host-oducustomer-form=" + page.cookies["__Host-oducustomer-form"].value}
             self.assertEqual((await client.post(path, data=data, headers=headers)).status, 403)
             self.assertEqual((await client.post(url, data=data, headers=headers)).status, 200)
-            spool.call.assert_awaited_once_with("signup_request", key, "v", "join@example.test", {"source": "spring"})
+            spool.call.assert_awaited_once_with("signup_request", key, "v", "join@example.test", {"source": "spring"}, {"source": "spring"})
             spool.call.return_value = (key, "v", "join@example.test", '{"source":"spring"}', 0)
             confirmation = await (await client.get("/forms/confirm/" + "a"*43)).text()
             self.assertNotIn("spring", confirmation)

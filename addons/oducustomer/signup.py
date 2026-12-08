@@ -45,6 +45,8 @@ class SignupForm(models.Model):
         compute="_compute_example_url", string="Example tagged link"
     )
 
+    source_stat_ids = fields.One2many("oducustomer.signup.stat", "form_id", string="Source statistics", copy=False)
+
     public_key = fields.Char(
         default=lambda self: uuid4().hex, readonly=True, copy=False, required=True
     )
@@ -201,6 +203,70 @@ class Journey(models.Model):
             journey.entry_form_tags = source.get("tags") or False
 
 
+class SignupCounted(models.Model):
+    _name = "oducustomer.signup.counted"
+    _description = "Counted signup submission"
+    _log_access = False
+
+    form_id = fields.Many2one("oducustomer.signup.form", required=True, ondelete="cascade")
+    ticket = fields.Char(required=True)
+    _unique = models.Constraint("UNIQUE(ticket)", "Submission already counted.")
+
+
+class SignupStat(models.Model):
+    _name = "oducustomer.signup.stat"
+    _description = "Signup statistics by source"
+    _log_access = False
+    _order = "submitted desc, id"
+    _rec_name = "source"
+
+    form_id = fields.Many2one("oducustomer.signup.form", required=True, ondelete="cascade")
+    source_key = fields.Char(required=True)
+    tags = fields.Json()
+    source = fields.Char(compute="_compute_source")
+    submitted = fields.Integer(string="Submitted")
+    confirmed = fields.Integer(string="Email confirmed")
+    entered = fields.Integer(string="Entered a campaign")
+    _unique = models.Constraint("UNIQUE(form_id, source_key)", "Source already counted.")
+
+    @api.depends("tags")
+    def _compute_source(self):
+        for row in self:
+            row.source = " · ".join(f"{key} = {value}" for key, value in sorted((row.tags or {}).items())) or self.env._("Untagged")
+
+    @api.model
+    def _record(self, submissions, *, confirmed=False, entered=False):
+        # Deduplicate the service outbox and the confirmation fast path in the same transaction.
+        prepared = {}
+        for row in submissions:
+            tags = row["tags"]
+            source_key = hashlib.sha256(json.dumps(tags, sort_keys=True).encode()).hexdigest()
+            prepared[row["ticket"]] = dict(row, source_key=source_key)
+        self.env.cr.execute("""
+            WITH input AS (
+                SELECT f.id AS form_id, r.ticket, r.tags, r.source_key
+                  FROM jsonb_to_recordset(%s::jsonb) AS r(form_key text,ticket text,tags jsonb,source_key text)
+                  JOIN oducustomer_signup_form f ON f.public_key=r.form_key
+            ), added AS (
+                INSERT INTO oducustomer_signup_counted (form_id,ticket)
+                SELECT form_id,ticket FROM input ORDER BY ticket
+                ON CONFLICT (ticket) DO NOTHING RETURNING ticket
+            )
+            INSERT INTO oducustomer_signup_stat (form_id,source_key,tags,submitted,confirmed,entered)
+            SELECT i.form_id,i.source_key,i.tags,count(a.ticket),%s,%s
+              FROM input i LEFT JOIN added a USING(ticket)
+             GROUP BY i.form_id,i.source_key,i.tags
+            HAVING count(a.ticket)>0 OR %s
+             ORDER BY i.form_id,i.source_key
+            ON CONFLICT (form_id,source_key) DO UPDATE SET
+                 submitted=oducustomer_signup_stat.submitted+EXCLUDED.submitted,
+                 confirmed=oducustomer_signup_stat.confirmed+EXCLUDED.confirmed,
+                 entered=oducustomer_signup_stat.entered+EXCLUDED.entered
+        """, [json.dumps(list(prepared.values())), int(confirmed), int(entered), confirmed])
+        self.invalidate_model(["submitted", "confirmed", "entered"], flush=False)
+        self.env["oducustomer.signup.form"].invalidate_model(["source_stat_ids"], flush=False)
+
+
 class SignupReceipt(models.Model):
     _name = "oducustomer.signup.receipt"
     _description = "Confirmed signup"
@@ -338,12 +404,17 @@ class Delivery(models.Model):
             )
         )
         entry_source = form._entry_source(attributes)
+        admitted = 0
         for campaign in campaigns:
             if not campaign.topic_id or campaign.topic_id in profile.topic_ids:
-                campaign._insert_members(
+                admitted += campaign._insert_members(
                     SQL("SELECT %s::int AS id", profile.id),
                     max(campaign.starts_at, fields.Datetime.now()),
                     signup_entry=entry_source,
                 )
+        self.env["oducustomer.signup.stat"]._record(
+            [dict(ticket=ticket, form_key=form_key, tags=entry_source["tags"])],
+            confirmed=True, entered=bool(admitted),
+        )
         self._wake()
         return "confirmed"

@@ -32,3 +32,4 @@ access_waiting_contact,Workflow waiting contacts,oducustomer.waiting.contact,odu
 access_branch_contact,Workflow branch contacts,oducustomer.branch.contact,oducustomer.group_marketer,r,
 access_signup_form,Signup forms,oducustomer.signup.form,oducustomer.group_marketer,crud,
 access_signup_field,Signup fields,oducustomer.signup.field,oducustomer.group_marketer,crud,
+access_signup_stat,Signup statistics,oducustomer.signup.stat,oducustomer.group_marketer,r,

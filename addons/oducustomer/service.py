@@ -189,6 +189,7 @@ class Delivery(models.Model):
         confirmed_per_minute=None,
         include_signup_forms=False,
         known_logo=None,
+        signup_submissions=None,
     ):
         self._worker()
         if pending_events is not None:
@@ -218,8 +219,13 @@ class Delivery(models.Model):
                     "reported_at": fields.Datetime.now(),
                 }
             )
+        if signup_submissions:
+            if not isinstance(signup_submissions, list) or len(signup_submissions) > 100:
+                raise ValidationError(self.env._("Invalid signup statistics batch."))
+            self.env["oducustomer.signup.stat"]._record(signup_submissions)
         config = self.env.ref("oducustomer.service_config").sudo()
         return dict(
+            signup_submissions_recorded=bool(signup_submissions),
             **(
                 {"signup_catalog": self.signup_catalog(known_logo)}
                 if include_signup_forms

@@ -307,7 +307,12 @@ async def run():
                         report["include_signup_forms"] = loop.time() >= signup_at
                         if report["include_signup_forms"] and gateway.frame.get("logo"):
                             report["known_logo"] = gateway.frame["logo"]
+                        submissions = await spool.call("signup_stat_batch")
+                        if submissions:
+                            report["signup_submissions"] = submissions
                         config = await rpc("service_settings", report)
+                        if submissions and config.get("signup_submissions_recorded"):
+                            await spool.call("signup_stat_ack", [row["ticket"] for row in submissions])
                         if catalog := config.get("signup_catalog"):
                             signup_at = loop.time() + 30
                             gateway.apply_catalog(catalog)

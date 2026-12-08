@@ -19,6 +19,8 @@ CREATE TABLE IF NOT EXISTS signup(
     digest TEXT PRIMARY KEY, form_key TEXT NOT NULL, version TEXT NOT NULL, email TEXT NOT NULL,
     attrs TEXT NOT NULL, secret TEXT, created INTEGER NOT NULL, retry INTEGER NOT NULL,
     confirmed INTEGER NOT NULL DEFAULT 0, UNIQUE(form_key,email));
+CREATE TABLE IF NOT EXISTS signup_stat_outbox(
+    ticket TEXT PRIMARY KEY, form_key TEXT NOT NULL, tags TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS signup_created ON signup(created);
 CREATE INDEX IF NOT EXISTS signup_recipient ON signup(email,created);
 CREATE INDEX IF NOT EXISTS signup_outbox ON signup(retry) WHERE secret IS NOT NULL;
@@ -26,7 +28,7 @@ CREATE INDEX IF NOT EXISTS signup_outbox ON signup(retry) WHERE secret IS NOT NU
 
 
 class SignupStore:
-    def signup_request(self, form_key, version, email, attrs):
+    def signup_request(self, form_key, version, email, attrs, tags):
         now = int(time.time())
         with self.db:
             self.db.execute("DELETE FROM signup WHERE created<=?", (now - 86400,))
@@ -57,7 +59,26 @@ class SignupStore:
                 (digest, form_key,version,email,attrs,secret,created,retry) VALUES(?,?,?,?,?,?,?,?)""",
                 (digest, form_key, version, email, json.dumps(attrs), token, now, now),
             )
+            self.db.execute(
+                "INSERT INTO signup_stat_outbox(ticket,form_key,tags) VALUES(?,?,?)",
+                (digest, form_key, json.dumps(tags)),
+            )
         return True
+
+    def signup_stat_batch(self):
+        rows = self.db.execute(
+            "SELECT ticket,form_key,tags FROM signup_stat_outbox ORDER BY rowid LIMIT 100"
+        )
+        return [
+            dict(ticket=ticket, form_key=key, tags=json.loads(tags))
+            for ticket, key, tags in rows
+        ]
+
+    def signup_stat_ack(self, tickets):
+        with self.db:
+            self.db.executemany(
+                "DELETE FROM signup_stat_outbox WHERE ticket=?", ((t,) for t in tickets)
+            )
 
     def signup_jobs(self):
         now = int(time.time())
@@ -177,6 +198,7 @@ class SignupPages:
         if request.method == "POST":
             data = await self.posted(request, scope)
             email = data.get("email", "").strip().lower()
+            tags = attrs.copy()
             for field in visible:
                 value = data.get("attr." + field["key"], "").strip()
                 if (
@@ -198,7 +220,7 @@ class SignupPages:
                     text="Enter an example.test email address and agree to receive email."
                 )
             if not await self.gateway.spool.call(
-                "signup_request", key, form["version"], email, attrs
+                "signup_request", key, form["version"], email, attrs, tags
             ):
                 raise web.HTTPTooManyRequests(headers={"Retry-After": "60"})
             self.mail_ready.set()
