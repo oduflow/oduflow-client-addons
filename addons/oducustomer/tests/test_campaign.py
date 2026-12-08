@@ -2200,8 +2200,8 @@ class TestEmailCampaign(TransactionCase):
             segment_frequency="each_entry",
         )
         campaign.action_schedule()
-        self.delivery.claim_batch()
-        self.delivery.claim_batch()
+        self.delivery.claim_batch(include_progress=True)
+        self.delivery.claim_batch(include_progress=True)
         self.assertEqual(len(campaign.journey_ids), 1)
         intervals = self.env["oducustomer.segment.entry"].search(
             [("campaign_id", "=", campaign.id)], order="number"
