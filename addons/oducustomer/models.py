@@ -1173,7 +1173,7 @@ class Journey(models.Model):
                     )
                     return
                 due = now
-            query_branch = kind == "query" and "query_found" in step
+            query_branch = "query_found" in step
             if query_branch:
                 # A skipped query and an access exit have no matching result to count.
                 port = outcome if outcome in ("query_found", "query_empty") else False

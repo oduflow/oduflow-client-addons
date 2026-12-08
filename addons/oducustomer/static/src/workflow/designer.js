@@ -84,7 +84,7 @@ function arrange(steps, draft) {
     }
     const rowWidth = (row) => row.reduce((total, n) => total + n.width + GUTTER, 0);
     const usesFinishLane = (n, port) => !n.outputs[port] && (
-        n.locked_ports?.includes(port) || (["until", "branch", "split", "query"].includes(n.kind) && finish.level > n.level + 1)
+        n.locked_ports?.includes(port) || (["until", "branch", "split", "query", "collection"].includes(n.kind) && finish.level > n.level + 1)
     );
     const finishLane = nodes.some(n => Object.keys(n.outputs).some(port => usesFinishLane(n, port))) ? GUTTER : 0;
     const width = finishLane + Math.max(...Array.from(levels.values(), rowWidth));

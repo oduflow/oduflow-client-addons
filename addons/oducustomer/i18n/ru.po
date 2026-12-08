@@ -318,3 +318,17 @@ msgstr "Выберите активную коллекцию текущей ко
 #: code:addons/oducustomer/collection.py:0
 msgid "Enter the destination attribute and the selected lookup value or key."
 msgstr "Укажите атрибут для результата, а для фильтра — значение или ключ."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/workflow.py:0
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_step_form
+msgid "Items found"
+msgstr "Позиции найдены"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/workflow.py:0
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_step_form
+msgid "Collection empty"
+msgstr "Коллекция пуста"

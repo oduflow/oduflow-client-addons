@@ -331,3 +331,9 @@ In **Collections**, create a catalog and add items with a name, category, descri
 On **Collection result**, choose one field of the first matching item or a list of up to 50 items. Give the result an attribute key. **Preview collection** shows the matched rows and the values for a test contact. For an event-based category, choose a sample event from that contact. On execution the step saves the result on the contact and in the current journey. Later edits to the catalog affect future lookups.
 
 For example, save a list under **accessories** and put `{{journey.accessories_names}}` in the email subject or body. Two matching items appear as “Travel tripod, Spare battery”. The structured list stays under the original key. An empty match clears a previous recommendation and the email placeholder renders empty.
+
+### Route by the collection result
+
+In a draft, open Query Collection → Transitions and enable **Branch on query result**. Connect **Items found** to a recommendation email and **Collection empty** to a fallback step or Finish. An unconnected output ends the journey. Finding a row qualifies even if the selected field is blank. The empty path means that the lookup returned zero matching items for that contact.
+
+On the published diagram each output shows its distinct contacts and their percentage of all contacts who took a result path at this step. The service refreshes the summary once a minute while the diagram is in use. Click a count to see contacts and their passage counts. A repeat visitor counts once on each path they took.

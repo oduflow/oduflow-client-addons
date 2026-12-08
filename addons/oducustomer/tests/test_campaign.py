@@ -391,6 +391,44 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual(j._run_query(missing, 1), "query_denied")
         self.assertEqual((j.state, j.exit_reason), ("exit", "query_access"))
 
+    def test_collection_result_routes_and_distinct_counts(self):
+        publisher = self.env["res.users"].with_context(no_reset_password=True).create(dict(
+            login="collection-route-publisher", name="Collection publisher",
+            group_ids=[Command.set([self.env.ref("base.group_user").id,
+                                    self.env.ref("oducustomer.group_marketer").id])]))
+        catalog = self.env["oducustomer.collection"].create(dict(
+            name="Accessories", item_ids=[Command.create(dict(name="Tripod", category="camera"))]))
+        query = dict(kind="collection", collection_id=catalog.id, collection_filter="entry",
+                     collection_match="family", query_mode="first", collection_column="description",
+                     query_key="recommendation", query_branch=True)
+        campaign = self.campaign([query, dict(self.email(), finish_here=True), self.email()],
+                                 trigger="event", trigger_event="purchase", event_frequency="each_event")
+        step, found, empty = campaign.step_ids
+        step.write(dict(yes_id=found.id, no_id=empty.id))
+        duplicate = campaign.copy()
+        q, yes, no = duplicate.step_ids
+        self.assertEqual(q._outputs(yes), [("query_found", yes), ("query_empty", no)])
+        campaign.with_user(publisher).action_schedule()
+        for number, family in enumerate(("camera", "camera", "audio", "camera")):
+            self.env["oducustomer.event"].track(self.profile.external_id, f"cb-{number}", "purchase", {"family": family})
+            journey = campaign.journey_ids.filtered(lambda j: j.entry_event_id.external_id == f"cb-{number}")
+            if number == 3:
+                publisher.active = False
+            journey._advance(fields.Datetime.now())
+            visit = journey.visit_ids.filtered(lambda v: v.position == 1)
+            if number == 3:
+                self.assertEqual((journey.exit_reason, visit.branch_port), ("query_access", False))
+            else:
+                port, destination = ("query_found", 2) if family == "camera" else ("query_empty", 3)
+                # The matched row's optional description is empty in this catalog.
+                self.assertIsNone(journey.attributes["recommendation"])
+                self.assertEqual((visit.branch_port, visit.destination), (port, destination))
+        node = self.refreshed_graph(campaign)["nodes"][0]
+        self.assertEqual(node["passed_counts"], {"query_found": 1, "query_empty": 1})
+        self.assertEqual(node["passed_contacts"], 1)
+        rows = self.env["oducustomer.branch.contact"].search([("campaign_id", "=", campaign.id)])
+        self.assertEqual({r.branch_port: r.passages for r in rows}, {"query_found": 2, "query_empty": 1})
+
     def test_query_branches_route_and_count_only_executed_results(self):
         publisher = self.env["res.users"].with_context(no_reset_password=True).create(dict(
             login="query-path-publisher", name="Query path publisher", group_ids=[Command.set([

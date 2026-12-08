@@ -233,7 +233,7 @@ class Campaign(models.Model):
                 else None,
                 passed_contacts=step_totals.get(str(i + 1), 0),
                 passed_counts=passed.get(str(i + 1), {})
-                if self.state != "draft" and (step.kind in BRANCH_REPORT_KINDS or (step.kind == "query" and step.query_branch))
+                if self.state != "draft" and (step.kind in BRANCH_REPORT_KINDS or step._branches_on_query_result())
                 else None,
                 locked_ports=[r._port() for r in step.route_ids if r.is_control]
                 if step.kind == "experiment"
@@ -437,15 +437,20 @@ class Step(models.Model):
         for step in self:
             step.display_name = step.label or step.summary
 
+    def _branches_on_query_result(self):
+        return self.kind in ("query", "collection") and self.query_branch
+
     def _port_labels(self):
-        if self.kind == "query" and self.query_branch:
+        if self._branches_on_query_result():
+            if self.kind == "collection":
+                return {"query_found": self.env._("Items found"), "query_empty": self.env._("Collection empty")}
             if self.query_source == "sale":
                 return {"query_found": self.env._("Order found"), "query_empty": self.env._("Order not found")}
             return {"query_found": self.env._("Records found"), "query_empty": self.env._("No records found")}
         return {route._port(): route._graph_label() for route in self.route_ids}
 
     def _outputs(self, following):
-        if self.kind == "query" and self.query_branch:
+        if self._branches_on_query_result():
             return [("query_found", self.yes_id), ("query_empty", self.no_id)]
         if self.kind in ("split", "cohort", "experiment"):
             outputs = [(r._port(), r.target_id) for r in self.route_ids]
@@ -558,7 +563,7 @@ class WorkflowCopy(models.TransientModel):
             # An unsaved wizard wraps selected many2many records in virtual IDs.
             selected = wizard.step_ids._origin
             for step, edges in wizard._fragment():
-                names = step._port_labels() if step.kind == "query" else {route._port(): route.name for route in step.route_ids}
+                names = step._port_labels() if step._branches_on_query_result() else {route._port(): route.name for route in step.route_ids}
                 for port, target in edges:
                     if target and target not in selected:
                         notes.append(self.env._("%(step)s · %(port)s → %(target)s will end at Finish.",

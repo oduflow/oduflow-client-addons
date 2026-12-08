@@ -158,3 +158,5 @@ Attribute-based Branch and Multi-Split rules now support numeric equality, stric
 ## Click destinations and Query Collection delivered
 
 Specific-email rules can match an exact destination from the message and its variants. Branch and Wait Until share the picker and its published rule. Query Collection reads marketer-maintained company catalogs, saves a scalar or list on the contact and journey, and lets email templates display the selected names.
+
+Query Collection now offers optional Items found and Collection empty destinations. Published diagrams show each output’s distinct contacts and share, with a click through to individual passage counts.

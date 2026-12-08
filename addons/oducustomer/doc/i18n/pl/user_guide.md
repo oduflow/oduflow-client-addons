@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=c03b423ada6e lang=pl -->
+<!-- i18n source=user_guide.md sha=a066cbe1512b lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -332,3 +332,9 @@ W menu **Kolekcje** utwórz katalog i dodaj pozycje z nazwą, kategorią, opisem
 Na karcie **Wynik zapytania** wybierz jedno pole pierwszej pasującej pozycji lub listę do 50 pozycji. Nadaj wynikowi klucz atrybutu. **Podgląd kolekcji** pokazuje dopasowane wiersze i wartości dla kontaktu testowego. Gdy kategoria pochodzi ze zdarzenia, wybierz przykładowe zdarzenie tego kontaktu. Krok zapisuje wynik w kontakcie i w bieżącym przebiegu. Późniejsze zmiany katalogu wpływają na przyszłe zapytania.
 
 Przykładowo zapisz listę pod kluczem **accessories** i wpisz `{{journey.accessories_names}}` w temacie lub treści wiadomości. Dwie pasujące pozycje wyświetlą się jako „Travel tripod, Spare battery”. Pełna lista pozostaje pod pierwotnym kluczem. Brak dopasowania czyści wcześniejszą rekomendację, a w treści wiadomości pojawi się pusta wartość.
+
+### Wybór ścieżki na podstawie wyniku zapytania do kolekcji
+
+W szkicu otwórz Zapytanie do kolekcji → Przejścia i włącz **Rozgałęzienie według wyniku zapytania**. Połącz **Znaleziono pozycje** z wiadomością z rekomendacjami, a **Kolekcja jest pusta** z krokiem zastępczym lub zakończeniem. Niepodłączone wyjście kończy przebieg. Znaleziony wiersz kwalifikuje się nawet wtedy, gdy wybrane pole jest puste. Ścieżka pusta oznacza brak pozycji spełniających kryteria dla tego kontaktu.
+
+Na opublikowanym schemacie każde wyjście pokazuje liczbę różnych kontaktów i ich udział wśród kontaktów, które przeszły dowolną ścieżką wyniku tego kroku. Podczas korzystania ze schematu usługa odświeża podsumowanie raz na minutę. Kliknij licznik, aby zobaczyć kontakty i liczbę ich przejść. Powracający kontakt liczy się raz na każdej ścieżce, którą przeszedł.
