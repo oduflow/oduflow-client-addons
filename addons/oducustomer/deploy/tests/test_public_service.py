@@ -37,6 +37,34 @@ class DurableIngressTest(unittest.TestCase):
             store.db.close()
 
 
+class SignupPersistenceTest(unittest.TestCase):
+    def test_confirmation_outbox_recovery_expiry_and_limits(self):
+        import hashlib
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "signup.sqlite")
+            store = Store(path)
+            args = ("form", "version", "join@example.test", {"company": "Acme"})
+            self.assertTrue(store.signup_request(*args))
+            self.assertTrue(store.signup_request(*args))
+            self.assertFalse(store.signup_request(*args[:3], {"company": "Other"}))
+            store.db.close()
+            store = Store(path)
+            (job,) = store.signup_jobs()
+            digest, key, version, email, token = job
+            self.assertEqual(hashlib.sha256(token.encode()).hexdigest(), digest)
+            self.assertEqual(store.signup_jobs(), [])
+            store.signup_sent(digest)
+            self.assertEqual(json.loads(store.signup_lookup(digest)[3]), args[3])
+            store.signup_complete(digest)
+            self.assertEqual(store.signup_lookup(digest)[3:], ("{}", 1))
+            with store.db:
+                store.db.execute("UPDATE signup SET created=0")
+            self.assertIsNone(store.signup_lookup(digest))
+            self.assertEqual(store.signup_jobs(), [])
+            store.db.close()
+
+
 class PreferenceHttpTest(unittest.IsolatedAsyncioTestCase):
     async def test_cold_reads_coalesce_and_only_confirm_a_committed_save(self):
         token = "a" * 43
