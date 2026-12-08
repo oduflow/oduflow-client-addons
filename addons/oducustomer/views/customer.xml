@@ -254,7 +254,12 @@
         <field name="arch" type="xml">
             <form>
                 <field name="step_id" invisible="1"/>
-                <group><field name="profile_id" options="{'no_create':True}"/></group>
+                <group string="Preview data">
+                    <field name="profile_id" options="{'no_create':True}"/>
+                    <field name="entry_event_id" invisible="not context.get('use_order_event')" readonly="not profile_id"
+                           domain="[('profile_id','=',profile_id)]" context="{'query_order_event':True}"
+                           options="{'no_create':True,'no_open':True}"/>
+                </group>
                 <group string="Matching records" invisible="not profile_id"><field name="table" nolabel="1" colspan="2"/></group>
                 <group string="Saved value" invisible="not profile_id"><field name="result" nolabel="1" colspan="2"/></group>
                 <footer><button string="Close" special="cancel" class="btn-secondary"/></footer>
@@ -278,7 +283,8 @@
                         <p colspan="2" class="text-warning" invisible="query_available">Install the Odoo Sales app to query sales orders.</p>
                         <field name="query_event" invisible="query_source != 'event'" placeholder="All event names"/>
                         <field name="query_sale_state" invisible="query_source != 'sale'"/>
-                        <field name="query_order" invisible="query_source == 'partner'"/>
+                        <field name="query_sale_number_key" invisible="query_source != 'sale'" placeholder="e.g. order_number (optional)"/>
+                        <field name="query_order" invisible="query_source == 'partner' or (query_source == 'sale' and query_sale_number_key)"/>
                     </group>
                     <group string="Batch Update" invisible="kind != 'batch'">
                         <field name="batch_segment_id" required="kind == 'batch'" options="{'no_create':True}"/>

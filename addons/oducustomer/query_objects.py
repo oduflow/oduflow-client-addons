@@ -41,6 +41,11 @@ class Step(models.Model):
         SOURCE_LABELS, default="event", required=True, string="Object type"
     )
     query_event = fields.Char(string="Event name filter")
+    query_sale_number_key = fields.Char(
+        string="Order number from event",
+        help="Top-level property of the triggering event, for example order_number. "
+             "Leave empty to use the record order.",
+    )
     query_sale_state = fields.Selection(
         [
             ("sale", "Confirmed orders"),
@@ -136,6 +141,8 @@ class Step(models.Model):
             company=self.env.company.id,
             seed=self.id,
         )
+        if self.query_source == "sale" and (self.query_sale_number_key or "").strip():
+            config["sale_number_key"] = self.query_sale_number_key.strip()
         if self.query_can_include_currency:
             if self.query_include_currency or self.query_include_lines:
                 config["include_currency"] = True
@@ -180,7 +187,7 @@ class Step(models.Model):
         return records
 
     @api.model
-    def _query_result(self, config, profile):
+    def _query_result(self, config, profile, entry_event=None):
         records = self._query_records(config)
         source = config["source"]
         _, relation, date = SOURCES[source]
@@ -201,21 +208,32 @@ class Step(models.Model):
                     domain.append(("state", "in", states))
             elif source == "partner":
                 domain.append(("company_id", "in", [False, config["company"]]))
-            direction = "asc" if config["order"] == "oldest" else "desc"
-            sample = config["order"] == "sample"
-            found = records.search(
-                domain,
-                order=f"{date} {direction}, id {direction}",
-                limit=100 if sample else config["limit"],
-            )
-            if sample:
+            if number_key := config.get("sale_number_key"):
+                payload = entry_event.payload if entry_event and entry_event.profile_id == profile else {}
+                number = payload.get(number_key) if isinstance(payload, dict) else None
+                if isinstance(number, int) and not isinstance(number, bool):
+                    number = str(number)
+                found = records.browse()
+                if isinstance(number, str) and number.strip():
+                    found = records.search([*domain, ("name", "=", number.strip())], limit=2)
+                    if len(found) > 1:
+                        found = records.browse()
+            else:
+                direction = "asc" if config["order"] == "oldest" else "desc"
+                sample = config["order"] == "sample"
+                found = records.search(
+                    domain,
+                    order=f"{date} {direction}, id {direction}",
+                    limit=100 if sample else config["limit"],
+                )
+                if sample:
 
-                def rank(record):
-                    return hashlib.sha256(
-                        f"{config['seed']}/{profile.id}/{record.id}".encode()
-                    ).digest()
+                    def rank(record):
+                        return hashlib.sha256(
+                            f"{config['seed']}/{profile.id}/{record.id}".encode()
+                        ).digest()
 
-                found = found.sorted(key=rank)[: config["limit"]]
+                    found = found.sorted(key=rank)[: config["limit"]]
             for record in found.read(config["fields"], load=None):
                 row = {key: record[key] for key in config["fields"]}
                 if config.get("include_currency"):
@@ -273,14 +291,14 @@ class Step(models.Model):
         self.check_access("read")
         if self.kind != "query":
             raise ValidationError(self.env._("Choose a Query Objects step."))
-        self._query_config()
+        config = self._query_config()
         return dict(
             type="ir.actions.act_window",
             name=self.env._("Preview object query"),
             res_model="oducustomer.query.preview",
             views=[(False, "form")],
             target="new",
-            context={"default_step_id": self.id},
+            context={"default_step_id": self.id, "use_order_event": bool(config.get("sale_number_key"))},
         )
 
 
@@ -290,7 +308,7 @@ class Journey(models.Model):
     def _run_query(self, query, position):
         try:
             rows, value = self.env["oducustomer.step"]._query_result(
-                query, self.profile_id
+                query, self.profile_id, self.entry_event_id if query.get("sale_number_key") else None
             )
         except AccessError:
             self.write(
@@ -307,16 +325,35 @@ class Journey(models.Model):
         return "query_found" if rows else "query_empty"
 
 
+class Event(models.Model):
+    _inherit = "oducustomer.event"
+
+    @api.depends("name", "external_id")
+    @api.depends_context("query_order_event")
+    def _compute_display_name(self):
+        super()._compute_display_name()
+        if self.env.context.get("query_order_event"):
+            for event in self:
+                event.display_name = f"{event.name} · {event.external_id}"
+
+
 class QueryPreview(models.TransientModel):
     _name = "oducustomer.query.preview"
     _description = "Workflow object query preview"
 
     step_id = fields.Many2one("oducustomer.step", required=True, readonly=True)
     profile_id = fields.Many2one("oducustomer.profile", string="Test contact")
+    entry_event_id = fields.Many2one("oducustomer.event", string="Sample purchase event")
+
+    @api.onchange("profile_id")
+    def _onchange_profile_id(self):
+        if self.entry_event_id.profile_id != self.profile_id:
+            self.entry_event_id = False
+
     table = fields.Html(string="Matching records", compute="_preview")
     result = fields.Text(string="Journey attribute value", compute="_preview")
 
-    @api.depends("profile_id", "step_id")
+    @api.depends("profile_id", "step_id", "entry_event_id.payload")
     def _preview(self):
         for preview in self:
             preview.table = preview.result = False
@@ -324,7 +361,10 @@ class QueryPreview(models.TransientModel):
                 continue
             step = preview.step_id
             config = step._query_config()
-            rows, value = step._query_result(config, preview.profile_id)
+            if config.get("sale_number_key") and not preview.entry_event_id:
+                preview.table = self.env._("Select a sample event to look up its order number.")
+                continue
+            rows, value = step._query_result(config, preview.profile_id, preview.entry_event_id)
             columns = config["fields"] + (["currency_code"] if config.get("include_currency") else [])
             header = Markup("").join(
                 Markup("<th>%s</th>") % name for name in columns

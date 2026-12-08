@@ -1,3 +1,4 @@
+import json
 from html import unescape
 from datetime import timedelta
 
@@ -130,6 +131,46 @@ class TestEmailCampaign(TransactionCase):
         marketer.active = False
         self.assertEqual(j._run_query(missing, 1), "query_denied")
         self.assertEqual((j.state, j.exit_reason), ("exit", "query_access"))
+
+    def test_sale_query_matches_original_event_order_number(self):
+        if "sale.order" not in self.env:
+            self.skipTest("Sales order integration requires the optional sale module")
+        seller = self.env["res.users"].with_context(no_reset_password=True).create(dict(
+            login="purchase-query", name="Purchase QA", group_ids=[Command.set([
+                self.env.ref("base.group_user").id, self.env.ref("oducustomer.group_marketer").id,
+                self.env.ref("sales_team.group_sale_salesman").id,
+            ])]))
+        partner, other = self.env["res.partner"].create([{"name": "Buyer"}, {"name": "Other buyer"}])
+        self.profile.partner_id = partner
+        orders = self.env["sale.order"]
+        def order(name, buyer=partner, state="sale"):
+            return orders.create(dict(name=name, partner_id=buyer.id, user_id=seller.id, state=state))
+        first = order("SO-001")
+        later = order("SO-002")
+        order("FOREIGN", other)
+        order("QUOTE", state="draft")
+        campaign = self.campaign([dict(kind="query", query_source="sale",
+            query_sale_number_key="purchase_ref", query_key="matched",
+            query_field_ids=[Command.set(self.env.ref("oducustomer.query_sale_ref").ids)])],
+            trigger="event", trigger_event="purchase", event_frequency="each_event")
+        campaign.with_user(seller).action_schedule()
+        query = campaign.revision[0]["query"]
+        step = campaign.step_ids.with_user(seller)
+        for i, (number, expected) in enumerate([(later.name, later.name), (first.name, first.name),
+                ("FOREIGN", None), ("QUOTE", None), ("SO-%", None), ("so-001", None),
+                (None, None), (True, None), ([], None)]):
+            self.env["oducustomer.event"].track(self.profile.external_id, f"purchase-{i}", "purchase",
+                                                {"purchase_ref": number})
+            journey = campaign.journey_ids.filtered(lambda j: j.entry_event_id.external_id == f"purchase-{i}")
+            self.assertEqual(journey._run_query(query, 1), "query_found" if expected else "query_empty")
+            self.assertEqual(journey.attributes["matched"], expected)
+            preview = self.env["oducustomer.query.preview"].with_user(seller).new(dict(
+                step_id=step.id, profile_id=self.profile.id, entry_event_id=journey.entry_event_id.id))
+            self.assertEqual(json.loads(preview.result)["matched"], expected)
+        order(first.name)
+        event = campaign.journey_ids.filtered(lambda j: j.entry_event_id.external_id == "purchase-1").entry_event_id
+        self.assertEqual(step._query_result(query, self.profile, event), ([], None))
+        self.assertEqual(step._query_result(dict(query, mode="rows"), self.profile), ([], []))
 
     def test_query_objects_relationship_and_publication_guards(self):
         marketer = self.env.ref("base.user_admin")
