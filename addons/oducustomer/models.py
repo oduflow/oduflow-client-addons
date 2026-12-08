@@ -502,6 +502,7 @@ class Campaign(models.Model):
             ("audience", "Current audience"),
             ("event", "Profile event"),
             ("segment", "Enter segment"),
+            ("date", "Contact attribute date"),
             ("api", "API request"),
         ],
         default="audience",
@@ -560,6 +561,8 @@ class Campaign(models.Model):
             )
         if self.trigger == "event" and not self.trigger_event:
             raise ValidationError(self.env._("Choose a trigger event."))
+        if self.trigger == "date":
+            self._validate_date_trigger()
         revision = self._publish_workflow()
         super(Campaign, self).write(
             {

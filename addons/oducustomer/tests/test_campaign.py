@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 from odoo import Command, fields
-from odoo.exceptions import AccessError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import TransactionCase, tagged
 
 
@@ -144,6 +144,101 @@ class TestEmailCampaign(TransactionCase):
         )
         stats = self.refreshed_graph(campaign)["nodes"][0]["email_stats"]
         self.assertEqual(stats, dict(skipped=1, failed=1, accepted=1, open=1, click=0))
+
+    def test_attribute_date_publication_and_start(self):
+        campaign = self.campaign(trigger="date", date_relation="before", date_days=3)
+        with self.assertRaises(ValidationError):
+            campaign.action_schedule()
+        campaign.write(dict(date_attribute="renewal", date_days=0))
+        with self.assertRaises(ValidationError):
+            campaign.action_schedule()
+        now = fields.Datetime.now()
+        campaign.write(
+            dict(date_days=3, date_zone="UTC", starts_at=now + timedelta(days=1))
+        )
+        self.profile.attributes = {
+            "renewal": (now.date() + timedelta(days=3)).isoformat()
+        }
+        campaign.action_schedule()
+        self.delivery._admission_tick()
+        self.assertFalse(campaign.journey_ids)
+        with self.assertRaises(UserError):
+            campaign.date_days = 4
+        copy = campaign.copy()
+        self.assertEqual(
+            (copy.date_attribute, copy.date_days, copy.date_zone), ("renewal", 3, "UTC")
+        )
+
+    def test_attribute_date_pages_and_calendar_boundaries(self):
+        from unittest.mock import patch
+        from .. import admission
+
+        # On the DST transition, 04:30 UTC is still Saturday in New York.
+        now = fields.Datetime.to_datetime("2026-03-08 04:30:00")
+        topic = self.env["oducustomer.topic"].create({"name": "Date reminders"})
+        campaign = self.campaign(
+            trigger="date",
+            date_attribute="renewal",
+            date_days=3,
+            date_relation="before",
+            date_zone="America/New_York",
+            starts_at=now,
+            topic_id=topic.id,
+        )
+
+        def profile(label, value, **values):
+            return self.env["oducustomer.profile"].create(
+                dict(
+                    name=label,
+                    external_id="date-test-" + label,
+                    email=label + "@example.test",
+                    subscribed=True,
+                    segment_ids=[Command.link(self.segment.id)],
+                    topic_ids=[Command.link(topic.id)],
+                    attributes={"renewal": value},
+                )
+                | values
+            )
+
+        a = profile("first", "2026-03-10")
+        b = profile("second", "2026-03-10")
+        tomorrow = profile("tomorrow", "2026-03-11")
+        edited = profile("edited", None)
+        profile("array", ["2026-03-10"])
+        profile("invalid", "2026-02-31")
+        profile("timestamp", "2026-03-10T00:00:00Z")
+        profile("no-consent", "2026-03-10", subscribed=False)
+        profile("no-topic", "2026-03-10", topic_ids=[])
+        profile("outside", "2026-03-10", segment_ids=[])
+        campaign.action_schedule()
+        self.assertFalse(campaign.journey_ids)
+        with patch.object(admission, "PAGE", 1):
+            campaign._enroll_date_page(now)
+            self.assertEqual(campaign.journey_ids.profile_id, a)
+            self.assertEqual(campaign.scan_after, a.id)
+            campaign._enroll_date_page(now)
+        self.assertEqual(campaign.journey_ids.profile_id, a | b)
+        edited.attributes = {"renewal": "2026-03-10"}
+        campaign._enroll_date_page(now)
+        campaign._enroll_date_page(now)
+        self.assertEqual(
+            set(campaign.journey_ids.profile_id.ids), {a.id, b.id, edited.id}
+        )
+        campaign._enroll_date_page(now + timedelta(minutes=30))
+        self.assertEqual(
+            set(campaign.journey_ids.profile_id.ids),
+            {a.id, b.id, edited.id, tomorrow.id},
+        )
+        for relation, instant in [
+            ("after", "2026-03-13 12:00:00"),
+            ("on", "2026-03-10 12:00:00"),
+        ]:
+            other = campaign.copy(dict(date_relation=relation))
+            other.action_schedule()
+            other._enroll_date_page(fields.Datetime.to_datetime(instant))
+            self.assertEqual(
+                set(other.journey_ids.profile_id.ids), {a.id, b.id, edited.id}
+            )
 
     def test_waiting_counts_follow_contacts_across_steps(self):
         c = self.campaign(

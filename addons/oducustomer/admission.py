@@ -1,10 +1,13 @@
 """Private, resumable enrollment work consumed by the email service."""
 
-from datetime import timedelta
+import json
+from datetime import UTC, datetime, time, timedelta
+from zoneinfo import ZoneInfo, available_timezones
 
 from .trace_log import active, emit
 
 from odoo import api, fields, models
+from odoo.exceptions import ValidationError
 from odoo.tools import SQL
 
 PAGE = 500
@@ -37,6 +40,10 @@ class ChangedProfile(models.Model):
 
 class Profile(models.Model):
     _inherit = "oducustomer.profile"
+
+    _consenting_attributes = models.Index(
+        "USING gin (attributes jsonb_path_ops) WHERE subscribed"
+    )
 
     def _mark_segment_changes(self):
         if self:
@@ -84,6 +91,86 @@ class Campaign(models.Model):
 
     scan_after = fields.Integer(readonly=True, copy=False)
     scan_due = fields.Datetime(readonly=True, copy=False)
+
+    date_attribute = fields.Char(string="Date attribute")
+    date_relation = fields.Selection(
+        [
+            ("on", "On the date"),
+            ("before", "Before the date"),
+            ("after", "After the date"),
+        ],
+        string="Enroll",
+        default="on",
+    )
+    date_days = fields.Integer(string="Calendar days", default=1)
+    date_zone = fields.Selection(
+        lambda self: [(z, z) for z in sorted(available_timezones())],
+        string="Time zone",
+        default=lambda self: self.env.user.tz or "UTC",
+    )
+    scan_day = fields.Date(readonly=True, copy=False)
+    _date_scans = models.Index(
+        "(scan_due NULLS FIRST, id) WHERE state='running' AND trigger='date'"
+    )
+
+    def _validate_date_trigger(self):
+        if (
+            not (self.date_attribute or "").strip()
+            or not self.date_zone
+            or not self.date_relation
+        ):
+            raise ValidationError(
+                self.env._("Choose a date attribute, timing and time zone.")
+            )
+        if self.date_relation != "on" and not 1 <= self.date_days <= 36500:
+            raise ValidationError(
+                self.env._("Enter a calendar offset between 1 and 36500 days.")
+            )
+
+    def _enroll_date_page(self, now):
+        """Called under the campaign lock; the page and cursor commit together."""
+        zone = ZoneInfo(self.date_zone)
+        today = now.replace(tzinfo=UTC).astimezone(zone).date()
+        offset = {"before": self.date_days, "after": -self.date_days, "on": 0}[
+            self.date_relation
+        ]
+        target = (today + timedelta(days=offset)).isoformat()
+        domain = self.segment_id._audience_domain()
+        if self.topic_id:
+            domain &= fields.Domain("topic_ids", "in", self.topic_id.ids)
+        profiles = self.env["oducustomer.profile"]
+        profiles.flush_model(["attributes", "subscribed"])
+        after = self.scan_after if self.scan_day == today else 0
+        matches = self.env.execute_query(
+            SQL(
+                """
+            SELECT p.id FROM oducustomer_profile p
+             WHERE p.subscribed AND p.attributes @> %s::jsonb AND p.id > %s
+               AND p.id IN (%s)
+               AND NOT EXISTS (SELECT 1 FROM oducustomer_journey j
+                        WHERE j.campaign_id=%s AND j.profile_id=p.id AND j.request_id IS NULL)
+             ORDER BY p.id LIMIT %s
+            """,
+                json.dumps({self.date_attribute.strip(): target}),
+                after,
+                profiles._search(domain).select(),
+                self.id,
+                PAGE + 1,
+            )
+        )
+        ids = [row[0] for row in matches[:PAGE]]
+        if ids:
+            self._insert_members(SQL("SELECT unnest(%s::int[]) AS id", ids), now)
+        more = len(matches) > PAGE
+        midnight = datetime.combine(today + timedelta(days=1), time.min, tzinfo=zone)
+        retry = min(
+            now + timedelta(minutes=15), midnight.astimezone(UTC).replace(tzinfo=None)
+        )
+        self.env.cr.execute(
+            "UPDATE oducustomer_campaign SET scan_after=%s,scan_day=%s,scan_due=%s WHERE id=%s",
+            [ids[-1] if more else 0, today, now if more else retry, self.id],
+        )
+        self.invalidate_recordset(["scan_after", "scan_day", "scan_due"], flush=False)
 
     def _insert_members(self, members, due, request_id=None, entry_event_id=None):
         self.env["oducustomer.profile"].flush_model(["trace_enabled", "trace_until"])
@@ -183,7 +270,17 @@ class Delivery(models.Model):
             cr.execute("DELETE FROM oducustomer_admission_page WHERE id=%s", [page_id])
         dirty = self._refresh_changed_profiles(campaigns)
         scan = self._reconcile_segment_page(campaigns)
-        return bool(page or dirty or scan)
+        now = fields.Datetime.now()
+        cr.execute(
+            """SELECT id FROM oducustomer_campaign WHERE state='running' AND trigger='date'
+                   AND starts_at<=%s AND (scan_due IS NULL OR scan_due<=%s)
+                 ORDER BY scan_due NULLS FIRST,id LIMIT 1 FOR UPDATE SKIP LOCKED""",
+            [now, now],
+        )
+        date_campaign = cr.fetchone()
+        if date_campaign:
+            campaigns.browse(date_campaign[0])._enroll_date_page(now)
+        return bool(page or dirty or scan or date_campaign)
 
     def _refresh_changed_profiles(self, campaigns):
         cr = self.env.cr

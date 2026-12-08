@@ -78,6 +78,17 @@
                             <field name="goal_event" readonly="state != 'draft'" />
                         </group>
                     </group>
+                    <group string="Contact attribute date" invisible="trigger != 'date'">
+                        <group>
+                            <field name="date_attribute" placeholder="subscription_ends_on" readonly="state != 'draft'" required="trigger == 'date'"/>
+                            <field name="date_zone" readonly="state != 'draft'" required="trigger == 'date'"/>
+                        </group>
+                        <group>
+                            <field name="date_relation" readonly="state != 'draft'" required="trigger == 'date'"/>
+                            <field name="date_days" readonly="state != 'draft'" invisible="date_relation == 'on'"/>
+                        </group>
+                        <div colspan="2" class="text-muted">Use a contact attribute in YYYY-MM-DD format. Each eligible contact enters once, on the matching calendar day.</div>
+                    </group>
                     <notebook>
                         <page string="Workflow">
                             <field name="step_ids" readonly="state != 'draft'" invisible="state != 'draft'">
