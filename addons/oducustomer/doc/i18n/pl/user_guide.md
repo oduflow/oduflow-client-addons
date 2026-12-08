@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=635e454a265b lang=pl -->
+<!-- i18n source=user_guide.md sha=2321c315a707 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -228,3 +228,5 @@ W kampanii Enter segment z opcją On every segment entry przed publikacją ustaw
 Otwórz People, wybierz kontakt i przejdź do zakładki Activity. Każdy wiersz Repeat entry skipped pokazuje czas powrotu kontaktu, kampanię, jej minimalny odstęp w dniach i najwcześniejszy moment, w którym kolejny powrót może rozpocząć ścieżkę. Obie daty są wyświetlane w Twojej strefie czasowej w Odoo. Kliknij nazwę kampanii, aby ją otworzyć.
 
 W edytorze przepływu otwórz Time Window i wybierz Contact time zone. Ustaw zapasową strefę (Fallback time zone), godziny otwarcia i zamknięcia oraz dni rozpoczęcia. Okno korzysta z atrybutu timezone kontaktu, na przykład America/New_York. Jeśli wartość jest pusta lub niepoprawna, obowiązuje strefa zapasowa. Aby użyć jednego harmonogramu dla wszystkich, wybierz Fixed time zone.
+
+Otwórz kartę Time Window i wybierz Preview for a contact. Wybierz kontakt i ustaw zakładany czas dotarcia do kroku w swojej strefie czasowej Odoo. Domyślnie jest to bieżąca chwila. Wynik pokazuje strefę kontaktu, strefę zastosowaną przez okno oraz to, czy kontakt przejdzie od razu, czy będzie czekać. Czas przejścia jest widoczny w strefie okna z przesunięciem UTC oraz w Twojej strefie Odoo. Przed zaplanowaniem kampanii możesz porównać kontakty lub daty.

@@ -140,3 +140,5 @@ Selecting a reason count opens individual journeys at that step for that reason,
 On every segment entry supports an optional minimum interval in whole days per campaign and contact. A skipped return preserves the last qualifying entry time. Zero keeps the original behavior.
 
 Time Window supports a fixed zone or the participant’s timezone profile attribute with a fallback zone chosen on the step.
+
+Time Window includes a contact preview with an editable arrival time, the effective zone, fallback reason and expected passage.

@@ -97,3 +97,5 @@ The service evaluates elapsed time in UTC from the membership entry that started
 The worker records the reason when it processes a return. Activity can therefore appear after the contact returned. Recording starts with this upgrade. Earlier returns and entries without consent have no interval-skip record.
 
 Store an IANA zone name in the top-level timezone profile attribute. People → Attributes can edit it. Each Time Window has its own fallback. The worker evaluates local calendar time when the journey reaches the window and again at its next scheduled check. Changing the profile attribute alone does not move that check forward.
+
+Marketers can preview a calendar window for a readable contact without enrolling that person. The calculation uses current profile data and the calendar on the selected step. The result assumes the participant reaches and executes that step at the chosen time.

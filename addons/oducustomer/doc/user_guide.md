@@ -227,3 +227,5 @@ For an Enter segment campaign with On every segment entry, set Minimum re-entry 
 Open People, select the contact and choose Activity. Each Repeat entry skipped row shows when the contact returned, the campaign, its minimum interval in days, and the earliest time a fresh return can start a journey. Both times use your Odoo time zone. Click the campaign name to open it.
 
 In the workflow designer, open Time Window and select Contact time zone. Set the Fallback time zone, opening and closing times, and start days. The window uses the contact’s timezone attribute, for example America/New_York. When this value is missing or invalid, the window uses the fallback. To use one schedule for everyone, keep Fixed time zone.
+
+Open a Time Window card and choose Preview for a contact. Choose a contact and set the assumed arrival at the step in your Odoo time zone. Arrival defaults to now. The result shows the contact’s zone, the zone applied by the window, and whether the contact would pass immediately or wait. The passage appears in both the window’s local time with its UTC offset and your Odoo time. You can compare contacts or arrival dates before scheduling.

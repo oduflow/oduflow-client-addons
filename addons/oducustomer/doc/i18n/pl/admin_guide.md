@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=7df8165223b2 lang=pl -->
+<!-- i18n source=admin_guide.md sha=59b2649f7103 lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw publiczny adres HTTPS usługi w Email service. Wszystkie odnośniki modułu przeznaczone dla odbiorców korzystają z tego adresu. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -98,3 +98,5 @@ Usługa mierzy czas w UTC od wejścia do segmentu, które rozpoczęło poprzedni
 Proces roboczy zapisuje przyczynę podczas przetwarzania powrotu, więc wpis w Activity może pojawić się z opóźnieniem. Rejestrowanie rozpoczyna się po tej aktualizacji. Wcześniejsze powroty i wejścia bez zgody nie otrzymują wpisu o pominięciu z powodu odstępu.
 
 Zapisz nazwę strefy IANA w atrybucie timezone na najwyższym poziomie profilu. Możesz go edytować w People → Attributes. Każde okno ma własną strefę zapasową. Proces roboczy sprawdza czas lokalny po wejściu na ten krok i podczas kolejnej zaplanowanej kontroli. Sama zmiana atrybutu nie przyspiesza kontroli.
+
+Marketer może sprawdzić okno dla kontaktu, do którego ma dostęp, bez zapisywania go do kampanii. Obliczenie wykorzystuje bieżące dane profilu i kalendarz wybranego kroku. Wynik zakłada, że uczestnik dotrze do tego kroku w podanym czasie i go wykona.
