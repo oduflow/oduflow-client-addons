@@ -211,14 +211,15 @@ class Campaign(models.Model):
         *,
         entry_date=None,
         segment_entries=False,
+        signup_entry=None,
     ):
         self.env["oducustomer.profile"].flush_model(["trace_enabled", "trace_until"])
         [(count, traced)] = self.env.execute_query(
             SQL(
                 """
                 WITH added AS (
-                    INSERT INTO oducustomer_journey (campaign_id,profile_id,position,due,state,request_id,entry_event_id,entry_date,repeat_event_id,segment_entry_id,segment_single,create_date)
-                    SELECT %s,id,0,%s,'waiting',%s,%s,%s,%s,%s,%s,statement_timestamp() AT TIME ZONE 'UTC' FROM (%s) members
+                    INSERT INTO oducustomer_journey (campaign_id,profile_id,position,due,state,request_id,entry_event_id,entry_date,repeat_event_id,segment_entry_id,segment_single,signup_entry,create_date)
+                    SELECT %s,id,0,%s,'waiting',%s,%s,%s,%s,%s,%s,%s::jsonb,statement_timestamp() AT TIME ZONE 'UTC' FROM (%s) members
                     ON CONFLICT DO NOTHING RETURNING id,profile_id
                 )
                 SELECT count(*), json_agg(json_build_array(id,profile_id)) FILTER (
@@ -235,6 +236,7 @@ class Campaign(models.Model):
                 else None,
                 SQL("members.segment_entry_id") if segment_entries else SQL("NULL"),
                 segment_entries and self.segment_frequency == "once",
+                json.dumps(signup_entry) if signup_entry is not None else None,
                 members,
                 active(self),
                 fields.Datetime.now(),

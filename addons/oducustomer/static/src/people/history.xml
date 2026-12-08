@@ -62,7 +62,11 @@
                 </t><t t-elif="this.props.section === 'sent'">
                     <td><button type="button" class="btn btn-link p-0 text-start" t-out="row.subject" t-on-click="() => this.open(row)"/></td><td t-out="row.campaign_id[1]"/><td t-if="!this.props.compact" t-out="row.recipient_email || '—'"/><td t-out="this.panel.types[row.state]"/><td t-out="this.date(row.create_date)"/>
                 </t><t t-elif="this.props.section === 'journeys'">
-                    <td t-out="row.campaign_id[1]"/><td t-out="this.panel.types[row.state]"/><td t-out="this.date(row.create_date)"/><td><button type="button" class="btn btn-link p-0" t-on-click="() => this.open(row)">View path</button></td>
+                    <td t-out="row.campaign_id[1]"/><td t-out="this.panel.types[row.state]"/><td t-out="this.date(row.create_date)"/>
+                    <td class="text-break"><t t-if="row.signup_entry"><div t-out="row.signup_entry.form"/>
+                        <div class="text-muted small" t-foreach="Object.entries(row.signup_entry.tags)" t-as="tag" t-key="tag[0]"><t t-out="tag[0]"/> = <t t-out="tag[1]"/></div>
+                    </t><t t-else="">—</t></td>
+                    <td><button type="button" class="btn btn-link p-0" t-on-click="() => this.open(row)">View path</button></td>
                 </t>
             </tr></tbody></table>
         </div>

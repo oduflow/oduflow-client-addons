@@ -101,6 +101,16 @@ class SignupForm(models.Model):
                     )
                 )
 
+    def _entry_source(self, attributes):
+        tagged = self.field_ids.filtered(lambda field: field.url_parameter and field.key in attributes)
+        query = urlencode([(field.url_parameter, attributes[field.key]) for field in tagged])
+        url = self.public_url
+        return dict(
+            form=self.name,
+            url=f"{url}?{query}" if query and url else url,
+            tags={field.key: attributes[field.key] for field in tagged},
+        )
+
     def _definition(self):
         data = dict(
             title=self.name,
@@ -172,6 +182,23 @@ class SignupField(models.Model):
                         "Use a letter followed by letters, digits or underscores for the attribute key."
                     )
                 )
+
+
+class Journey(models.Model):
+    _inherit = "oducustomer.journey"
+
+    signup_entry = fields.Json(string="Signup source at entry", readonly=True, copy=False)
+    entry_form_title = fields.Char(compute="_compute_signup_entry", string="Signup form")
+    entry_form_url = fields.Char(compute="_compute_signup_entry", string="Tagged form link")
+    entry_form_tags = fields.Json(compute="_compute_signup_entry", string="Entry tags")
+
+    @api.depends("signup_entry")
+    def _compute_signup_entry(self):
+        for journey in self:
+            source = journey.signup_entry or {}
+            journey.entry_form_title = source.get("form")
+            journey.entry_form_url = source.get("url")
+            journey.entry_form_tags = source.get("tags") or False
 
 
 class SignupReceipt(models.Model):
@@ -310,11 +337,13 @@ class Delivery(models.Model):
                 ]
             )
         )
+        entry_source = form._entry_source(attributes)
         for campaign in campaigns:
             if not campaign.topic_id or campaign.topic_id in profile.topic_ids:
                 campaign._insert_members(
                     SQL("SELECT %s::int AS id", profile.id),
                     max(campaign.starts_at, fields.Datetime.now()),
+                    signup_entry=entry_source,
                 )
         self._wake()
         return "confirmed"

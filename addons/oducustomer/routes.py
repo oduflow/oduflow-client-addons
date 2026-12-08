@@ -195,6 +195,7 @@ class Step(models.Model):
         [
             ("profile", "Profile attribute"),
             ("entry", "Trigger event attribute"),
+            ("signup", "Signup source at entry"),
             ("journey", "Journey attribute"),
             ("segment", "Segment membership"),
         ],

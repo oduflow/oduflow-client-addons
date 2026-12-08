@@ -15,7 +15,7 @@ MATCH_MODES = [
     ("all", "All rules in at least one group"),
     ("any", "At least one rule in every group"),
 ]
-ATTR_SOURCES = {"profile", "entry", "journey"}
+ATTR_SOURCES = {"profile", "entry", "journey", "signup"}
 
 
 def matches_attribute(attrs, rule):
@@ -132,6 +132,7 @@ class Rule(models.Model):
         [
             ("profile", "Profile attribute"),
             ("entry", "Trigger event attribute"),
+            ("signup", "Signup source at entry"),
             ("journey", "Journey attribute"),
             ("event", "Profile event"),
             ("segment", "Segment"),
@@ -548,6 +549,8 @@ class Journey(models.Model):
             else:
                 if source == "profile":
                     attrs = self.profile_id.attributes
+                elif source == "signup":
+                    attrs = (self.signup_entry or {}).get("tags")
                 elif source == "entry":
                     attrs = self.entry_event_id.payload
                 else:

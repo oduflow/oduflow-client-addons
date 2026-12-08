@@ -280,7 +280,7 @@
                 <button name="action_preview_window" invisible="kind != 'window'" type="object"
                     string="Preview for a contact" icon="fa-clock-o" class="btn btn-secondary mb-3"/>
                 <group invisible="kind != 'split'"><group string="Split criteria">
-                    <field name="split_source"/><field name="split_key" invisible="split_source == 'segment'"/>
+                    <field name="split_source"/><div colspan="2" class="text-muted" invisible="split_source != 'signup'">Use the attribute key mapped to a hidden URL parameter on the signup form.</div><field name="split_key" invisible="split_source == 'segment'"/>
                 </group><group string="Fallback"><field name="no_id" string="All others" placeholder="Finish"
                     domain="[('campaign_id','=',campaign_id),('id','!=',id)]" options="{'no_create':True}"/></group></group>
                 <group string="Success metric" invisible="kind != 'experiment'"><group>
@@ -313,9 +313,9 @@
                             <field name="rule_ids" nolabel="1" invisible="wait_kind != 'conditions'"><list><field name="group_no"/><field name="source"/><field name="description" string="Test"/></list>
                             <form><sheet><group><group string="Condition"><field name="group_no"/><field name="source"/><field name="negate"/></group>
                         <group string="Test">
-                            <field name="key" invisible="source in ['segment','message']" required="source not in ['segment','message']"/>
-                            <field name="comparison" invisible="source not in ['profile','journey','entry']"/>
-                            <field name="value" invisible="source not in ['profile','journey','entry'] or comparison == 'exists'" required="source in ['profile','journey','entry'] and comparison != 'exists'"/>
+                            <div colspan="2" class="text-muted" invisible="source != 'signup'">Use the attribute key mapped to a hidden URL parameter on the signup form.</div><field name="key" invisible="source in ['segment','message']" required="source not in ['segment','message']"/>
+                            <field name="comparison" invisible="source not in ['profile','journey','entry','signup']"/>
+                            <field name="value" invisible="source not in ['profile','journey','entry','signup'] or comparison == 'exists'" required="source in ['profile','journey','entry','signup'] and comparison != 'exists'"/>
                             <field name="segment_id" options="{'no_create':True}" invisible="source != 'segment'" required="source == 'segment'"/>
                             <field name="message_id" domain="[('id','in',context.get('wait_earlier_ids', []))]" options="{'no_create':True}" invisible="source != 'message'" required="source == 'message'"/>
                             <field name="metric" invisible="source != 'message'"/>
@@ -379,9 +379,9 @@
                     </list>
                     <form><sheet><group><group string="Condition"><field name="group_no"/><field name="source"/><field name="negate"/></group>
                         <group string="Test">
-                            <field name="key" invisible="source in ['segment','message']" required="source not in ['segment','message']"/>
-                            <field name="comparison" invisible="source not in ['profile','journey','entry']"/>
-                            <field name="value" invisible="source not in ['profile','journey','entry'] or comparison == 'exists'" required="source in ['profile','journey','entry'] and comparison != 'exists'"/>
+                            <div colspan="2" class="text-muted" invisible="source != 'signup'">Use the attribute key mapped to a hidden URL parameter on the signup form.</div><field name="key" invisible="source in ['segment','message']" required="source not in ['segment','message']"/>
+                            <field name="comparison" invisible="source not in ['profile','journey','entry','signup']"/>
+                            <field name="value" invisible="source not in ['profile','journey','entry','signup'] or comparison == 'exists'" required="source in ['profile','journey','entry','signup'] and comparison != 'exists'"/>
                             <field name="segment_id" options="{'no_create':True}" invisible="source != 'segment'" required="source == 'segment'"/>
                             <field name="message_id" domain="[('id','in',parent.earlier_email_ids)]" options="{'no_create':True}" invisible="source != 'message'" required="source == 'message'"/>
                             <field name="metric" invisible="source != 'message'"/>
@@ -462,6 +462,10 @@
                 <field name="segment_entry_number" invisible="not segment_entry_number"/>
                 <field name="entry_event_ref" invisible="not entry_event_ref"/><field name="entry_date" invisible="not entry_date"/>
             </group><group><field name="state"/><field name="due" invisible="state in ('done','exit')"/><field name="wait_deadline" invisible="not wait_deadline or state in ('done','exit')"/><field name="ended_at" invisible="not ended_at"/><field name="exit_step_display" invisible="not exit_step_display"/><field name="exit_reason" invisible="not exit_reason"/></group></group>
+            <group string="Signup source at entry" invisible="not entry_form_title">
+                <group><field name="entry_form_title"/><field name="entry_form_url" widget="url" invisible="not entry_form_url"/></group>
+                <group invisible="not entry_form_tags"><field name="entry_form_tags" widget="oducustomer_journey_attributes" nolabel="1" colspan="2"/></group>
+            </group>
             <field name="has_batch" invisible="1"/><field name="has_named_routes" invisible="1"/><field name="has_emitted_events" invisible="1"/><separator string="Workflow path" invisible="exit_step_display and not visit_ids"/>
             <field name="visit_ids" nolabel="1" invisible="exit_step_display and not visit_ids"><list create="0" delete="0">
                 <field name="position"/><field name="label"/><field name="outcome" widget="badge"/><field name="route_name" column_invisible="not parent.has_named_routes"/><field name="emitted_event_id" column_invisible="not parent.has_emitted_events"/><field name="batch_summary" optional="show" column_invisible="not parent.has_batch"/><field name="create_date" string="Evaluated at"/>

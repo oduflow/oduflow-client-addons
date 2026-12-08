@@ -1989,6 +1989,48 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual(self.delivery.confirm_signup(**params, ticket="b"*64, attributes={}), "confirmed")
         self.assertEqual(self.profile.attributes["source"], "spring")
 
+    def test_signup_entry_source_survives_changes_and_repeat_confirmation(self):
+        form = self.env["oducustomer.signup.form"].create(dict(
+            name="Workshop", published=True,
+            field_ids=[Command.create(dict(name="Source", key="source", url_parameter="utm_campaign")),
+                       Command.create(dict(name="Company", key="company"))],
+        ))
+        campaign = self.campaign([
+            dict(kind="branch", rule_ids=[Command.create(dict(source="signup", key="source", comparison="exists"))]),
+            dict(kind="split", split_source="signup", split_key="source"),
+            self.email(), self.email(),
+        ], trigger="form", segment_id=False, signup_form_id=form.id)
+        branch, split, spring, other = campaign.step_ids
+        branch.write(dict(yes_id=split.id, no_id=other.id))
+        split.write(dict(no_id=other.id, route_ids=[Command.create(dict(
+            name="Spring", comparison="eq", value="spring & summer", target_id=spring.id))]))
+        spring.finish_here = True
+        campaign.action_schedule()
+        params = dict(form_key=form.public_key, version=form._definition()["version"], email=self.profile.email)
+        tagged = {"source": "spring & summer", "company": "Visible answer"}
+        self.assertEqual(self.delivery.confirm_signup(**params, ticket="a"*64, attributes=tagged), "confirmed")
+        journey = campaign.journey_ids
+        original = dict(form="Workshop", url=form.public_url+"?utm_campaign=spring+%26+summer",
+                        tags={"source": "spring & summer"})
+        self.assertEqual(journey.signup_entry, original)
+        for ticket in ("a", "b"):
+            self.assertEqual(self.delivery.confirm_signup(**params, ticket=ticket*64, attributes={"source": "partner"}), "confirmed")
+        self.assertEqual(self.profile.attributes["source"], "partner")
+        self.assertEqual(campaign.journey_ids, journey)
+        self.assertEqual(journey.signup_entry, original)
+        plain_email = "plain-source@example.test"
+        self.env["oducustomer.profile"].create(dict(name="Plain", external_id="plain-source", email=plain_email,
+                                                    attributes={"source": "old"}))
+        self.assertEqual(self.delivery.confirm_signup(**dict(params, email=plain_email), ticket="c"*64, attributes={}), "confirmed")
+        plain = campaign.journey_ids - journey
+        self.assertEqual(plain.signup_entry, dict(form="Workshop", url=form.public_url, tags={}))
+        form.name = "Renamed"
+        self.assertEqual(journey.entry_form_title, "Workshop")
+        self.assertTrue(journey._matches_rules(campaign.revision[0]))
+        self.assertFalse(plain._matches_rules(campaign.revision[0]))
+        self.assertEqual(journey._named_path(campaign.revision[1])[1], "Spring")
+        self.assertEqual(plain._named_path(campaign.revision[1])[1], "All others")
+
     def test_signup_confirmation_maps_fields_before_admission(self):
         form = self.env["oducustomer.signup.form"].create(dict(
             name="Webinar", published=True, field_ids=[
