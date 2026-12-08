@@ -1,3 +1,4 @@
+from html import unescape
 from datetime import timedelta
 
 from psycopg2.errors import CheckViolation
@@ -1955,7 +1956,7 @@ class TestEmailCampaign(TransactionCase):
         self.template.write(dict(preview_profile_id=self.profile.id, preview_journey_id=sample.id,
                                  subject="{{journey.amount|money}}", body="<p>{{journey.amount|money:USD}}</p>"))
         self.assertEqual(self.template.preview_subject, "1 234,50 €")
-        self.assertIn("1 234,50 $", self.template.preview_body)
+        self.assertEqual(unescape(self.template.preview_body), "<p>1 234,50 $US</p>")
         self.template.action_test()
         self.profile.attributes = {"locale": "en_US"}
         self.assertEqual(self.template.preview_subject, "€1,234.50")
