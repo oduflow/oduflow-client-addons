@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=e2bdf9fd1282 lang=pl -->
+<!-- i18n source=user_guide.md sha=056c303ed0d1 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -302,3 +302,11 @@ W kampanii uruchamianej zdarzeniem otwórz Query Objects → Sales orders i w po
 Zapytanie pobiera numer ze zdarzenia rozpoczynającego dany przebieg. W firmie publikującej musi istnieć dokładnie jedno zamówienie powiązanego kontrahenta o tym numerze i wybranym statusie. Wielkość liter ma znaczenie. Jeśli brakuje numeru, numer jest nieznany lub niejednoznaczny, wynik jest pusty. Aby wysłać potwierdzenie tylko po znalezieniu zamówienia, dodaj w kroku Email warunek Exists dla liczbowego atrybutu kwoty zamówienia. Puste pole Order number from event zachowuje dotychczasową kolejność rekordów.
 
 W Preview for a contact wybierz profil i przykładowe zdarzenie zakupu. Szukaj według nazwy zdarzenia lub identyfikatora zewnętrznego. Zdarzenia o tej samej nazwie rozróżnisz po identyfikatorach zewnętrznych. Wybierz inny zakup, aby sprawdzić pasujące zamówienie i wartości, które zapisze krok.
+
+## Wysyłanie potwierdzenia zależnie od wyniku wyszukiwania zamówienia
+
+W szkicu otwórz Query Objects i w sekcji Transitions włącz Rozgałęzienie według wyniku zapytania. Dla zamówień Sales połącz wyjście Znaleziono zamówienie z Email, a Nie znaleziono zamówienia z Finish lub z innym krokiem. Cele można też wybrać w formularzu kroku. Puste pole oznacza Finish. Dla zapytań dotyczących zdarzeń i kontaktów wyjścia noszą nazwy Znaleziono rekordy i Nie znaleziono rekordów.
+
+Zamówienie o zerowej wartości trafia do ścieżki Znaleziono zamówienie. Brak dopasowania, w tym nieznany lub niejednoznaczny numer ze zdarzenia, prowadzi do ścieżki Nie znaleziono zamówienia. Jeśli warunki kroku pomijają zapytanie z rozgałęzieniem, przebieg kończy się na tym kroku. Błąd uprawnień kończy przebieg z podaniem przyczyny. Żaden z tych przypadków nie zwiększa liczników wyników. Istniejące zapytania liniowe zachowują kolejny krok do chwili włączenia rozgałęzienia w szkicu.
+
+Po publikacji każde wyjście pokazuje liczbę różnych kontaktów i ich udział wśród kontaktów, które przeszły przez dowolną ścieżkę wynikową tego kroku. Podczas korzystania ze schematu usługa odświeża zestawienie co minutę. Kliknij licznik, aby zobaczyć kontakty i liczbę przejść każdego z nich. Przy kolejnych zakupach jeden klient może trafić na obie ścieżki, więc suma udziałów może przekroczyć 100%.

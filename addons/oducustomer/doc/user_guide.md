@@ -301,3 +301,11 @@ For an event-triggered campaign, enter the event property name in Query Objects 
 The lookup uses the original event of that journey. It requires one exact, case-sensitive order number belonging to the contact’s linked partner in the publishing company and selected order status. If the number is missing, unknown or ambiguous, the query returns an empty result. To send a receipt only for a match, add an Exists condition on the numeric total journey attribute to the Email step. Leave Order number from event empty to use the usual record order.
 
 Open Preview for a contact and select the profile and a sample purchase event. Search by event name or external ID. Events with the same name show their external IDs. Select another purchase to see its matching order and the values the step would save.
+
+## Route a receipt by the order lookup result
+
+In a draft, open Query Objects and enable Branch on query result under Transitions. For Sales orders, connect Order found to Email and Order not found to Finish or to another step. You can also choose the destinations on the step form. A blank destination means Finish. Event and contact queries show Records found and No records found.
+
+An order with a zero total takes Order found. A missing match, including an unknown or ambiguous event order number, takes Order not found. If step conditions skip a branching query, the journey finishes at that step. A query access error ends the journey with its access reason. Neither case counts as a lookup result. Existing linear queries keep their ordinary next step until branching is enabled in a draft.
+
+After publication, each output shows its distinct contacts and its share of contacts that took a result path at this step. The service refreshes the summary once per minute while the graph is in use. Click either count to see the contacts and the number of passages per contact. A repeat buyer can appear on both outputs, so the two percentages can add up to more than 100%.
