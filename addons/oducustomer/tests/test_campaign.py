@@ -1,5 +1,7 @@
 from datetime import timedelta
 
+from psycopg2.errors import CheckViolation
+
 from odoo import Command, fields
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import TransactionCase, tagged
@@ -2229,7 +2231,7 @@ class TestEmailCampaign(TransactionCase):
             trigger="segment", segment_frequency="each_entry", segment_reentry_days=7
         )
         unlimited = self.campaign(trigger="segment", segment_frequency="each_entry")
-        with self.assertRaises(ValidationError):
+        with self.assertRaises(CheckViolation):
             with self.env.cr.savepoint():
                 unlimited.segment_reentry_days = -1
                 unlimited.flush_recordset()
