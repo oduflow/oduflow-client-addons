@@ -166,6 +166,8 @@ class Campaign(models.Model):
             )
         counts = summary.get("waiting", {})
         exits = summary.get("exits")
+        exit_reasons = summary.get("exit_reasons")
+        reason_labels = self.env["oducustomer.journey"]._exit_reason_labels()
         passed = summary.get("branches", {})
         step_totals = summary.get("totals", {})
         emails = summary.get("emails", {})
@@ -175,6 +177,12 @@ class Campaign(models.Model):
                 kind=step.kind,
                 name=self._published_step_name(i, step),
                 exited_count=exits.get(str(i + 1), 0) if exits is not None else None,
+                exit_reasons=[
+                    dict(key=key, label=reason_labels[key], count=count)
+                    for key, count in exit_reasons.get(str(i + 1), {}).items()
+                ]
+                if exit_reasons is not None
+                else None,
                 sequence=step.sequence,
                 waiting_count=counts.get(str(i + 1), 0) if refreshed_at else None,
                 email_stats=emails.get(str(i + 1), {})
@@ -287,12 +295,27 @@ class ExitContact(models.Model):
             "campaign_id",
             "profile_id",
             "exit_step",
+            "exit_reason",
             "state",
             "ended_at",
         ]
     }
 
+    reason_codes = fields.Json(readonly=True)
+    reason_names = fields.Char(string="Exit reasons", compute="_compute_reason_names")
     exits = fields.Integer(string="Exits", readonly=True)
+
+    @api.depends("reason_codes")
+    @api.depends_context("lang")
+    def _compute_reason_names(self):
+        labels = self.env["oducustomer.journey"]._exit_reason_labels()
+        for row in self:
+            row.reason_names = ", ".join(
+                label
+                for key, label in labels.items()
+                if key in (row.reason_codes or [])
+            )
+
     last_exit = fields.Datetime(string="Last exit", readonly=True)
 
     @property
@@ -300,7 +323,8 @@ class ExitContact(models.Model):
         return SQL(
             """
             (SELECT min(id) AS id, campaign_id, profile_id, exit_step AS step_number,
-                    count(*) AS exits, max(ended_at) AS last_exit
+                    count(*) AS exits, max(ended_at) AS last_exit,
+                    jsonb_agg(DISTINCT coalesce(exit_reason, 'unknown')) AS reason_codes
                FROM oducustomer_journey WHERE state='exit' AND exit_step > 0
               GROUP BY campaign_id, exit_step, profile_id)
         """,
@@ -472,6 +496,12 @@ class Journey(models.Model):
     def _compute_has_named_routes(self):
         for journey in self:
             journey.has_named_routes = any(journey.visit_ids.mapped("route_name"))
+
+    @api.model
+    def _exit_reason_labels(self):
+        labels = dict(self._fields["exit_reason"]._description_selection(self.env))
+        labels["unknown"] = self.env._("Reason not recorded")
+        return labels
 
     exit_step_display = fields.Char(
         string="Exited at step", compute="_compute_exit_step_display"

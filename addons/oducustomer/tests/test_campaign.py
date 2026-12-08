@@ -2240,6 +2240,50 @@ class TestEmailCampaign(TransactionCase):
         self.assertFalse(latest.exit_step_display)
         self.assertEqual(rows.exits, 2)
 
+    def test_exit_reason_snapshot_and_contact_list(self):
+        campaign = self.campaign(
+            [dict(kind="wait", min_minutes=30, max_minutes=30), self.email()]
+        )
+        campaign.action_schedule()
+        journeys = self.env["oducustomer.journey"]
+        for day, reason, step in [
+            (1, "segment", 1),
+            (2, "segment", 1),
+            (3, "goal", 1),
+            (4, False, 1),
+            (5, "consent", 2),
+            (6, "recipient", 0),
+        ]:
+            journeys.create(
+                dict(
+                    campaign_id=campaign.id,
+                    profile_id=self.profile.id,
+                    state="exit",
+                    due=fields.Datetime.now(),
+                    exit_step=step,
+                    exit_reason=reason,
+                    entry_date=f"2026-01-{day:02d}",
+                )
+            )
+        nodes = self.refreshed_graph(campaign)["nodes"]
+        self.assertEqual(nodes[0]["exited_count"], 1)
+        self.assertEqual(
+            {r["key"]: r["count"] for r in nodes[0]["exit_reasons"]},
+            dict(segment=1, goal=1, unknown=1),
+        )
+        self.assertEqual([r["key"] for r in nodes[1]["exit_reasons"]], ["consent"])
+        rows = self.env["oducustomer.exit.contact"].search(
+            [("campaign_id", "=", campaign.id), ("step_number", "=", 1)]
+        )
+        self.assertEqual(rows.exits, 4)
+        self.assertEqual(set(rows.reason_codes), {"segment", "goal", "unknown"})
+        self.assertIn("Reason not recorded", rows.reason_names)
+        summary = self.env["oducustomer.workflow.summary"].search(
+            [("campaign_id", "=", campaign.id)]
+        )
+        summary.payload = {"exits": {"1": 1}}
+        self.assertIsNone(campaign.workflow_graph()["nodes"][0]["exit_reasons"])
+
     def test_segment_exit_claim_draft_and_authorized_receipt(self):
         def publish(mode):
             campaign = self.campaign(

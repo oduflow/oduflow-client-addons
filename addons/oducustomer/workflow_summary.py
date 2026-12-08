@@ -55,11 +55,14 @@ class WorkflowSummary(models.Model):
         waiting = self.env["oducustomer.waiting.contact"]._read_group(
             domain, ["step_number"], ["__count"]
         )
-        exits = self.env["oducustomer.journey"]._read_group(
+        exits, by_reason = self.env["oducustomer.journey"]._read_grouping_sets(
             [*domain, ("state", "=", "exit"), ("exit_step", ">", 0)],
-            ["exit_step"],
+            [["exit_step"], ["exit_step", "exit_reason"]],
             ["profile_id:count_distinct"],
         )
+        exit_reasons = {}
+        for step, reason, count in by_reason:
+            exit_reasons.setdefault(str(step), {})[reason or "unknown"] = count
         totals, ports = self.env["oducustomer.branch.contact"]._read_grouping_sets(
             domain,
             [["step_number"], ["step_number", "branch_port"]],
@@ -97,6 +100,7 @@ class WorkflowSummary(models.Model):
             dict(
                 refreshed_at=fields.Datetime.now(),
                 payload=dict(
+                    exit_reasons=exit_reasons,
                     exits={str(step): count for step, count in exits},
                     waiting={str(step): count for step, count in waiting},
                     totals={str(step): count for step, count in totals},

@@ -3,8 +3,8 @@
         <field name="name">Contacts who exited at a workflow step</field>
         <field name="model">oducustomer.exit.contact</field>
         <field name="arch" type="xml">
-            <list create="0" edit="0" delete="0" action="action_open_contact" type="object">
-                <field name="profile_id"/><field name="exits"/><field name="last_exit"/>
+            <list js_class="oducustomer_exit_contacts" create="0" edit="0" delete="0" action="action_open_contact" type="object">
+                <field name="profile_id"/><field name="reason_names"/><field name="exits"/><field name="last_exit"/>
             </list>
         </field>
     </record>
