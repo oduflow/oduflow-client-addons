@@ -1,6 +1,7 @@
 """Public email boundary. Only explicitly named operations can reach the private RPC pool."""
 
 import asyncio
+import base64
 from collections import OrderedDict, deque
 import hashlib
 import hmac
@@ -17,7 +18,7 @@ HEADERS = {
     "Cache-Control": "private, no-store",
     "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",
-    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+    "Content-Security-Policy": "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
 }
 COOKIE = "__Host-oducustomer-form"
 STYLE = """*{box-sizing:border-box}body{margin:0;background:#f4f3f7;color:#292333;font:17px/1.5 system-ui,sans-serif}
@@ -48,12 +49,17 @@ def public_page(title, content, frame, appearance=None):
             else default
         )
     header = escape(appearance.get("header") or frame.get("header") or "")
+    logo = frame.get("logo") or ""
+    if re.fullmatch(r"[a-f0-9]{64}", logo):
+        header = f'<img class="brand" src="/forms/assets/logo/{logo}" alt="">{header}'
     footer = escape(appearance.get("footer") or frame.get("footer") or "")
     title = escape(title)
     return f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title><style>{STYLE}
 main{{overflow-wrap:anywhere}}header,footer,.intro{{white-space:pre-line}}
 header{{border-bottom:1px solid #dedbe3;margin-bottom:1.5rem;padding-bottom:.8rem;font-weight:650}}
+header .brand{{display:block;max-width:100%;max-height:3.5rem;width:auto;height:auto}}
+header .brand:not(:last-child){{margin-bottom:.4rem}}
 footer{{border-top:1px solid #dedbe3;margin-top:1.5rem;padding-top:.8rem;font-size:.9rem}}
 .entry{{display:block;margin:.9rem 0}}.entry input{{display:block;width:100%;height:auto;font:inherit;border:1px solid {colors["input_border"]};border-radius:5px;padding:.5rem .65rem;margin-top:.3rem;background:{colors["input_background"]};color:{colors["input_text"]}}}
 button{{background:{colors["button_background"]};color:{colors["button_text"]}}}
@@ -93,10 +99,45 @@ class Gateway:
         self.pending = deque()
         self.cache = OrderedDict()
         self.waiters = 0
+        self.logo_bytes = b""
+        self.logo_type = "image/png"
         self.frame = {}
         self.signup = SignupPages(self)
 
+    def apply_catalog(self, catalog):
+        frame = catalog.get("frame", {})
+        digest = frame.get("logo")
+        if not digest:
+            self.logo_bytes = b""
+        elif digest != self.frame.get("logo"):
+            data = base64.b64decode(catalog["logo_data"], validate=True)
+            mime = catalog["logo_type"]
+            if hashlib.sha256(data).hexdigest() != digest or mime not in (
+                "image/png",
+                "image/jpeg",
+            ):
+                raise ValueError("Invalid public form logo")
+            self.logo_bytes, self.logo_type = data, mime
+        self.frame = frame
+        self.signup.forms = catalog["forms"]
+        self.signup.origin = (catalog["origin"] or "").rstrip("/")
+
+    async def form_logo(self, request):
+        if not self.logo_bytes or request.match_info["digest"] != self.frame.get(
+            "logo"
+        ):
+            raise web.HTTPNotFound()
+        return web.Response(
+            body=self.logo_bytes,
+            content_type=self.logo_type,
+            headers={
+                "Cache-Control": "public, max-age=31536000, immutable",
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
+
     def routes(self, app):
+        app.router.add_get(r"/forms/assets/logo/{digest:[a-f0-9]{64}}", self.form_logo)
         self.signup.routes(app)
         path = r"/oducustomer/preferences/{token:[A-Za-z0-9_-]{43}}"
         app.router.add_get(path, self.preferences)

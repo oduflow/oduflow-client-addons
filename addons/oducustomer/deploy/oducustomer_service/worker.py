@@ -305,12 +305,12 @@ async def run():
                     if loop.time() >= settings_at:
                         report = await spool.call("queue_report")
                         report["include_signup_forms"] = loop.time() >= signup_at
+                        if report["include_signup_forms"] and gateway.frame.get("logo"):
+                            report["known_logo"] = gateway.frame["logo"]
                         config = await rpc("service_settings", report)
                         if catalog := config.get("signup_catalog"):
                             signup_at = loop.time() + 30
-                            gateway.frame = catalog.get("frame", {})
-                            gateway.signup.forms = catalog["forms"]
-                            gateway.signup.origin = (catalog["origin"] or "").rstrip("/")
+                            gateway.apply_catalog(catalog)
                         if config["connections"] != client.connector.limit:
                             # No RPCs are in flight between waves. Retire excess idle connections.
                             await client.close()

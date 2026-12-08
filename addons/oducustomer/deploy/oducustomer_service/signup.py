@@ -158,13 +158,26 @@ class SignupPages:
         form = self.forms.get(key)
         if not form or not self.origin:
             raise web.HTTPNotFound()
+        attrs = {}
+        visible = []
+        for field in form["fields"]:
+            parameter = field.get("parameter")
+            if not parameter:
+                visible.append(field)
+                continue
+            values = request.query.getall(parameter, [])
+            if len(values) > 1 or any(len(v) > 500 or "\x00" in v for v in values):
+                raise web.HTTPBadRequest(text="Check the parameters in the form link.")
+            if values and values[0].strip():
+                attrs[field["key"]] = values[0].strip()
         scope = key + form["version"]
+        if attrs:
+            scope += ":" + json.dumps(attrs, sort_keys=True)
         browser, hidden = self.inputs(request, scope)
         if request.method == "POST":
             data = await self.posted(request, scope)
             email = data.get("email", "").strip().lower()
-            attrs = {}
-            for field in form["fields"]:
+            for field in visible:
                 value = data.get("attr." + field["key"], "").strip()
                 if (
                     len(value) > 500
@@ -197,7 +210,7 @@ class SignupPages:
             )
         fields_html = "".join(
             f'<label class="entry">{escape(f["label"])}<input name="attr.{escape(f["key"])}" maxlength="500" {"required" if f["required"] else ""}></label>'
-            for f in form["fields"]
+            for f in visible
         )
         content = f"""<p class="intro">{escape(form["description"])}</p><form method="post">{hidden}
 <label class="entry">Email<input type="email" name="email" autocomplete="email" maxlength="254" required></label>{fields_html}
@@ -258,7 +271,7 @@ class SignupPages:
         details = "".join(
             f"<dt>{escape(f['label'])}</dt><dd>{escape(values[f['key']])}</dd>"
             for f in form["fields"]
-            if f["key"] in values
+            if not f.get("parameter") and f["key"] in values
         )
         return self.page(
             "Confirm your email",

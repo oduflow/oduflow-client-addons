@@ -33,3 +33,5 @@ For event-bound email fields, deploy the worker that handles event_values and up
 For confirmed signup, upgrade OduCustomer to 20.0.1.19.0 before replacing the worker image. Add /forms on port 8080 to the service hostname alongside the existing routes. Keep the existing SQLite volume for pending confirmation emails and grants. Verify service readiness, publication, the confirmation and the campaign email with Mailpit. For rollback, unpublish forms before reverting the image and routes.
 
 For form design, upgrade the module to 20.0.1.20.0 and update the worker image. Header, footer and color metadata travel in the existing catalog. A rollback to the previous worker restores its default layout while preserving signup grants.
+
+The shared form logo is distributed on the private catalog refresh. The existing public /forms route covers /forms/assets/logo/{digest}. Cold workers fetch the image once, verify its digest and serve subsequent image requests from memory.

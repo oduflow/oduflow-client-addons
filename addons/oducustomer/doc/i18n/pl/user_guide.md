@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=d715b91c306e lang=pl -->
+<!-- i18n source=user_guide.md sha=8f5b71c88144 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -236,3 +236,5 @@ W Signup forms utwórz formularz, nadaj mu publiczny tytuł i wprowadzenie oraz 
 Odwiedzający podaje adres email, wypełnia pola i wyraża zgodę na wiadomości. Otwiera link z poczty, sprawdza dane i wybiera Confirm signup. Potwierdzenie tworzy kontakt lub aktualizuje jedyny kontakt z tym adresem, zapisuje zgodę, uzupełnia podane atrybuty i uruchamia odpowiednie kampanie. Puste pole opcjonalne zachowuje poprzednią wartość. Kontakt uczestniczy w danej kampanii formularza jeden raz.
 
 Otwórz Signup forms → Design. Wybierz kolor tła, tekstu i obramowania pól oraz kolor tła i tekstu przycisków. Kliknij próbkę lub wpisz sześciocyfrowy kod szesnastkowy. Podgląd pokazuje aktualny tytuł, pola i przycisk przed zapisaniem zmian. Wpisz nagłówek lub stopkę dla tego formularza. Puste pole dziedziczy tekst usługi. Ten sam wygląd towarzyszy odwiedzającym podczas potwierdzania adresu.
+
+W zakładce Contact fields wpisz etykietę, klucz atrybutu (np. campaign_source) oraz utm_campaign w kolumnie Hidden URL parameter. Pozostaw Required wyłączone. Skopiuj Example tagged link i zastąp example nazwą kampanii. Na przykład ?utm_campaign=spring zapisuje spring w campaign_source po potwierdzeniu adresu email. Odwiedzający z każdej kampanii widzą ten sam formularz. Zwykły link zachowuje poprzednią wartość. Atrybutu możesz użyć w segmencie lub warunku procesu. Każdy może zmienić parametr w adresie, więc używaj go tylko do oznaczenia źródła.

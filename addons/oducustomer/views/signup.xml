@@ -11,11 +11,12 @@
             <div class="oe_title"><h1><field name="name" placeholder="Form title"/></h1></div>
             <group><group string="Public page"><field name="description" placeholder="What are people signing up for?"/></group>
                 <group string="Publication"><field name="published" widget="boolean_toggle"/><field name="public_url" widget="url" invisible="not published"/></group></group>
-            <notebook><page string="Contact fields"><p class="text-muted">Email and consent are included. Each text field saves a contact attribute after email confirmation.</p>
-                <field name="field_ids" nolabel="1"><list editable="bottom"><field name="sequence" widget="handle"/><field name="name"/><field name="key"/><field name="mandatory"/></list></field>
+            <notebook><page string="Contact fields"><p class="text-muted">Email and consent are included. Each field saves a contact attribute after confirmation. Set a URL parameter to capture a link value invisibly.</p>
+                <field name="field_ids" nolabel="1"><list editable="bottom"><field name="sequence" widget="handle"/><field name="name"/><field name="key"/><field name="mandatory" readonly="url_parameter"/><field name="url_parameter" placeholder="e.g. utm_campaign"/></list></field>
+                <group invisible="not example_url"><field name="example_url" widget="CopyClipboardChar"/></group>
             </page>
             <page string="Design" name="design">
-                <field name="service_header" invisible="1"/><field name="service_footer" invisible="1"/>
+                <field name="service_header" invisible="1"/><field name="service_logo_url" invisible="1"/><field name="service_footer" invisible="1"/>
                 <div class="row g-4"><div class="col-12 col-lg-6">
                     <group string="Fields"><field name="input_background" widget="oc_form_color"/><field name="input_text" widget="oc_form_color"/><field name="input_border" widget="oc_form_color"/></group>
                     <group string="Buttons"><field name="button_background" widget="oc_form_color"/><field name="button_text" widget="oc_form_color"/></group>

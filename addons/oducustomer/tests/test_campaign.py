@@ -1955,6 +1955,40 @@ class TestEmailCampaign(TransactionCase):
         form.description = "A different workshop"
         self.assertNotEqual(form._definition()["version"], before["version"])
 
+    def test_signup_logo_catalog_and_optional_url_mapping(self):
+        import base64
+        import hashlib
+        from io import BytesIO
+        from PIL import Image
+
+        form = self.env["oducustomer.signup.form"].create(dict(name="Join", published=True))
+        field = self.env["oducustomer.signup.field"].create(dict(form_id=form.id, name="Source", key="source"))
+        previous = form._definition()
+        self.assertNotIn("parameter", previous["fields"][0])
+        field.url_parameter = "utm_campaign"
+        definition = form._definition()
+        self.assertNotEqual(previous["version"], definition["version"])
+        self.assertIn("?utm_campaign=example", form.example_url)
+        with self.assertRaises(ValidationError), self.env.cr.savepoint():
+            field.mandatory = True
+        config = self.env.ref("oducustomer.service_config")
+        image = BytesIO()
+        Image.new("RGB", (800, 200)).save(image, "PNG")
+        config.form_logo = base64.b64encode(image.getvalue()).decode()
+        catalog = self.delivery.signup_catalog()
+        binary = base64.b64decode(catalog["logo_data"])
+        self.assertEqual(Image.open(BytesIO(binary)).size, (640, 160))
+        self.assertEqual(catalog["frame"]["logo"], hashlib.sha256(binary).hexdigest())
+        self.assertEqual(catalog["logo_type"], "image/png")
+        self.assertNotIn("logo_data", self.delivery.signup_catalog(catalog["frame"]["logo"]))
+        self.assertEqual(form._definition()["version"], definition["version"])
+        config.form_logo = False
+        self.assertFalse(self.delivery.signup_catalog()["frame"]["logo"])
+        params = dict(form_key=form.public_key, version=definition["version"], email=self.profile.email)
+        self.assertEqual(self.delivery.confirm_signup(**params, ticket="a"*64, attributes={"source": "spring"}), "confirmed")
+        self.assertEqual(self.delivery.confirm_signup(**params, ticket="b"*64, attributes={}), "confirmed")
+        self.assertEqual(self.profile.attributes["source"], "spring")
+
     def test_signup_confirmation_maps_fields_before_admission(self):
         form = self.env["oducustomer.signup.form"].create(dict(
             name="Webinar", published=True, field_ids=[

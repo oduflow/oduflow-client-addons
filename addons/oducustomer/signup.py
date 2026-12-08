@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 from uuid import uuid4
+from urllib.parse import urlencode
 
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
@@ -39,6 +40,10 @@ class SignupForm(models.Model):
     footer_text = fields.Text(string="Footer")
     service_header = fields.Text(compute="_compute_service_frame")
     service_footer = fields.Text(compute="_compute_service_frame")
+    service_logo_url = fields.Char(compute="_compute_service_frame")
+    example_url = fields.Char(
+        compute="_compute_example_url", string="Example tagged link"
+    )
 
     public_key = fields.Char(
         default=lambda self: uuid4().hex, readonly=True, copy=False, required=True
@@ -59,9 +64,28 @@ class SignupForm(models.Model):
                 else False
             )
 
+    @api.depends("public_url", "field_ids.url_parameter")
+    def _compute_example_url(self):
+        for form in self:
+            query = urlencode(
+                [
+                    (key, "example")
+                    for key in form.field_ids.mapped("url_parameter")
+                    if key
+                ]
+            )
+            form.example_url = (
+                f"{form.public_url}?{query}" if query and form.public_url else False
+            )
+
     def _compute_service_frame(self):
         config = self.env.ref("oducustomer.service_config").sudo()
         for form in self:
+            form.service_logo_url = (
+                f"{config.public_url.rstrip('/')}/forms/assets/logo/{config.form_logo_digest}"
+                if config.form_logo_digest and config.public_url
+                else False
+            )
             form.service_header = config.form_header
             form.service_footer = config.form_footer
 
@@ -82,7 +106,12 @@ class SignupForm(models.Model):
             title=self.name,
             description=self.description or "",
             fields=[
-                dict(key=f.key, label=f.name, required=f.mandatory)
+                dict(
+                    key=f.key,
+                    label=f.name,
+                    required=f.mandatory,
+                    **({"parameter": f.url_parameter} if f.url_parameter else {}),
+                )
                 for f in self.field_ids
             ],
         )
@@ -110,6 +139,26 @@ class SignupField(models.Model):
     name = fields.Char(string="Field label", required=True)
     key = fields.Char(string="Attribute key", required=True)
     mandatory = fields.Boolean(string="Required")
+    url_parameter = fields.Char(
+        string="Hidden URL parameter",
+        help="Read this query parameter into the attribute after confirmation. Leave blank for a visible field.",
+    )
+    _unique_parameter = models.Constraint(
+        "UNIQUE(form_id,url_parameter)", "Use a URL parameter only once per form."
+    )
+
+    @api.constrains("url_parameter", "mandatory")
+    def _check_url_parameter(self):
+        for field in self.filtered("url_parameter"):
+            if field.mandatory or not re.fullmatch(
+                r"[a-zA-Z][a-zA-Z0-9_-]{0,63}", field.url_parameter
+            ):
+                raise ValidationError(
+                    self.env._(
+                        "Hidden URL parameters are optional. Start the parameter name with a letter and use only letters, digits, underscores or hyphens."
+                    )
+                )
+
     _unique = models.Constraint(
         "UNIQUE(form_id,key)", "Use each attribute once per form."
     )
@@ -151,7 +200,7 @@ class Delivery(models.Model):
     _inherit = "oducustomer.delivery"
 
     @api.model
-    def signup_catalog(self):
+    def signup_catalog(self, known_logo=None):
         self._worker()
         forms = (
             self.env["oducustomer.signup.form"]
@@ -162,7 +211,17 @@ class Delivery(models.Model):
         return dict(
             origin=config.public_url,
             frame=dict(
-                header=config.form_header or "", footer=config.form_footer or ""
+                header=config.form_header or "",
+                footer=config.form_footer or "",
+                logo=config.form_logo_digest or "",
+            ),
+            **(
+                {
+                    "logo_data": config.form_logo.to_base64(),
+                    "logo_type": config.form_logo.mimetype,
+                }
+                if config.form_logo_digest and config.form_logo_digest != known_logo
+                else {}
             ),
             forms={f.public_key: f._definition() for f in forms},
         )

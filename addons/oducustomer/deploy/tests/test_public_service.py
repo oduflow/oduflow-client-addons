@@ -1,4 +1,7 @@
 import asyncio
+import base64
+import hashlib
+from unittest.mock import AsyncMock
 import os
 import re
 import tempfile
@@ -76,6 +79,50 @@ class SignupPersistenceTest(unittest.TestCase):
             self.assertIsNone(store.signup_lookup(digest))
             self.assertEqual(store.signup_jobs(), [])
             store.db.close()
+
+
+class SignupLinksTest(unittest.IsolatedAsyncioTestCase):
+    async def test_cached_logo_and_tagged_form(self):
+        key = "a" * 32
+        path = "/forms/" + key
+        logo = b"cached image fixture"
+        digest = hashlib.sha256(logo).hexdigest()
+        spool = AsyncMock()
+        gateway = Gateway(spool, asyncio.Event(), {})
+        form = dict(version="v", title="Join", description="", fields=[
+            dict(key="source", label="Hidden source", required=False, parameter="utm_campaign"),
+        ])
+        catalog = dict(frame={"logo": digest}, origin="https://mail.example.test", forms={key: form})
+        gateway.apply_catalog(dict(catalog, logo_type="image/png", logo_data=base64.b64encode(logo)))
+        gateway.apply_catalog(catalog)
+        app = web.Application()
+        gateway.routes(app)
+        async with TestClient(TestServer(app)) as client:
+            url = path + "?utm_campaign=spring&other=ignored"
+            page = await client.get(url)
+            html = await page.text()
+            self.assertNotIn("Hidden source", html)
+            self.assertNotIn("spring", html)
+            asset = "/forms/assets/logo/" + digest
+            self.assertIn(asset, html)
+            image = await client.get(asset)
+            self.assertEqual(await image.read(), logo)
+            self.assertIn("immutable", image.headers["Cache-Control"])
+            spool.call.assert_not_called()
+            self.assertEqual((await client.get(url + "&utm_campaign=duplicate")).status, 400)
+            self.assertEqual((await client.get(path + "?utm_campaign=" + "a"*501)).status, 400)
+            data = dict(re.findall(r'<input type="hidden" name="([^"]+)" value="([^"]+)"', html))
+            data.update(email="join@example.test", consent="yes", **{"attr.source": "injected"})
+            headers = {"Cookie": "__Host-oducustomer-form=" + page.cookies["__Host-oducustomer-form"].value}
+            self.assertEqual((await client.post(path, data=data, headers=headers)).status, 403)
+            self.assertEqual((await client.post(url, data=data, headers=headers)).status, 200)
+            spool.call.assert_awaited_once_with("signup_request", key, "v", "join@example.test", {"source": "spring"})
+            spool.call.return_value = (key, "v", "join@example.test", '{"source":"spring"}', 0)
+            confirmation = await (await client.get("/forms/confirm/" + "a"*43)).text()
+            self.assertNotIn("spring", confirmation)
+            self.assertIn(asset, confirmation)
+            gateway.apply_catalog(dict(catalog, frame={}))
+            self.assertEqual((await client.get(asset)).status, 404)
 
 
 class PreferenceHttpTest(unittest.IsolatedAsyncioTestCase):

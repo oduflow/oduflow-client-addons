@@ -15,6 +15,8 @@ class ServiceConfig(models.Model):
     _description = "Email service settings"
 
     name = fields.Char(default="Email service", required=True)
+    form_logo = fields.Image(string="Shared form logo", max_width=640, max_height=240)
+    form_logo_digest = fields.Char(compute="_compute_form_logo_digest", store=True)
     form_header = fields.Text(string="Default header")
     form_footer = fields.Text(string="Default footer")
     public_url = fields.Char(string="Public service URL")
@@ -31,6 +33,24 @@ class ServiceConfig(models.Model):
         "CHECK(connections BETWEEN 1 AND 16 AND batch_size BETWEEN 1 AND 1000 AND interval BETWEEN 1 AND 300)",
         "Use 1–16 connections, 1–1000 targets per batch and a 1–300 second interval.",
     )
+
+    @api.depends("form_logo")
+    def _compute_form_logo_digest(self):
+        for config in self:
+            config.form_logo_digest = (
+                hashlib.sha256(config.form_logo.content).hexdigest()
+                if config.form_logo
+                else False
+            )
+
+    @api.constrains("form_logo")
+    def _check_form_logo(self):
+        for config in self:
+            if config.form_logo and config.form_logo.mimetype not in (
+                "image/png",
+                "image/jpeg",
+            ):
+                raise ValidationError(self.env._("Choose a PNG or JPEG logo."))
 
     def _public_origin(self):
         self.ensure_one()
@@ -163,7 +183,12 @@ class Delivery(models.Model):
 
     @api.model
     def service_settings(
-        self, pending_events=None, oldest_age_seconds=None, confirmed_per_minute=None, include_signup_forms=False
+        self,
+        pending_events=None,
+        oldest_age_seconds=None,
+        confirmed_per_minute=None,
+        include_signup_forms=False,
+        known_logo=None,
     ):
         self._worker()
         if pending_events is not None:
@@ -195,7 +220,11 @@ class Delivery(models.Model):
             )
         config = self.env.ref("oducustomer.service_config").sudo()
         return dict(
-            **({"signup_catalog": self.signup_catalog()} if include_signup_forms else {}),
+            **(
+                {"signup_catalog": self.signup_catalog(known_logo)}
+                if include_signup_forms
+                else {}
+            ),
             connections=config.connections,
             batch_size=config.batch_size,
             interval=config.interval,
