@@ -174,4 +174,4 @@ Published diagrams read one saved snapshot per campaign. While the diagram is in
 
 Skipped, failed and unconfirmed counts use distinct contacts at the Email step in the same minute snapshot. A nonzero count opens the current deliveries matching that outcome with their recorded time and reason. Unconfirmed can later resolve to another outcome.
 
-Date-triggered campaigns use a date-only contact attribute, campaign time zone and On/Before/After calendar-day offset. The service enrolls each matching, subscribed segment member with the required topic once, at or after the campaign start. A missed calendar day expires. Admission is indexed, paged and resumable.
+Date-triggered campaigns use a date-only contact attribute, campaign time zone and On/Before/After calendar-day offset. At or after campaign start, the service enrolls each matching, subscribed segment member with the required topic once by default. Once per attribute date allows a fresh journey for each distinct matching date. The date stored on the journey prevents replay when profile attributes change back. A missed calendar day expires. Admission is indexed, paged and resumable.

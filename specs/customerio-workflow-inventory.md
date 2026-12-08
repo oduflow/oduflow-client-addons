@@ -123,4 +123,4 @@ OduCustomer now follows the six-tab structure using its own profile, segment, de
 
 ## Contact attribute date delivered
 
-The Important date use case supports one enrollment per contact based on an exact top-level YYYY-MM-DD profile value, with a campaign time zone and optional offset in calendar days.
+The Important date use case supports one enrollment per contact or one per distinct top-level YYYY-MM-DD profile value, with a campaign time zone and optional offset in calendar days.

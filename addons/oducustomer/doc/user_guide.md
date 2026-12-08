@@ -199,3 +199,5 @@ Skipped, Failed and Unconfirmed appear on the Email card when at least one conta
 ## Start from a contact date
 
 Choose Contact attribute date under Schedule. Enter a top-level profile attribute containing a date such as 2026-12-11. Select the time zone and choose On the date, Before the date or After the date. For a reminder on December 8, choose Before the date and enter 3 calendar days. Schedule the campaign and leave the sending service running.
+
+Entry frequency defaults to Once per contact. For recurring renewals, choose Once per attribute date before scheduling. A contact with a December 11 renewal and then a January 11 renewal can enter once for each date. Changing the attribute back to December 11 does not repeat that reminder. Open Participants to see the triggering date for each enrollment.

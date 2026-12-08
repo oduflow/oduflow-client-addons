@@ -76,4 +76,4 @@ Upgrading restores historical Random Cohort and Path experiment output counts fr
 
 When the worker’s send lease expires after authorization, the delivery records the missing confirmation as its reason. Older records can have an empty reason or outcome time.
 
-Each date campaign admits a contact once, beginning at Starts at. The service checks the local calendar day and periodically picks up date, segment or consent changes during that day. Store the date as YYYY-MM-DD. Timestamps, missing dates and invalid values do not qualify. If the service misses the entire matching day, the reminder expires.
+Starting at Starts at, a date campaign admits each eligible contact once by default, or once per distinct attribute date when that frequency is selected. Consent, topic and segment membership are checked for each new date. Existing scheduled campaigns keep their original frequency. The service checks the local calendar day and periodically picks up date, segment or consent changes during that day. Store the date as YYYY-MM-DD. Timestamps, missing dates and invalid values do not qualify. If the service misses the entire matching day, the reminder expires.
