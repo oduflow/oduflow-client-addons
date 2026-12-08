@@ -231,6 +231,9 @@ class Activity(models.Model):
         "oducustomer.tracker": ["delivery_id", "last_at", "kind", "hits"],
         "oducustomer.journey": ["campaign_id", "profile_id", "create_date"],
         "oducustomer.campaign": ["name"],
+        "oducustomer.segment.entry": [
+            "campaign_id", "profile_id", "entered_at", "skipped_interval_days", "next_entry_at",
+        ],
         "oducustomer.visit": ["journey_id", "label", "create_date"],
     }
     _order = "occurred_at desc, id desc"
@@ -251,6 +254,7 @@ class Activity(models.Model):
             ("click", "Link clicked"),
             ("journey", "Journey entered"),
             ("step", "Workflow step"),
+            ("reentry_skipped", "Repeat entry skipped"),
         ],
         readonly=True,
     )
@@ -259,10 +263,16 @@ class Activity(models.Model):
     delivery_id = fields.Many2one("oducustomer.delivery", readonly=True)
     journey_id = fields.Many2one("oducustomer.journey", readonly=True)
 
+    campaign_id = fields.Many2one("oducustomer.campaign", readonly=True)
+    skipped_interval_days = fields.Integer(readonly=True)
+    next_entry_at = fields.Datetime(readonly=True)
+
     @property
     def _table_sql(self):
         return SQL(
             """(
+            SELECT history.*, NULL::int AS campaign_id, NULL::int AS skipped_interval_days,
+                   NULL::timestamp AS next_entry_at FROM (
             SELECT id::bigint*8 AS id, profile_id, create_date AS occurred_at, 'event' AS kind,
                    name, id AS event_id, NULL::int AS delivery_id, source_journey_id AS journey_id FROM oducustomer_event
             UNION ALL SELECT id::bigint*8+1,profile_id,create_date,'consent',
@@ -278,6 +288,12 @@ class Activity(models.Model):
                 FROM oducustomer_visit v JOIN oducustomer_journey j ON j.id=v.journey_id
             UNION ALL SELECT id::bigint*8+7,profile_id,finished_at,state,subject,NULL,id,journey_id
                 FROM oducustomer_delivery WHERE finished_at IS NOT NULL AND state IN ('accepted','failed','skipped','unknown')
+            ) history
+            -- Existing activity IDs pack a positive int4 source ID and a 3-bit kind.
+            UNION ALL SELECT (1::bigint << 34) + e.id, e.profile_id, e.entered_at, 'reentry_skipped',
+                c.name, NULL, NULL, NULL, e.campaign_id, e.skipped_interval_days, e.next_entry_at
+                FROM oducustomer_segment_entry e JOIN oducustomer_campaign c ON c.id=e.campaign_id
+                WHERE e.skipped_interval_days > 0
         )""",
             to_flush=(
                 self.env[m]._fields[f]

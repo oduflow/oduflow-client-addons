@@ -2226,6 +2226,19 @@ class TestEmailCampaign(TransactionCase):
             sorted(campaign.journey_ids.mapped("segment_entry_number")), [1, 3, 5]
         )
 
+        activity = self.env["oducustomer.profile.activity"].search(
+            [("profile_id", "=", self.profile.id), ("kind", "=", "reentry_skipped")],
+            order="occurred_at",
+        )
+        self.assertEqual(activity.campaign_id, campaign)
+        self.assertEqual(activity.mapped("skipped_interval_days"), [7, 7])
+        deadlines = [start + timedelta(days=n) for n in (7, 14)]
+        self.assertEqual(activity.mapped("next_entry_at"), deadlines)
+        self.assertEqual(
+            activity.mapped("occurred_at"), [d - timedelta(seconds=1) for d in deadlines]
+        )
+        self.assertFalse(activity.journey_id or activity.delivery_id)
+
     def test_segment_reentry_interval_consent_and_default(self):
         limited = self.campaign(
             trigger="segment", segment_frequency="each_entry", segment_reentry_days=7
@@ -2256,6 +2269,11 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual(
             sorted(unlimited.journey_ids.mapped("segment_entry_number")), [3, 4]
         )
+        history = self.env["oducustomer.profile.activity"].search(
+            [("profile_id", "=", self.profile.id), ("kind", "=", "reentry_skipped")]
+        )
+        self.assertEqual(len(history), 1)
+        self.assertEqual(history.campaign_id, limited)
         with self.assertRaises(UserError):
             limited.segment_reentry_days = 3
 

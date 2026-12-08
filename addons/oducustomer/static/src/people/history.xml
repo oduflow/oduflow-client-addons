@@ -51,7 +51,14 @@
             </tbody>
             <tbody t-else=""><tr t-foreach="this.state.rows" t-as="row" t-key="row.id">
                 <t t-if="this.props.section === 'activity'">
-                    <td t-out="this.panel.types[row.kind]"/><td><button type="button" t-if="row.event_id or row.delivery_id or row.journey_id" class="btn btn-link p-0 text-start" t-on-click="() => this.open(row)" t-out="row.name"/><span t-else="" t-out="row.name"/></td><td t-out="this.date(row.occurred_at)"/>
+                    <td t-out="this.panel.types[row.kind]"/>
+                    <td t-if="row.kind === 'reentry_skipped'">
+                        <button type="button" class="btn btn-link p-0 text-start" t-on-click="() => this.openCampaign(row.campaign_id[0])" t-out="row.name"/>
+                        <small class="d-block text-muted">Minimum interval in days: <t t-out="row.skipped_interval_days"/></small>
+                        <small t-if="row.next_entry_at" class="d-block">Next eligible return: <t t-out="this.date(row.next_entry_at)"/></small>
+                        <small t-else="" class="d-block">Next eligible return exceeds the supported date range.</small>
+                    </td>
+                    <td t-else=""><button type="button" t-if="row.event_id or row.delivery_id or row.journey_id" class="btn btn-link p-0 text-start" t-on-click="() => this.open(row)" t-out="row.name"/><span t-else="" t-out="row.name"/></td><td t-out="this.date(row.occurred_at)"/>
                 </t><t t-elif="this.props.section === 'sent'">
                     <td><button type="button" class="btn btn-link p-0 text-start" t-out="row.subject" t-on-click="() => this.open(row)"/></td><td t-out="row.campaign_id[1]"/><td t-if="!this.props.compact" t-out="row.recipient_email || '—'"/><td t-out="this.panel.types[row.state]"/><td t-out="this.date(row.create_date)"/>
                 </t><t t-elif="this.props.section === 'journeys'">

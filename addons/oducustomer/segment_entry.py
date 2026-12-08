@@ -1,6 +1,7 @@
 """Record segment edges in the changing transaction; consume admissions in the service."""
 
 from ast import literal_eval
+from datetime import timedelta
 
 from odoo import api, fields, models
 from odoo.tools import SQL
@@ -25,6 +26,11 @@ class SegmentEntry(models.Model):
     left_at = fields.Datetime()
     pending = fields.Boolean()
     exit_pending = fields.Boolean()
+    skipped_interval_days = fields.Integer(readonly=True)
+    next_entry_at = fields.Datetime(readonly=True)
+    _skipped_history = models.Index(
+        "(profile_id,entered_at DESC) WHERE skipped_interval_days > 0"
+    )
     source_journey_id = fields.Many2one("oducustomer.journey", ondelete="restrict")
     _number = models.Constraint(
         "UNIQUE(campaign_id,profile_id,number)", "Already recorded."
@@ -68,14 +74,33 @@ class SegmentEntry(models.Model):
         processed = []
         admitted = []
         last_entry = {}
+        skipped = {}
+        days = campaign.segment_reentry_days
         for entry_id, profile_id, entered, can_enter, previous in rows:
             processed.append(entry_id)
             last = last_entry.get(profile_id, previous)
-            if can_enter and (
-                not last or (entered - last).days >= campaign.segment_reentry_days
-            ):
+            if not can_enter:
+                continue
+            if last and (entered - last).days < days:
+                try:
+                    skipped[entry_id] = last + timedelta(days=days)
+                except OverflowError:
+                    # An unrestricted day count can exceed the representable calendar.
+                    skipped[entry_id] = None
+            else:
                 admitted.append(entry_id)
                 last_entry[profile_id] = entered
+        if skipped:
+            self.env.cr.execute(
+                """UPDATE oducustomer_segment_entry e
+                      SET skipped_interval_days=%s, next_entry_at=s.deadline
+                     FROM unnest(%s::int[], %s::timestamp[]) s(id, deadline)
+                    WHERE e.id=s.id""",
+                [days, list(skipped), list(skipped.values())],
+            )
+            self.browse(list(skipped)).invalidate_recordset(
+                ["skipped_interval_days", "next_entry_at"], flush=False
+            )
         return processed, admitted
 
     @api.model

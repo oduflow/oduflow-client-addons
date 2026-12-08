@@ -9,10 +9,10 @@ const { DateTime } = luxon;
 const panels = {
     activity: { model: "oducustomer.profile.activity", time: "occurred_at", kind: "kind",
         columns: [_t("Activity type"), _t("Activity name"), _t("Timestamp")],
-        fields: ["kind", "name", "occurred_at", "event_id", "delivery_id", "journey_id"],
+        fields: ["kind", "name", "occurred_at", "event_id", "delivery_id", "journey_id", "campaign_id", "next_entry_at", "skipped_interval_days"],
         types: { event: _t("Event"), attribute: _t("Attributes"), consent: _t("Consent"), message: _t("Email created"),
             accepted: _t("SMTP accepted"), failed: _t("Email failed"), unknown: _t("Delivery unconfirmed"),
-            skipped: _t("Email skipped"), open: _t("Email opened"), click: _t("Link clicked"), journey: _t("Journey entered"), step: _t("Workflow step") } },
+            skipped: _t("Email skipped"), open: _t("Email opened"), click: _t("Link clicked"), journey: _t("Journey entered"), reentry_skipped: _t("Repeat entry skipped"), step: _t("Workflow step") } },
     sent: { model: "oducustomer.delivery", time: "create_date", kind: "state",
         columns: [_t("Subject"), _t("Campaign"), _t("Recipient"), _t("Status"), _t("Date created")],
         fields: ["subject", "campaign_id", "recipient_email", "state", "create_date"],
