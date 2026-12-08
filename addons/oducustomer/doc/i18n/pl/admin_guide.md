@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=9ea51ddbc3f7 lang=pl -->
+<!-- i18n source=admin_guide.md sha=5f1bef21497e lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw publiczny adres HTTPS usługi w Email service. Wszystkie odnośniki modułu przeznaczone dla odbiorców korzystają z tego adresu. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -116,3 +116,5 @@ Oba wskaźniki wykorzystują dane źródła już zgromadzone w Odoo. W istnieją
 Odmowa lub niepotwierdzone przekazanie wiadomości zwykle kieruje uczestnika do Needs review. Przebieg może być kontynuowany, gdy osiągalny Branch lub Wait Until w opublikowanym schemacie jawnie sprawdza ten wynik dla tej wiadomości. Szczegóły wysyłki znajdują się w dzienniku dostaw. Późniejsze potwierdzenie aktualizuje dostawę i może wznowić oczekujący krok. Nie powoduje ponownej wysyłki ani cofnięcia dokonanego wyboru ścieżki.
 
 Query Objects odczytuje dane z aktualnymi uprawnieniami pracownika, który opublikował kampanię, w firmie wybranej przy publikacji. Do publikacji i podglądu używaj imiennego konta wewnętrznego. Przed publikacją ustal, które pola można udostępnić zespołowi marketingu, ponieważ wybrane wartości trafią do historii przebiegu. Rekordy ukryte przez reguły dostępu są pomijane. Gdy konto zostanie zarchiwizowane lub utraci dostęp do firmy, modelu albo pola, przebieg kończy się na kroku zapytania. Przyczyna jest widoczna w View path. Źródło zamówień wymaga modułu sale i uprawnień do odczytu zamówień. Proces obsługi wysyłek nie potrzebuje dodatkowych uprawnień w Odoo ani publicznych punktów dostępu.
+
+Przed użyciem znaczników atrybutów przebiegu w szablonach zaktualizuj proces wysyłki do wersji z ich obsługą. Usługa otrzymuje wartości wraz z zadaniem wysyłki i korzysta z dotychczasowego połączenia SMTP. Przetestuj pełny przykładowy przebieg, aby krok Email miał dostęp do wartości zapisanych wcześniej.

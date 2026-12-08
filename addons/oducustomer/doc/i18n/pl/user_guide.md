@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=33fd62d17d53 lang=pl -->
+<!-- i18n source=user_guide.md sha=5104913155fc lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -270,3 +270,9 @@ W Query Objects zapisz kwotę pierwszego pasującego potwierdzonego zamówienia 
 Aby utworzyć kilka przedziałów, wybierz ten sam atrybut przebiegu w Multi-Split. W regule Between (inclusive) ustaw Value na 100, a Upper bound na 150. Obie granice należą do przedziału. Dodaj Greater than 200 jako drugą ścieżkę. Kwota 150,01 nie spełnia żadnego warunku i trafia do All others. Jeśli przedziały się pokrywają, wygrywa pierwszy pasujący wiersz.
 
 Dostępne są również porównania mniejsze niż, mniejsze lub równe, większe niż oraz równość liczbowa. Numerically equal to traktuje 100 i 100,00 jako równe. Część dziesiętną oddziel kropką lub przecinkiem. Pomiń symbol waluty i separatory tysięcy. Porównuj kwoty w tej samej walucie. Brak wartości, wartość logiczna lub nieliczbowa nie spełnia warunku liczbowego. Negate odwraca wynik.
+
+## Atrybuty przebiegu w wiadomości
+
+W Query Objects zapisz kwotę wybranego zamówienia jako last_order_total i umieść krok Email za zapytaniem. W Email templates wpisz temat, na przykład „Kwota zamówienia: `{{journey.last_order_total}}`”. Użyj tego samego znacznika w widocznej treści wiadomości lub we współdzielonym bloku szablonu. Dla zamówienia na 125.75 obydwa miejsca pokażą 125.75. Walutę można dopisać w szablonie albo przekazać sformatowaną wartość tekstową.
+
+Zamiast last_order_total podaj klucz najwyższego poziomu złożony z liter A–Z lub a–z, cyfr, podkreśleń lub łączników. Wiadomość korzysta z atrybutów bieżącego przebiegu wraz ze zmianami z poprzednich kroków. Zero i false są wyświetlane. Brak wartości, null, lista lub obiekt dają pusty tekst. Podgląd szablonu według profilu nie zawiera danych konkretnego przebiegu. Aby sprawdzić wynik, uruchom kampanię dla subskrybującego kontaktu z adresem example.test i otwórz przechwyconą wiadomość w Mailpit.

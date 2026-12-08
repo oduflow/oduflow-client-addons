@@ -269,3 +269,9 @@ In Query Objects save the total of the first matching confirmed order to last_or
 For several bands, choose the same journey attribute in Multi-Split. Use Between (inclusive) with Value 100 and Upper bound 150. Both endpoints take this path. Add Greater than 200 as a second path. An amount of 150.01 qualifies for neither and takes All others. When ranges overlap, the first matching row wins.
 
 The numeric operators also include less than, less than or equal to, greater than and numeric equality. Numerically equal to treats 100 and 100.00 as equal. Use a dot or comma as the decimal separator and omit currency symbols and thousands separators. Compare amounts expressed in the same currency. An absent, boolean or nonnumeric value fails the numeric test. Negate inverts that result.
+
+## Use journey attributes in email
+
+In Query Objects save the total of the selected order to last_order_total. Place Email after the query. In Email templates enter a subject such as Order total: `{{journey.last_order_total}}` and use the same placeholder in the visible message text or in a shared design block. For an order of 125.75, both locations display 125.75. To include a currency, add it to the template or supply a formatted text attribute.
+
+Replace last_order_total with a top-level attribute key containing letters A–Z or a–z, digits, underscores or hyphens. The email uses the participant’s current enrollment, including changes made by preceding steps. Zero and false are displayed. A missing value, null, list or object inserts empty text. The template’s profile-only preview has no sample journey. To verify actual values, run the workflow for a subscribed example.test contact and open the captured message in Mailpit.
