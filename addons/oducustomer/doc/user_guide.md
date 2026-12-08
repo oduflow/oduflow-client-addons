@@ -272,8 +272,16 @@ The numeric operators also include less than, less than or equal to, greater tha
 
 ## Use journey attributes in email
 
-In Query Objects save the total of the selected order to last_order_total. Place Email after the query. In Email templates enter a subject such as Order total: `{{journey.last_order_total}}` and use the same placeholder in the visible message text or in a shared design block. For an order of 125.75, both locations display 125.75. To include a currency, add it to the template or supply a formatted text attribute.
+In Query Objects save the total of the selected order to last_order_total. Place Email after the query. In Email templates enter a subject such as Order total: `{{journey.last_order_total}}` and use the same placeholder in the visible message text or in a shared design block. For an order of 125.75, both locations display 125.75.
 
 Replace last_order_total with a top-level attribute key containing letters A–Z or a–z, digits, underscores or hyphens. The email uses the participant’s current enrollment, including changes made by preceding steps. Zero and false are displayed. A missing value, null, list or object inserts empty text.
 
 Open Preview and choose a Preview profile, then a Sample journey. The list shows that contact’s enrollments by campaign, entry reference (when available) and journey number. Selecting a different enrollment immediately updates the subject, message text and shared blocks with its current attributes and triggering event. With the sample blank, journey and event placeholders stay visible. To check a captured copy, select a subscribed example.test profile and click Send to Mailpit. The test uses the values shown for the selected journey at the time of sending.
+
+## Format an order total with its currency
+
+In Query Objects select Sales orders, one field from the first record, and Total amount. Enter last_order_total as the journey attribute and enable Save order currency with the total. The step saves the numeric amount and its three-letter currency code from the same order. Branch and Multi-Split can still compare the numeric amount.
+
+In the email subject, message text or a shared block, enter `{{journey.last_order_total|money}}`. An order of EUR 1234.5 appears as 1 234,50 € for a contact whose locale attribute is ru_RU. JPY 0 appears as 0 ¥. The default locale is en_US. Choose the enrollment in Preview to see the result.
+
+For an earlier journey with a known currency, use a fixed code such as `{{journey.last_order_total|money:EUR}}`. This displays the amount in EUR without converting it. For event or API data, send the amount and its currency together, for example last_order_total and last_order_total_currency. An absent amount, missing currency or unrecognized currency code gives empty text.

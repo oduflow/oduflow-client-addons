@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=fb402c68b09d lang=pl -->
+<!-- i18n source=user_guide.md sha=f34341bd930f lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -273,8 +273,16 @@ Dostępne są również porównania mniejsze niż, mniejsze lub równe, większe
 
 ## Atrybuty przebiegu w wiadomości
 
-W Query Objects zapisz kwotę wybranego zamówienia jako last_order_total i umieść krok Email za zapytaniem. W Email templates wpisz temat, na przykład „Kwota zamówienia: `{{journey.last_order_total}}`”. Użyj tego samego znacznika w widocznej treści wiadomości lub we współdzielonym bloku szablonu. Dla zamówienia na 125.75 obydwa miejsca pokażą 125.75. Walutę można dopisać w szablonie albo przekazać sformatowaną wartość tekstową.
+W Query Objects zapisz kwotę wybranego zamówienia jako last_order_total i umieść krok Email za zapytaniem. W Email templates wpisz temat, na przykład „Kwota zamówienia: `{{journey.last_order_total}}`”. Użyj tego samego znacznika w widocznej treści wiadomości lub we współdzielonym bloku szablonu. Dla zamówienia na 125.75 obydwa miejsca pokażą 125.75.
 
 Zamiast last_order_total podaj klucz najwyższego poziomu złożony z liter A–Z lub a–z, cyfr, podkreśleń lub łączników. Wiadomość korzysta z atrybutów bieżącego przebiegu wraz ze zmianami z poprzednich kroków. Zero i false są wyświetlane. Brak wartości, null, lista lub obiekt dają pusty tekst.
 
 Otwórz Preview, wybierz kontakt w polu Preview profile, a następnie jego przebieg w polu Sample journey. Lista pokazuje kampanię, identyfikator wejścia (jeśli jest dostępny) i numer przebiegu. Po zmianie przebiegu temat, treść wiadomości i wspólne bloki od razu pokazują aktualne atrybuty przebiegu i dane zdarzenia początkowego. Puste pole Sample journey pozostawia widoczne znaczniki przebiegu i zdarzenia. Aby odebrać kopię w Mailpit, wybierz subskrybujący kontakt testowy z adresem w domenie example.test i kliknij Send to Mailpit. Wiadomość wykorzysta wartości wybranego przebiegu z chwili wysyłania.
+
+## Formatowanie kwoty zamówienia z walutą
+
+W Query Objects wybierz Sales orders, jedno pole z pierwszego rekordu oraz Total amount. Jako atrybut przebiegu wpisz last_order_total i zaznacz Save order currency with the total. Krok zapisze kwotę liczbową oraz trzyliterowy kod waluty tego samego zamówienia. Kwoty nadal można porównywać w Branch i Multi-Split.
+
+W temacie, treści wiadomości lub wspólnym bloku wpisz `{{journey.last_order_total|money}}`. Dla kontaktu z atrybutem locale równym ru_RU kwota 1234.5 EUR wyświetli się jako 1 234,50 €, a zero jenów jako 0 ¥. Domyślne ustawienie to en_US. Wybierz przebieg w Preview, aby zobaczyć wynik.
+
+Jeśli znasz walutę wcześniejszego przebiegu, podaj jej kod, na przykład `{{journey.last_order_total|money:EUR}}`. Kwota wyświetli się w EUR bez przeliczania kursu. Dla zdarzeń i wejść przez API przesyłaj kwotę razem z walutą, na przykład last_order_total i last_order_total_currency. Jeśli brakuje kwoty lub waluty albo kod waluty jest nieznany, w wiadomości pojawi się pusty tekst.
