@@ -1906,6 +1906,46 @@ class TestEmailCampaign(TransactionCase):
             with self.assertRaises(IntegrityError), mute_logger("odoo.sql_db"):
                 model.create(dict(values, **changes))
 
+    def test_email_preview_uses_selected_journey_and_snapshots_test_send(self):
+        source = self.campaign(
+            [dict(kind="wait", min_minutes=60, max_minutes=60), self.email()],
+            trigger="event", trigger_event="purchase", event_frequency="each_event",
+        )
+        source.action_schedule()
+        for key in ("first", "second"):
+            self.env["oducustomer.event"].track(self.profile.external_id, key, "purchase", {"ref": key})
+        first, second = source.journey_ids.sorted("id")
+        first.attribute_overrides = {"amount": 125.75, "unused": "private"}
+        second.attribute_overrides = {"amount": 0}
+        block = self.env["oducustomer.design.block"].create(dict(
+            name="Receipt", body="<p>Receipt {{journey.amount}}</p>"))
+        self.template.write(dict(
+            preview_profile_id=self.profile.id, preview_journey_id=first.id,
+            subject="{{name}} / {{event.ref}} / {{journey.amount}}",
+            body="<p>{{journey.amount}} / {{journey.missing}}</p>",
+            block_ids=[Command.create(dict(block_id=block.id))],
+        ))
+        self.assertEqual(self.template.preview_subject, "Alex / first / 125.75")
+        self.assertIn("Receipt 125.75", self.template.preview_body)
+        self.template.preview_journey_id = second
+        self.assertEqual(self.template.preview_subject, "Alex / second / 0")
+        self.assertIn("<p>0 / </p>", self.template.preview_body)
+        self.assertNotEqual(first.with_context(email_preview_sample=True).display_name,
+                            second.with_context(email_preview_sample=True).display_name)
+        self.template.preview_journey_id = first
+        preview_campaign = self.env["oducustomer.campaign"].browse(self.template.action_test()["res_id"])
+        self.assertEqual(preview_campaign.journey_ids.profile_id, self.profile)
+        first.attribute_overrides = {"amount": 999}
+        self.assertEqual(self.template.preview_subject, "Alex / first / 999")
+        (job,) = self.delivery.claim_batch()
+        self.assertEqual(job["journey_values"], {"amount": "125.75"})
+        self.assertEqual(job["event_values"], {"ref": "first"})
+        self.assertEqual(self.env["oducustomer.delivery"].browse(job["id"]).campaign_id, preview_campaign)
+        with self.assertRaises(ValidationError), self.env.cr.savepoint():
+            self.template.preview_profile_id = False
+        self.template.preview_journey_id = False
+        self.assertEqual(self.template.preview_subject, "Alex / {{event.ref}} / {{journey.amount}}")
+
     def test_design_blocks_preview_and_publication(self):
         blocks = self.env["oducustomer.design.block"]
         header, footer = blocks.create(

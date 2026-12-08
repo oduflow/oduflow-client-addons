@@ -757,8 +757,14 @@
                             </field>
                         </page>
                         <page string="Preview">
-                            <group>
-                                <field name="preview_profile_id" />
+                            <group string="Preview data">
+                                <field name="preview_profile_id" options="{'no_create':True}"/>
+                                <field name="preview_journey_id" readonly="not preview_profile_id" force_save="1"
+                                    domain="[('profile_id','=',preview_profile_id)]"
+                                    context="{'email_preview_sample':True}" options="{'no_create':True,'no_open':True}"
+                                    placeholder="Optional · select a journey for this profile"/>
+                            </group>
+                            <group string="Rendered message">
                                 <field name="preview_subject" string="Subject" />
                             </group>
                             <field name="preview_body" readonly="1" />

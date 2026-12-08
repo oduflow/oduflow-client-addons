@@ -12,12 +12,12 @@ import re
 import sqlite3
 import time
 from email.message import EmailMessage
-from html.parser import HTMLParser
 
 from aiohttp import web
 import aiohttp
 import aiosmtplib
 
+from personalization import render_email
 from spool import Spool
 from gateway import Gateway
 
@@ -42,42 +42,6 @@ def smtp_trace(job, event, outcome=None):
         LOG.info("OC_TRACE %s", json.dumps(row, separators=(",", ":")))
 
 
-EMAIL_TOKEN = re.compile(r"\{\{(?:name|(event|journey)\.([a-zA-Z0-9_-]+))\}\}")
-
-
-class PersonalizedBody(HTMLParser):
-    """Expand scoped values in text nodes while retaining the template markup."""
-
-    def __init__(self, source, resolve, name):
-        super().__init__(convert_charrefs=False)
-        self.source = source
-        self.resolve = resolve
-        self.name = html.escape(name)
-        self.lines = [0] + [m.end() for m in re.finditer("\n", source)]
-        self.parts = []
-        self.end = 0
-
-    def handle_data(self, data):
-        if self.cdata_elem or not ("{{event." in data or "{{journey." in data):
-            return
-        line, column = self.getpos()
-        start = self.lines[line - 1] + column
-        self.parts.append(self.source[self.end : start].replace("{{name}}", self.name))
-        self.parts.append(
-            EMAIL_TOKEN.sub(
-                lambda match: html.escape(self.resolve(match)),
-                data,
-            )
-        )
-        self.end = start + len(data)
-
-    def render(self):
-        self.feed(self.source)
-        self.close()
-        self.parts.append(self.source[self.end :].replace("{{name}}", self.name))
-        return "".join(self.parts)
-
-
 def message_for(job):
     address = job["email"].strip()
     if not re.fullmatch(r"[a-zA-Z0-9._+-]+@(?:[a-zA-Z0-9-]+\.)*example\.test", address):
@@ -86,23 +50,7 @@ def message_for(job):
     msg["From"] = "campaigns@example.test"
     msg["To"] = address
     msg["Message-ID"] = f"<oducustomer-{job['message_ref']}@example.test>"
-    def resolve(match):
-        namespace, key = match.groups()
-        if namespace is None:
-            return job["name"]
-        if namespace == "event" and "event_values" not in job:
-            # Historical templates keep event tokens literal outside event enrollments.
-            return match[0]
-        return job.get(f"{namespace}_values", {}).get(key, "")
-
-    msg["Subject"] = EMAIL_TOKEN.sub(
-        lambda match: " ".join(resolve(match).splitlines()), job["subject"]
-    )
-    body = job["body"]
-    if "{{journey." in body or ("event_values" in job and "{{event." in body):
-        content = PersonalizedBody(body, resolve, job["name"]).render()
-    else:
-        content = body.replace("{{name}}", html.escape(job["name"]))
+    msg["Subject"], content = render_email(job["subject"], job["body"], job["name"], job)
     url = html.escape(job["preferences"], quote=True)
     msg.set_content(
         content + f'<p><a href="{url}">Email preferences</a></p>', subtype="html"

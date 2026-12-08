@@ -77,12 +77,17 @@ class Journey(models.Model):
     _inherit = "oducustomer.journey"
 
     @api.depends(
-        "profile_id.display_name", "campaign_id.name", "request_id.request_key"
+        "profile_id.display_name", "campaign_id.name", "request_id.request_key", "entry_event_id.external_id"
     )
-    @api.depends_context("event_preview_sample")
+    @api.depends_context("event_preview_sample", "email_preview_sample")
     def _compute_display_name(self):
         super()._compute_display_name()
-        if self.env.context.get("event_preview_sample"):
+        if self.env.context.get("email_preview_sample"):
+            for journey in self:
+                journey.display_name = " · ".join(filter(None, [
+                    journey.campaign_id.name, journey.request_id.request_key or journey.entry_event_id.external_id, f"#{journey.id}",
+                ]))
+        elif self.env.context.get("event_preview_sample"):
             for journey in self:
                 journey.display_name = " · ".join(
                     filter(

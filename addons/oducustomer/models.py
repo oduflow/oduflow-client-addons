@@ -10,6 +10,7 @@ import re
 import uuid
 from datetime import timedelta
 
+from .deploy.oducustomer_service.personalization import render_email
 from .trace_log import active, scoped, smtp_context
 
 from odoo import Command, api, fields, models
@@ -474,11 +475,28 @@ class Template(models.Model):
     preview_profile_id = fields.Many2one(
         "oducustomer.profile", string="Preview profile"
     )
+    preview_journey_id = fields.Many2one(
+        "oducustomer.journey", string="Sample journey", copy=False, ondelete="set null"
+    )
+
+    @api.onchange("preview_profile_id")
+    def _onchange_preview_profile(self):
+        if self.preview_journey_id.profile_id != self.preview_profile_id:
+            self.preview_journey_id = False
+
+    @api.constrains("preview_profile_id", "preview_journey_id")
+    def _check_preview_journey(self):
+        for template in self:
+            if template.preview_journey_id and template.preview_journey_id.profile_id != template.preview_profile_id:
+                raise ValidationError(self.env._("Choose a journey belonging to the preview profile."))
+
     preview_body = fields.Html(compute="_preview")
     preview_subject = fields.Char(compute="_preview")
 
     @api.depends(
         "preview_profile_id.name",
+        "preview_journey_id.attributes",
+        "preview_journey_id.entry_event_id.payload",
         "subject",
         "body",
         "block_ids.placement",
@@ -488,12 +506,14 @@ class Template(models.Model):
     def _preview(self):
         for template in self:
             name = template.preview_profile_id.name or ""
-            template.preview_subject = (template.subject or "").replace(
-                "{{name}}", name
-            )
-            template.preview_body = template._composed_body().replace(
-                "{{name}}", str(escape(name))
-            )
+            subject, body = template.subject or "", template._composed_body()
+            sample = template.preview_journey_id
+            if sample:
+                values = sample._email_template_values(subject, body)
+                template.preview_subject, template.preview_body = render_email(subject, body, name, values)
+            else:
+                template.preview_subject = subject.replace("{{name}}", name)
+                template.preview_body = body.replace("{{name}}", str(escape(name)))
 
     def action_test(self):
         self.ensure_one()
@@ -508,6 +528,7 @@ class Template(models.Model):
         segment = self.env["oducustomer.segment"].create(
             dict(
                 name=self.env._("Preview · %s", profile.name),
+                kind="manual",
                 profile_ids=[(4, profile.id)],
             )
         )
@@ -519,6 +540,12 @@ class Template(models.Model):
             )
         )
         campaign.action_schedule()
+        sample = self.preview_journey_id
+        if sample:
+            sample.check_access("read")
+            step = campaign.revision[0]
+            values = sample._email_template_values(step["subject"], step["body"])
+            campaign.journey_ids.sudo().preview_email_context = dict(name=profile.name, **values)
         return dict(
             type="ir.actions.act_window",
             res_model=campaign._name,
@@ -936,6 +963,29 @@ class Journey(models.Model):
             bucket -= path["share"]
         raise ValidationError(self.env._("Invalid published cohort allocation."))
 
+    # Only the one-recipient test campaign carries the values selected in Preview.
+    preview_email_context = fields.Json(readonly=True, copy=False, groups="oducustomer.group_worker")
+
+    def _email_template_values(self, subject, body):
+        template = (subject or "") + (body or "")
+        if "{{event." not in template and "{{journey." not in template:
+            return {}
+        sources = {}
+        if "{{event." in template and self.entry_event_id:
+            sources["event"] = self.entry_event_id.payload
+        if "{{journey." in template:
+            sources["journey"] = self.attributes
+        result = {}
+        for namespace, attributes in sources.items():
+            attributes = attributes if isinstance(attributes, dict) else {}
+            keys = re.findall(r"\{\{" + namespace + r"\.([a-zA-Z0-9_-]+)\}\}", template)
+            result[f"{namespace}_values"] = {
+                key: value if isinstance(value, str) else json.dumps(value)
+                for key in set(keys)
+                if isinstance(value := attributes.get(key), (str, int, float, bool))
+            }
+        return result
+
     def _email_values(self, step):
         values = dict(subject=step["subject"], body=step["body"])
         experiment = step.get("experiment")
@@ -1182,25 +1232,12 @@ class Delivery(models.Model):
     _rec_name = "subject"
     _order = "due, id"
 
-    def _email_template_values(self):
-        template = (self.subject or "") + (self.body or "")
-        if "{{event." not in template and "{{journey." not in template:
-            return {}
-        sources = {}
-        if "{{event." in template and self.journey_id.entry_event_id:
-            sources["event"] = self.journey_id.entry_event_id.payload
-        if "{{journey." in template:
-            sources["journey"] = self.journey_id.attributes
-        result = {}
-        for namespace, attributes in sources.items():
-            attributes = attributes if isinstance(attributes, dict) else {}
-            keys = re.findall(r"\{\{" + namespace + r"\.([a-zA-Z0-9_-]+)\}\}", template)
-            result[f"{namespace}_values"] = {
-                key: value if isinstance(value, str) else json.dumps(value)
-                for key in set(keys)
-                if isinstance(value := attributes.get(key), (str, int, float, bool))
-            }
-        return result
+    def _email_personalization(self):
+        journey = self.journey_id
+        return journey.preview_email_context or dict(
+            name=self.profile_id.name,
+            **journey._email_template_values(self.subject, self.body),
+        )
 
     def _published_step(self):
         self.ensure_one()
@@ -1364,11 +1401,10 @@ class Delivery(models.Model):
                 dict(
                     id=record.id,
                     **smtp_context(record),
-                    **record._email_template_values(),
                     claim=token,
                     email=profile.email,
                     message_ref=record.message_ref,
-                    name=profile.name,
+                    **record._email_personalization(),
                     subject=record.subject,
                     body=record._outgoing_body(),
                     tracking_targets=record.tracker_ids.read(
