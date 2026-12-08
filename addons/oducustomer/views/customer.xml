@@ -1,4 +1,18 @@
 <odoo>
+    <record id="view_exit_journey_list" model="ir.ui.view">
+        <field name="name">Journeys by exit reason</field>
+        <field name="model">oducustomer.journey</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" default_order="ended_at desc, id desc" action="action_path" type="object">
+                <field name="profile_id" string="Contact"/>
+                <field name="segment_entry_number" column_invisible="not context.get('show_entry_number')"/>
+                <field name="entry_event_ref" column_invisible="not context.get('show_entry_event')"/>
+                <field name="entry_date" string="Trigger date" column_invisible="not context.get('show_entry_date')"/>
+                <field name="create_date" string="Enrolled at"/><field name="ended_at" string="Exited at"/>
+                <button name="action_path" type="object" string="View path"/>
+            </list>
+        </field>
+    </record>
     <record id="view_exit_contact_list" model="ir.ui.view">
         <field name="name">Contacts who exited at a workflow step</field>
         <field name="model">oducustomer.exit.contact</field>
@@ -409,7 +423,10 @@
         <field name="arch" type="xml">
             <form create="0" edit="0"><sheet>
             <div class="oe_title"><h1><field name="profile_id"/></h1></div>
-            <group><group><field name="campaign_id"/></group><group><field name="state"/><field name="due" invisible="state in ('done','exit')"/><field name="wait_deadline" invisible="not wait_deadline or state in ('done','exit')"/><field name="ended_at" invisible="not ended_at"/><field name="exit_step_display" invisible="not exit_step_display"/><field name="exit_reason" invisible="not exit_reason"/></group></group>
+            <group><group><field name="campaign_id"/>
+                <field name="segment_entry_number" invisible="not segment_entry_number"/>
+                <field name="entry_event_ref" invisible="not entry_event_ref"/><field name="entry_date" invisible="not entry_date"/>
+            </group><group><field name="state"/><field name="due" invisible="state in ('done','exit')"/><field name="wait_deadline" invisible="not wait_deadline or state in ('done','exit')"/><field name="ended_at" invisible="not ended_at"/><field name="exit_step_display" invisible="not exit_step_display"/><field name="exit_reason" invisible="not exit_reason"/></group></group>
             <field name="has_batch" invisible="1"/><field name="has_named_routes" invisible="1"/><field name="has_emitted_events" invisible="1"/><separator string="Workflow path" invisible="exit_step_display and not visit_ids"/>
             <field name="visit_ids" nolabel="1" invisible="exit_step_display and not visit_ids"><list create="0" delete="0">
                 <field name="position"/><field name="label"/><field name="outcome" widget="badge"/><field name="route_name" column_invisible="not parent.has_named_routes"/><field name="emitted_event_id" column_invisible="not parent.has_emitted_events"/><field name="batch_summary" optional="show" column_invisible="not parent.has_batch"/><field name="create_date" string="Evaluated at"/>

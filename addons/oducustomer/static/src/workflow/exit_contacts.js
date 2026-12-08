@@ -7,6 +7,12 @@ import { listView } from "@web/views/list/list_view";
 class ExitContactList extends ListController {
     static template = "oducustomer.ExitContactList";
 
+    async openReason(key) {
+        const { campaign, step } = this.props.context.exit_summary;
+        const action = await this.orm.call("oducustomer.campaign", "action_exit_journeys", [[campaign], step, key]);
+        return this.actionService.doAction(action);
+    }
+
     get summaryTime() {
         return _t("Updated %s", formatDateTime(deserializeDateTime(this.props.context.exit_summary.updated)));
     }

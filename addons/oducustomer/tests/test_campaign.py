@@ -2278,6 +2278,25 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual(rows.exits, 4)
         self.assertEqual(set(rows.reason_codes), {"segment", "goal", "unknown"})
         self.assertIn("Reason not recorded", rows.reason_names)
+        for reason, count in (
+            ("segment", 2),
+            ("goal", 1),
+            ("unknown", 1),
+            ("consent", 0),
+        ):
+            action = campaign.action_exit_journeys(1, reason)
+            matches = journeys.search(action["domain"])
+            self.assertEqual(len(matches), count)
+            for record in matches:
+                self.assertEqual(record.action_path()["res_id"], record.id)
+                self.assertEqual(
+                    record.exit_reason, False if reason == "unknown" else reason
+                )
+                self.assertEqual((record.campaign_id, record.exit_step), (campaign, 1))
+        with self.assertRaises(UserError):
+            campaign.action_exit_journeys(0, "goal")
+        with self.assertRaises(UserError):
+            campaign.action_exit_journeys(1, "invalid")
         summary = self.env["oducustomer.workflow.summary"].search(
             [("campaign_id", "=", campaign.id)]
         )

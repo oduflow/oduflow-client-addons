@@ -155,6 +155,44 @@ class Campaign(models.Model):
         spec = self.revision[i] if self.revision else {}
         return spec.get("label") or spec.get("display_label") or step.display_name
 
+    def action_exit_journeys(self, step_number, reason):
+        self.ensure_one()
+        self.check_access("read")
+        steps = self.step_ids
+        labels = self.env["oducustomer.journey"]._exit_reason_labels()
+        if (
+            self.state == "draft"
+            or type(step_number) is not int
+            or not 1 <= step_number <= len(steps)
+            or not isinstance(reason, str)
+            or reason not in labels
+        ):
+            raise UserError(
+                self.env._("Choose a published step and a recorded exit reason.")
+            )
+        name = self._published_step_name(step_number - 1, steps[step_number - 1])
+        return dict(
+            type="ir.actions.act_window",
+            name=self.env._("%(step)s · %(reason)s", step=name, reason=labels[reason]),
+            res_model="oducustomer.journey",
+            views=[(self.env.ref("oducustomer.view_exit_journey_list").id, "list")],
+            domain=[
+                ("campaign_id", "=", self.id),
+                ("exit_step", "=", step_number),
+                ("state", "=", "exit"),
+                ("exit_reason", "=", False if reason == "unknown" else reason),
+            ],
+            context=dict(
+                show_entry_number=self.trigger == "segment"
+                and (
+                    self.segment_frequency == "each_entry" or self.exit_on_segment_leave
+                ),
+                show_entry_event=self.trigger == "event",
+                show_entry_date=self.trigger == "date"
+                and self.date_frequency == "each_date",
+            ),
+        )
+
     def workflow_graph(self):
         self.ensure_one()
         self.check_access("read")

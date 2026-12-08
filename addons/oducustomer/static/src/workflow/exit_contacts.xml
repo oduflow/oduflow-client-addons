@@ -7,15 +7,15 @@
                     <h2 class="h5 mb-0">Contacts by exit reason</h2>
                     <small t-if="summary.updated" class="text-muted" t-out="this.summaryTime"/>
                 </div>
-                <dl t-if="summary.reasons" class="d-flex flex-wrap gap-2 my-2">
-                    <div class="d-flex gap-2 rounded px-2 py-1 bg-light">
-                        <dt class="fw-normal">All contacts</dt><dd class="fw-bold mb-0" t-out="summary.total"/>
-                    </div>
-                    <div t-foreach="summary.reasons" t-as="reason" t-key="reason.key"
-                         class="d-flex gap-2 rounded px-2 py-1 bg-light">
-                        <dt class="fw-normal" t-out="reason.label"/><dd class="fw-bold mb-0" t-out="reason.count"/>
-                    </div>
-                </dl>
+                <div t-if="summary.reasons" class="d-flex flex-wrap gap-2 my-2 align-items-center">
+                    <span class="px-2 py-1">All contacts <strong class="ms-1" t-out="summary.total"/></span>
+                    <button t-foreach="summary.reasons" t-as="reason" t-key="reason.key" type="button"
+                            class="btn btn-sm btn-outline-secondary" t-att-data-reason="reason.key"
+                            t-att-disabled="!summary.campaign or !summary.step"
+                            t-on-click="() => this.openReason(reason.key)">
+                        <span t-out="reason.label"/> <strong class="ms-1" t-out="reason.count"/>
+                    </button>
+                </div>
                 <small t-if="!summary.reasons" class="text-muted">Preparing breakdown for the next workflow update.</small>
                 <small t-elif="summary.reasons.reduce((sum, reason) => sum + reason.count, 0) > summary.total" class="text-muted">Some contacts exited for more than one reason.</small>
             </section>

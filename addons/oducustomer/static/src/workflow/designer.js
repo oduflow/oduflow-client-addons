@@ -223,7 +223,7 @@ class WorkflowDesigner extends Component {
             type: "ir.actions.act_window",
             name: _t("Exited contacts · %s", node.name),
             res_model: "oducustomer.exit.contact",
-            context: { exit_summary: { total: node.exited_count, reasons: node.exit_reasons,
+            context: { exit_summary: { campaign: this.campaign, step: node.index + 1, total: node.exited_count, reasons: node.exit_reasons,
                 updated: this.state.graph.refreshed_at } },
             views: [[false, "list"]],
             domain: [["campaign_id", "=", this.campaign], ["step_number", "=", node.index + 1]],
