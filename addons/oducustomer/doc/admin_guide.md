@@ -111,3 +111,5 @@ After upgrading, confirm a tagged test registration through Mailpit and check Pe
 Source statistics start with registrations accepted or confirmed after the upgrade. Previously completed registrations are outside this reporting period. The service sends pending submissions with its regular settings sync, normally every ten seconds. Reopen or refresh the form to see updated figures. A source may have more confirmations than admissions if no campaign was eligible or the contact had already entered.
 
 Both conversion rates use the source counters already available in Odoo. Existing rows show the rates as soon as the upgraded report is opened.
+
+A failed or unconfirmed handoff normally leaves its participant in Needs review. A published workflow can continue when a reachable Branch or Wait Until explicitly checks that outcome for the affected email. Check the delivery log for the original result. A late definitive receipt updates the delivery and can wake a pending wait. It does not resend the original email or reverse an already selected branch.

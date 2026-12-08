@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=0ebdfe1fd08a lang=pl -->
+<!-- i18n source=admin_guide.md sha=a20f1e8da980 lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw publiczny adres HTTPS usługi w Email service. Wszystkie odnośniki modułu przeznaczone dla odbiorców korzystają z tego adresu. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -112,3 +112,5 @@ Po aktualizacji potwierdź przez Mailpit testową rejestrację z oznaczonego lin
 Statystyki obejmują rejestracje przyjęte lub potwierdzone po aktualizacji. Wcześniej zakończone rejestracje są poza tym okresem. Usługa przesyła oczekujące zgłoszenia podczas synchronizacji ustawień, zwykle co dziesięć sekund. Otwórz ponownie lub odśwież formularz, aby zobaczyć aktualne dane. Potwierdzeń może być więcej niż wejść do kampanii, jeśli żadna kampania nie spełniała warunków lub kontakt już do niej dołączył.
 
 Oba wskaźniki wykorzystują dane źródła już zgromadzone w Odoo. W istniejących wierszach wartości procentowe pojawiają się po otwarciu zaktualizowanego raportu.
+
+Odmowa lub niepotwierdzone przekazanie wiadomości zwykle kieruje uczestnika do Needs review. Przebieg może być kontynuowany, gdy osiągalny Branch lub Wait Until w opublikowanym schemacie jawnie sprawdza ten wynik dla tej wiadomości. Szczegóły wysyłki znajdują się w dzienniku dostaw. Późniejsze potwierdzenie aktualizuje dostawę i może wznowić oczekujący krok. Nie powoduje ponownej wysyłki ani cofnięcia dokonanego wyboru ścieżki.

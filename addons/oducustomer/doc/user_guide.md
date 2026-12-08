@@ -243,3 +243,13 @@ For a confirmed signup campaign, choose Signup source at entry in a Branch condi
 Open Signup forms → Source statistics on a form to compare its link sources. Submitted counts accepted registrations. Email confirmed counts registrations whose email confirmation completed. Entered a campaign counts those confirmations that created at least one new campaign journey. Two campaigns started by one confirmation count once. Links with the same mapped tags share a row, and links without tags appear under Untagged. A coalesced repeat submit, reopening the confirmation link or changing contact attributes later preserves the counts.
 
 On Source statistics, the percentage beside Email confirmed is confirmations divided by submissions for that source. The percentage beside Entered a campaign is registrations that started at least one campaign divided by confirmations. For example, three submissions, two confirmations and one admission show 66.7% and 50%. A dash means the preceding stage has no registrations yet. A measured rate of zero appears as 0%.
+
+## Copy part of a workflow
+
+Open the source campaign’s Workflow designer, choose Copy steps, and click the title of each card to include. Click a title again to remove it. Choose Copy to draft, select another draft, and review the connections before confirming. The destination designer opens with the steps appended in their original order. Internal branches, named paths and references to selected emails point to their copies. An outgoing connection to an omitted step ends at Finish. If a rule refers to an omitted email, select a replacement before scheduling. Check how participants reach the first copied step, especially if the destination already has an explicit Finish.
+
+## Branch or wait for an email outcome
+
+In a Branch condition or a Wait Until path, select Specific email and choose an earlier email in this journey. Use Skipped when a delivery was recorded as skipped, for example when a contact lacked the email step’s topic. Failed means the service recorded a definite SMTP refusal. Unconfirmed means the service cannot tell whether the handoff succeeded. Missing deliveries do not match these statuses. The three outcomes work with opening and click tracking disabled. Use SMTP accepted for a successful handoff, or Opened and Clicked for tracked activity.
+
+For example, route a skipped invitation to an alternative email and send the usual follow-up on the other branch. A Wait Until checks the same delivery and takes its timeout path if no condition matches by the deadline. Campaign consent and exit rules still apply.

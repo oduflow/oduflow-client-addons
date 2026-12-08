@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=bf1efc0c35e6 lang=pl -->
+<!-- i18n source=user_guide.md sha=ccc404ef4728 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -244,3 +244,13 @@ W kampanii uruchamianej potwierdzeniem zapisu wybierz Signup source at entry w w
 Otwórz formularz w Signup forms i wybierz Source statistics, aby porównać źródła rejestracji. Submitted zlicza przyjęte zgłoszenia. Email confirmed zlicza zgłoszenia z potwierdzonym adresem. Entered a campaign zlicza potwierdzenia, które rozpoczęły co najmniej jeden nowy przebieg kampanii. Jedno potwierdzenie uruchamiające dwie kampanie liczy się raz. Linki z tymi samymi przypisanymi znacznikami trafiają do jednego wiersza, a linki bez znaczników do wiersza Untagged. Ponowienie tego samego zgłoszenia w ramach aktywnego żądania, ponowne otwarcie potwierdzenia i późniejsze zmiany atrybutów kontaktu zachowują wyniki.
 
 Na karcie Source statistics procent obok Email confirmed to liczba potwierdzeń podzielona przez liczbę zgłoszeń z danego źródła. Procent obok Entered a campaign to liczba rejestracji, które uruchomiły co najmniej jedną kampanię, podzielona przez liczbę potwierdzeń. Trzy zgłoszenia, dwa potwierdzenia i jedno wejście dają 66,7% i 50%. Kreska oznacza, że na poprzednim etapie nie ma jeszcze żadnej rejestracji. Zmierzone zero jest wyświetlane jako 0%.
+
+## Kopiowanie części schematu
+
+Otwórz Workflow designer kampanii źródłowej, wybierz Copy steps i kliknij tytuły kart, które chcesz skopiować. Ponowne kliknięcie usuwa zaznaczenie. Wybierz Copy to draft, wskaż inny szkic i sprawdź połączenia przed zatwierdzeniem. Otworzy się schemat docelowy z krokami dodanymi na końcu w pierwotnej kolejności. Przejścia wewnętrzne, nazwane ścieżki i odwołania do zaznaczonych wiadomości prowadzą do kopii. Przejście do pominiętego kroku kończy się w Finish. Jeśli reguła odwoływała się do pominiętej wiadomości, wskaż inną przed publikacją. Sprawdź drogę do pierwszego dodanego kroku, szczególnie gdy szkic ma już jawne przejście do Finish.
+
+## Rozgałęzienie lub oczekiwanie na wynik wysyłki
+
+W warunku Branch lub na ścieżce Wait Until wybierz Specific email i wskaż wcześniejszą wiadomość z tego przebiegu kampanii. Skipped oznacza zapisane pominięcie wysyłki, na przykład z powodu braku subskrypcji tematu kroku. Failed oznacza jednoznaczną odmowę SMTP. Unconfirmed oznacza, że usługa nie wie, czy serwer przyjął wiadomość. Brak rekordu dostawy nie spełnia tych warunków. Wszystkie trzy działają przy wyłączonym śledzeniu otwarć i kliknięć. SMTP accepted oznacza przyjęcie przez serwer, a Opened i Clicked dotyczą zarejestrowanej aktywności.
+
+Po pominięciu zaproszenia można na przykład wysłać inną wiadomość, a pozostałe osoby skierować do zwykłego przypomnienia. Wait Until sprawdza ten sam wynik i wybiera ścieżkę przekroczenia czasu, jeśli do terminu żaden warunek nie zostanie spełniony. Nadal obowiązują zgoda na wysyłkę i reguły wyjścia z kampanii.

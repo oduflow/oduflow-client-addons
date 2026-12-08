@@ -146,3 +146,5 @@ Time Window includes a contact preview with an editable arrival time, the effect
 Form submission entry is implemented as Confirmed signup form. Marketers configure the public page and text attribute mappings in Odoo. The email service renders it and an explicit confirmation POST enrolls the eligible contact.
 
 Confirmed form entries preserve the signup form and its hidden URL attributes on each journey. Branch and Multi-Split can route on these original attributes. Contact Journeys and View path show the admission source.
+
+The workflow designer can copy selected steps and their internal connections into another draft. Branch and Wait Until can test a specific email for a skipped, failed or unconfirmed delivery.
