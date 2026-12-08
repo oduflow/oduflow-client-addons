@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=ccbdd8a0bca7 lang=pl -->
+<!-- i18n source=user_guide.md sha=bf1efc0c35e6 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -242,3 +242,5 @@ W zakładce Contact fields wpisz etykietę, klucz atrybutu (np. campaign_source)
 W kampanii uruchamianej potwierdzeniem zapisu wybierz Signup source at entry w warunku Branch lub w polu Split by kroku Multi-Split. Wpisz przypisany klucz atrybutu kontaktu (np. campaign_source dla parametru utm_campaign). Reguła używa wartości podanej przy tym zapisie, nawet po zmianie danych kontaktu. Zwykły link nie przekazuje znaczników. W People → Journeys zobaczysz nazwę formularza i znaczniki wejścia dla każdej kampanii. Wybierz View path, aby zobaczyć link odtworzony z zapisanych znaczników. Starsze przebiegi nie mają zapisanego źródła.
 
 Otwórz formularz w Signup forms i wybierz Source statistics, aby porównać źródła rejestracji. Submitted zlicza przyjęte zgłoszenia. Email confirmed zlicza zgłoszenia z potwierdzonym adresem. Entered a campaign zlicza potwierdzenia, które rozpoczęły co najmniej jeden nowy przebieg kampanii. Jedno potwierdzenie uruchamiające dwie kampanie liczy się raz. Linki z tymi samymi przypisanymi znacznikami trafiają do jednego wiersza, a linki bez znaczników do wiersza Untagged. Ponowienie tego samego zgłoszenia w ramach aktywnego żądania, ponowne otwarcie potwierdzenia i późniejsze zmiany atrybutów kontaktu zachowują wyniki.
+
+Na karcie Source statistics procent obok Email confirmed to liczba potwierdzeń podzielona przez liczbę zgłoszeń z danego źródła. Procent obok Entered a campaign to liczba rejestracji, które uruchomiły co najmniej jedną kampanię, podzielona przez liczbę potwierdzeń. Trzy zgłoszenia, dwa potwierdzenia i jedno wejście dają 66,7% i 50%. Kreska oznacza, że na poprzednim etapie nie ma jeszcze żadnej rejestracji. Zmierzone zero jest wyświetlane jako 0%.

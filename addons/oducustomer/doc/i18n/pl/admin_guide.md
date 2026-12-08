@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=42ab04a744dc lang=pl -->
+<!-- i18n source=admin_guide.md sha=0ebdfe1fd08a lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw publiczny adres HTTPS usługi w Email service. Wszystkie odnośniki modułu przeznaczone dla odbiorców korzystają z tego adresu. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -110,3 +110,5 @@ W Email service → Public form layout → Shared form logo prześlij plik PNG l
 Po aktualizacji potwierdź przez Mailpit testową rejestrację z oznaczonego linku. W People → Journeys → View path sprawdź pierwotny formularz i link ze znacznikiem. Zapisywanie źródła rozpoczyna się od nowych wejść przez formularz. Późniejsze zmiany nazwy formularza, mapowania parametru lub atrybutu kontaktu zachowują dane wejścia.
 
 Statystyki obejmują rejestracje przyjęte lub potwierdzone po aktualizacji. Wcześniej zakończone rejestracje są poza tym okresem. Usługa przesyła oczekujące zgłoszenia podczas synchronizacji ustawień, zwykle co dziesięć sekund. Otwórz ponownie lub odśwież formularz, aby zobaczyć aktualne dane. Potwierdzeń może być więcej niż wejść do kampanii, jeśli żadna kampania nie spełniała warunków lub kontakt już do niej dołączył.
+
+Oba wskaźniki wykorzystują dane źródła już zgromadzone w Odoo. W istniejących wierszach wartości procentowe pojawiają się po otwarciu zaktualizowanego raportu.

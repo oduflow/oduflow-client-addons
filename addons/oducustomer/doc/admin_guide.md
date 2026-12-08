@@ -109,3 +109,5 @@ Upload a PNG or JPEG under Email service → Public form layout → Shared form 
 After upgrading, confirm a tagged test registration through Mailpit and check People → Journeys → View path for its original form and tagged link. Source capture starts with new form admissions. Changing the form title, the parameter mapping or a contact attribute later preserves the recorded entry.
 
 Source statistics start with registrations accepted or confirmed after the upgrade. Previously completed registrations are outside this reporting period. The service sends pending submissions with its regular settings sync, normally every ten seconds. Reopen or refresh the form to see updated figures. A source may have more confirmations than admissions if no campaign was eligible or the contact had already entered.
+
+Both conversion rates use the source counters already available in Odoo. Existing rows show the rates as soon as the upgraded report is opened.
