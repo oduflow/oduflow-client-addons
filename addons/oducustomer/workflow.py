@@ -292,7 +292,7 @@ class ExitContact(models.Model):
         ]
     }
 
-    exits = fields.Integer(string="Exited journeys", readonly=True)
+    exits = fields.Integer(string="Exits", readonly=True)
     last_exit = fields.Datetime(string="Last exit", readonly=True)
 
     @property
