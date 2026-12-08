@@ -95,3 +95,5 @@ Reason buttons open the current journey records under the marketer’s normal re
 The service evaluates elapsed time in UTC from the membership entry that started the previous journey. The time of exit, worker processing and email delivery are independent of this setting. Missed intervals are never queued for a later send. Existing campaigns default to zero and published campaign settings are locked. Consent is checked for each admission. A return without consent or within the minimum interval leaves the previous qualifying entry time in effect.
 
 The worker records the reason when it processes a return. Activity can therefore appear after the contact returned. Recording starts with this upgrade. Earlier returns and entries without consent have no interval-skip record.
+
+Store an IANA zone name in the top-level timezone profile attribute. People → Attributes can edit it. Each Time Window has its own fallback. The worker evaluates local calendar time when the journey reaches the window and again at its next scheduled check. Changing the profile attribute alone does not move that check forward.
