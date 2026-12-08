@@ -794,8 +794,9 @@ class Journey(models.Model):
         index=True,
     )
     request_id = fields.Many2one("oducustomer.send.request", ondelete="restrict")
+    entry_date = fields.Date(string="Trigger attribute date", readonly=True, copy=False)
     _member = models.Constraint(
-        "UNIQUE NULLS NOT DISTINCT (campaign_id,profile_id,request_id)",
+        "UNIQUE NULLS NOT DISTINCT (campaign_id,profile_id,request_id,entry_date)",
         "Already enrolled.",
     )
 

@@ -81,13 +81,14 @@
                     <group string="Contact attribute date" invisible="trigger != 'date'">
                         <group>
                             <field name="date_attribute" placeholder="subscription_ends_on" readonly="state != 'draft'" required="trigger == 'date'"/>
+                            <field name="date_frequency" readonly="state != 'draft'"/>
                             <field name="date_zone" readonly="state != 'draft'" required="trigger == 'date'"/>
                         </group>
                         <group>
                             <field name="date_relation" readonly="state != 'draft'" required="trigger == 'date'"/>
                             <field name="date_days" readonly="state != 'draft'" invisible="date_relation == 'on'"/>
                         </group>
-                        <div colspan="2" class="text-muted">Use a contact attribute in YYYY-MM-DD format. Each eligible contact enters once, on the matching calendar day.</div>
+                        <div colspan="2" class="text-muted">Use a contact attribute in YYYY-MM-DD format. Entry frequency applies to the date stored on the contact.</div>
                     </group>
                     <notebook>
                         <page string="Workflow">
@@ -177,6 +178,7 @@
                             <field name="journey_ids" readonly="1">
                                 <list>
                                     <field name="profile_id" />
+                                    <field name="entry_date" column_invisible="parent.trigger != 'date' or parent.date_frequency != 'each_date'"/>
                                     <field name="position" optional="hide"/>
                                     <field name="due" />
                                     <field name="state" />

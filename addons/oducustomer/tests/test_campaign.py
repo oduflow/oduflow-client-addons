@@ -240,6 +240,47 @@ class TestEmailCampaign(TransactionCase):
                 set(other.journey_ids.profile_id.ids), {a.id, b.id, edited.id}
             )
 
+    def test_date_reentry_is_keyed_by_the_attribute_date(self):
+        from odoo.tools import SQL
+
+        now = fields.Datetime.to_datetime("2026-12-08 10:00:00")
+        campaign = self.campaign(
+            trigger="date",
+            date_attribute="renewal",
+            date_days=3,
+            date_relation="before",
+            date_zone="UTC",
+            starts_at=now,
+        )
+        recurring = campaign.copy(dict(date_frequency="each_date"))
+        self.assertEqual(campaign.date_frequency, "once")
+        campaign.action_schedule()
+        recurring.action_schedule()
+
+        def scan(day, value):
+            self.profile.attributes = {"renewal": value}
+            for c in campaign | recurring:
+                c._enroll_date_page(day)
+
+        scan(now, "2026-12-11")
+        scan(now + timedelta(days=31), "2027-01-11")
+        scan(now, "2026-12-11")
+        self.profile.subscribed = False
+        scan(now + timedelta(days=32), "2027-01-12")
+        self.assertEqual(len(campaign.journey_ids), 1)
+        self.assertFalse(campaign.journey_ids.entry_date)
+        self.assertEqual(
+            sorted(recurring.journey_ids.mapped("entry_date")),
+            [fields.Date.to_date("2026-12-11"), fields.Date.to_date("2027-01-11")],
+        )
+        # An insert retry with an already-selected page also hits the database key.
+        members = SQL("SELECT %s::integer AS id", self.profile.id)
+        self.assertEqual(
+            recurring._insert_members(members, now, entry_date="2027-01-11"), 0
+        )
+        self.assertEqual(campaign._insert_members(members, now), 0)
+        self.assertEqual(recurring.copy().date_frequency, "each_date")
+
     def test_waiting_counts_follow_contacts_across_steps(self):
         c = self.campaign(
             [

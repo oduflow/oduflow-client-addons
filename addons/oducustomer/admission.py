@@ -93,6 +93,12 @@ class Campaign(models.Model):
     scan_due = fields.Datetime(readonly=True, copy=False)
 
     date_attribute = fields.Char(string="Date attribute")
+    date_frequency = fields.Selection(
+        [("once", "Once per contact"), ("each_date", "Once per attribute date")],
+        string="Entry frequency",
+        default="once",
+        required=True,
+    )
     date_relation = fields.Selection(
         [
             ("on", "On the date"),
@@ -135,6 +141,10 @@ class Campaign(models.Model):
             self.date_relation
         ]
         target = (today + timedelta(days=offset)).isoformat()
+        entry_date = target if self.date_frequency == "each_date" else None
+        prior_date = (
+            SQL("AND j.entry_date = %s::date", entry_date) if entry_date else SQL("")
+        )
         domain = self.segment_id._audience_domain()
         if self.topic_id:
             domain &= fields.Domain("topic_ids", "in", self.topic_id.ids)
@@ -148,19 +158,22 @@ class Campaign(models.Model):
              WHERE p.subscribed AND p.attributes @> %s::jsonb AND p.id > %s
                AND p.id IN (%s)
                AND NOT EXISTS (SELECT 1 FROM oducustomer_journey j
-                        WHERE j.campaign_id=%s AND j.profile_id=p.id AND j.request_id IS NULL)
+                        WHERE j.campaign_id=%s AND j.profile_id=p.id AND j.request_id IS NULL %s)
              ORDER BY p.id LIMIT %s
             """,
                 json.dumps({self.date_attribute.strip(): target}),
                 after,
                 profiles._search(domain).select(),
                 self.id,
+                prior_date,
                 PAGE + 1,
             )
         )
         ids = [row[0] for row in matches[:PAGE]]
         if ids:
-            self._insert_members(SQL("SELECT unnest(%s::int[]) AS id", ids), now)
+            self._insert_members(
+                SQL("SELECT unnest(%s::int[]) AS id", ids), now, entry_date=entry_date
+            )
         more = len(matches) > PAGE
         midnight = datetime.combine(today + timedelta(days=1), time.min, tzinfo=zone)
         retry = min(
@@ -172,15 +185,17 @@ class Campaign(models.Model):
         )
         self.invalidate_recordset(["scan_after", "scan_day", "scan_due"], flush=False)
 
-    def _insert_members(self, members, due, request_id=None, entry_event_id=None):
+    def _insert_members(
+        self, members, due, request_id=None, entry_event_id=None, *, entry_date=None
+    ):
         self.env["oducustomer.profile"].flush_model(["trace_enabled", "trace_until"])
         [(count, traced)] = self.env.execute_query(
             SQL(
                 """
                 WITH added AS (
-                    INSERT INTO oducustomer_journey (campaign_id,profile_id,position,due,state,request_id,entry_event_id,create_date)
-                    SELECT %s,id,0,%s,'waiting',%s,%s,statement_timestamp() AT TIME ZONE 'UTC' FROM (%s) members
-                    ON CONFLICT (campaign_id,profile_id,request_id) DO NOTHING RETURNING id,profile_id
+                    INSERT INTO oducustomer_journey (campaign_id,profile_id,position,due,state,request_id,entry_event_id,entry_date,create_date)
+                    SELECT %s,id,0,%s,'waiting',%s,%s,%s,statement_timestamp() AT TIME ZONE 'UTC' FROM (%s) members
+                    ON CONFLICT (campaign_id,profile_id,request_id,entry_date) DO NOTHING RETURNING id,profile_id
                 )
                 SELECT count(*), json_agg(json_build_array(id,profile_id)) FILTER (
                     WHERE %s OR profile_id IN (SELECT id FROM oducustomer_profile WHERE trace_enabled OR trace_until > %s)
@@ -190,6 +205,7 @@ class Campaign(models.Model):
                 due,
                 request_id,
                 entry_event_id,
+                entry_date,
                 members,
                 active(self),
                 fields.Datetime.now(),
@@ -205,6 +221,7 @@ class Campaign(models.Model):
                 trigger=self.trigger,
                 request_id=request_id,
                 event_id=entry_event_id,
+                entry_date=entry_date,
             )
         if count:
             self.invalidate_recordset(["journey_ids", "participant_count"], flush=False)
