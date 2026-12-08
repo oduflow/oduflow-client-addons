@@ -30,3 +30,5 @@ Publish the public paths on the service hostname. Route historical token URLs on
 ## Approved performance work
 
 Publication and asynchronous bulk sends freeze the eligible audience at admission and materialize it in resumable pages. Direct membership checks, changed-profile processing and periodic bounded sweeps replace repeated full audience loads. A claim reports workflow progress separately from returned email jobs. The worker schedules ready journeys promptly, limits lease recovery, reuses compiled link structure, creates missing targets in batches and continues servicing other traffic during SMTP handoff. The final consent, address and frequency checks remain in Odoo. Operational follow-up is to compare oldest queue age and interactive latency under the operator’s real traffic mix before raising the connection limit.
+
+Odoo owns form design settings. The service renders the shared header and footer on recipient pages and applies per-form overrides and field/button colors on signup and confirmation. Presentation uses the existing catalog and public routes.

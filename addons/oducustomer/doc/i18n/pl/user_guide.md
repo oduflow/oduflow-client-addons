@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=897ead93e796 lang=pl -->
+<!-- i18n source=user_guide.md sha=d715b91c306e lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -234,3 +234,5 @@ Otwórz kartę Time Window i wybierz Preview for a contact. Wybierz kontakt i us
 W Signup forms utwórz formularz, nadaj mu publiczny tytuł i wprowadzenie oraz dodaj pola tekstowe. Dla każdego pola wybierz etykietę, klucz atrybutu kontaktu (np. company) i wymagalność. Opublikuj formularz i skopiuj link. W kampanii wybierz Confirmed signup form, wskaż formularz i zaplanuj kampanię. Odbiorcami są osoby, które potwierdzą formularz po zaplanowaniu kampanii. Jeśli ustawiono temat, kontakt musi być już na niego zapisany.
 
 Odwiedzający podaje adres email, wypełnia pola i wyraża zgodę na wiadomości. Otwiera link z poczty, sprawdza dane i wybiera Confirm signup. Potwierdzenie tworzy kontakt lub aktualizuje jedyny kontakt z tym adresem, zapisuje zgodę, uzupełnia podane atrybuty i uruchamia odpowiednie kampanie. Puste pole opcjonalne zachowuje poprzednią wartość. Kontakt uczestniczy w danej kampanii formularza jeden raz.
+
+Otwórz Signup forms → Design. Wybierz kolor tła, tekstu i obramowania pól oraz kolor tła i tekstu przycisków. Kliknij próbkę lub wpisz sześciocyfrowy kod szesnastkowy. Podgląd pokazuje aktualny tytuł, pola i przycisk przed zapisaniem zmian. Wpisz nagłówek lub stopkę dla tego formularza. Puste pole dziedziczy tekst usługi. Ten sam wygląd towarzyszy odwiedzającym podczas potwierdzania adresu.

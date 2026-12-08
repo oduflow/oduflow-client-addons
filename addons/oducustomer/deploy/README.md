@@ -31,3 +31,5 @@ For workflow diagram snapshots, upgrade the Odoo module to 20.0.1.5.0 or later b
 For event-bound email fields, deploy the worker that handles event_values and upgrade the module to 20.0.1.9.0. Publish templates using event fields after both components are active. Verify a synthetic event campaign in Mailpit with two event IDs and different order numbers.
 
 For confirmed signup, upgrade OduCustomer to 20.0.1.19.0 before replacing the worker image. Add /forms on port 8080 to the service hostname alongside the existing routes. Keep the existing SQLite volume for pending confirmation emails and grants. Verify service readiness, publication, the confirmation and the campaign email with Mailpit. For rollback, unpublish forms before reverting the image and routes.
+
+For form design, upgrade the module to 20.0.1.20.0 and update the worker image. Header, footer and color metadata travel in the existing catalog. A rollback to the previous worker restores its default layout while preserving signup grants.

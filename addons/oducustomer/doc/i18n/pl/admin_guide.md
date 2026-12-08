@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=88d7a55da570 lang=pl -->
+<!-- i18n source=admin_guide.md sha=4cfd1e0b4874 lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw publiczny adres HTTPS usługi w Email service. Wszystkie odnośniki modułu przeznaczone dla odbiorców korzystają z tego adresu. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -102,3 +102,5 @@ Zapisz nazwę strefy IANA w atrybucie timezone na najwyższym poziomie profilu. 
 Marketer może sprawdzić okno dla kontaktu, do którego ma dostęp, bez zapisywania go do kampanii. Obliczenie wykorzystuje bieżące dane profilu i kalendarz wybranego kroku. Wynik zakłada, że uczestnik dotrze do tego kroku w podanym czasie i go wykona.
 
 Formularze wyświetla publiczna usługa email. Dla formularzy udostępnij prefiks /forms usługi i ustaw publiczny adres HTTPS w Email service. Zmiany publikacji docierają do usługi zwykle w ciągu 30 sekund. Zmiana definicji formularza unieważnia oczekujące potwierdzenia poprzedniej wersji. Linki działają przez 24 godziny. Jeśli dwa kontakty mają ten sam adres, usuń niejednoznaczność i poproś o ponowienie próby. Środowisko testowe korzysta z adresów example.test i Mailpit.
+
+W Email service → Public form layout ustaw wspólny nagłówek i stopkę. Oba pola przyjmują opcjonalny zwykły tekst z podziałem na wiersze. Strona preferencji korzysta z obu ustawień. Formularz zapisu może zastąpić każde z nich osobno. Zmiany wyglądu są widoczne po odświeżeniu katalogu i zachowują ważność oczekujących linków potwierdzających.
