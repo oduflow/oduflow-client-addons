@@ -136,3 +136,5 @@ Published cards expose distinct contacts who exited at that step via the minute 
 The exit drill-down shows the saved distinct contact count for each reason. Each live contact row lists the reasons recorded at that step.
 
 Selecting a reason count opens individual journeys at that step for that reason, including repeat exits by the same person. Each result links to its own path.
+
+On every segment entry supports an optional minimum interval in whole days per campaign and contact. A skipped return preserves the last qualifying entry time. Zero keeps the original behavior.
