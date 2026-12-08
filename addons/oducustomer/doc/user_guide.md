@@ -293,3 +293,11 @@ In Query Objects select Sales orders, one field from the first record and Total 
 On the Message tab, place `{{journey.last_order_total_lines|order_lines}}` in its own paragraph. Use `{{journey.last_order_total|money}}` below it for the order total. If you choose a different journey attribute name, replace last_order_total in both placeholders. On Preview, select a profile and one of its journeys to see the receipt.
 
 The table displays the sales line description, ordered quantity, unit price and line total after discounts and taxes, in order currency. Free items show zero. Sections, notes and down payments are omitted. The table respects the Sales report’s section settings for hidden items and prices. A journey with no saved items shows no table. Changes to a Sales order after the query leave the captured items intact.
+
+## Match an order to its purchase event
+
+For an event-triggered campaign, enter the event property name in Query Objects → Sales orders → Order number from event. For example, enter `order_number` for a purchase event carrying `{"order_number":"SO-A"}`. Keep Confirmed orders selected for order confirmations. Choose Total amount and Save order items for email to use that order’s total, currency and items in the message. Enable entry for each distinct matching event when the same contact should receive a receipt per purchase.
+
+The lookup uses the original event of that journey. It requires one exact, case-sensitive order number belonging to the contact’s linked partner in the publishing company and selected order status. If the number is missing, unknown or ambiguous, the query returns an empty result. To send a receipt only for a match, add an Exists condition on the numeric total journey attribute to the Email step. Leave Order number from event empty to use the usual record order.
+
+Open Preview for a contact and select the profile and a sample purchase event. Search by event name or external ID. Events with the same name show their external IDs. Select another purchase to see its matching order and the values the step would save.

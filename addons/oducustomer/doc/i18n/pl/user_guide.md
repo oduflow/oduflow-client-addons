@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=d05eb38d9010 lang=pl -->
+<!-- i18n source=user_guide.md sha=e2bdf9fd1282 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -294,3 +294,11 @@ W Query Objects wybierz Sales orders, jedno pole z pierwszego rekordu oraz Total
 Na karcie Message wstaw `{{journey.last_order_total_lines|order_lines}}` w osobnym akapicie. Poniżej umieść `{{journey.last_order_total|money}}`, aby pokazać kwotę zamówienia. Jeśli atrybut przebiegu ma inną nazwę, zastąp last_order_total w obu znacznikach. W Preview wybierz kontakt i jego przebieg, aby zobaczyć potwierdzenie.
 
 Tabela pokazuje opis pozycji zamówienia, zamówioną ilość, cenę jednostkową i wartość pozycji po rabatach i z podatkami, w walucie zamówienia. Pozycje bezpłatne mają wartość zero. Sekcje, uwagi i zaliczki są pomijane. Tabela uwzględnia ustawienia sekcji raportu Sales dotyczące ukrywania pozycji i cen. Jeśli przebieg nie zawiera zapisanych pozycji, tabela się nie pojawi. Późniejsze zmiany zamówienia nie zmienią zapisanych pozycji.
+
+## Dopasowanie zamówienia do zdarzenia zakupu
+
+W kampanii uruchamianej zdarzeniem otwórz Query Objects → Sales orders i w polu Order number from event wpisz nazwę właściwości zdarzenia. Na przykład wpisz `order_number`, jeśli zdarzenie zakupu zawiera `{"order_number":"SO-A"}`. Dla potwierdzeń pozostaw filtr Confirmed orders. Wybierz Total amount i zaznacz Save order items for email, aby wstawić do wiadomości kwotę, walutę i pozycje tego zamówienia. Aby kontakt otrzymywał potwierdzenie każdego zakupu, włącz ponowne wejście dla każdego odrębnego pasującego zdarzenia.
+
+Zapytanie pobiera numer ze zdarzenia rozpoczynającego dany przebieg. W firmie publikującej musi istnieć dokładnie jedno zamówienie powiązanego kontrahenta o tym numerze i wybranym statusie. Wielkość liter ma znaczenie. Jeśli brakuje numeru, numer jest nieznany lub niejednoznaczny, wynik jest pusty. Aby wysłać potwierdzenie tylko po znalezieniu zamówienia, dodaj w kroku Email warunek Exists dla liczbowego atrybutu kwoty zamówienia. Puste pole Order number from event zachowuje dotychczasową kolejność rekordów.
+
+W Preview for a contact wybierz profil i przykładowe zdarzenie zakupu. Szukaj według nazwy zdarzenia lub identyfikatora zewnętrznego. Zdarzenia o tej samej nazwie rozróżnisz po identyfikatorach zewnętrznych. Wybierz inny zakup, aby sprawdzić pasujące zamówienie i wartości, które zapisze krok.
