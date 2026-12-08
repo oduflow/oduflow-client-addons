@@ -412,6 +412,14 @@
                         <group string="Delivery settings"><field name="send_mode"/><field name="email_topic_id" placeholder="Use campaign consent" options="{'no_create':True}"/></group>
                         <group string="Frequency limit" invisible="send_mode == 'suppress'"><field name="frequency_count"/><field name="frequency_hours" invisible="not frequency_count"/></group>
                     </group>
+                    <group string="Send time" invisible="send_mode != 'auto'">
+                        <group><field name="recommended_send_time" widget="boolean_toggle"/>
+                            <field name="fallback_send_hour" invisible="not recommended_send_time"/></group>
+                        <group invisible="not recommended_send_time">
+                            <div colspan="2" class="text-muted">After clicks on three emails, use the contact’s most frequent local click hour.</div>
+                            <div colspan="2"><button name="action_preview_send_time" type="object" string="Preview send time" icon="fa-clock-o" class="btn btn-link px-0"/></div>
+                        </group>
+                    </group>
                 </page><page string="Tracking" invisible="kind != 'email'">
                     <field name="campaign_tracking" invisible="1"/>
                     <group string="Email engagement" invisible="not campaign_tracking">
@@ -475,6 +483,20 @@
             <p>The highest conversion rate must exceed every other path’s rate by the margin for its sample size. The comparison uses a 5% family-wise error threshold.</p>
             <group string="Result" invisible="not evaluated_at"><field name="winner_route_id" invisible="not winner_route_id"/><field name="decision_summary" nolabel="1" colspan="2"/></group>
         </sheet><footer><button string="Close" special="cancel" class="btn-primary"/></footer></form></field>
+    </record>
+    <record id="view_send_time_preview" model="ir.ui.view">
+        <field name="name">Email send time preview</field><field name="model">oducustomer.send.time.preview</field>
+        <field name="arch" type="xml">
+            <form><sheet>
+                <field name="step_id" invisible="1"/><field name="window_ids" invisible="1"/>
+                <group><group string="If the contact reaches this step">
+                    <field name="profile_id" options="{'no_create':True,'no_open':True}"/><field name="arrival"/>
+                    <field name="window_id" invisible="not window_ids" domain="[('id','in',window_ids)]" options="{'no_create':True,'no_open':True}"/>
+                </group><group string="Recommended send time" invisible="not source">
+                    <field name="source"/><field name="sample_count"/><field name="hour"/><field name="zone"/><field name="local_due"/>
+                </group></group>
+            </sheet><footer><button string="Close" special="cancel" class="btn-primary"/></footer></form>
+        </field>
     </record>
     <record id="view_window_preview" model="ir.ui.view">
         <field name="name">Contact time window preview</field><field name="model">oducustomer.window.preview</field>
@@ -836,6 +858,10 @@
                         </group>
                         <group string="Delivery">
                             <field name="due" />
+                            <field name="send_time_source" invisible="not send_time_source"/>
+                            <field name="send_time_zone" invisible="not send_time_source"/>
+                            <field name="send_time_hour" invisible="not send_time_source"/>
+                            <field name="send_time_count" invisible="not send_time_source"/>
                             <field name="state" widget="badge" decoration-success="state == 'accepted'" />
                             <field name="finished_at" invisible="not finished_at"/>
                             <field name="detail" />

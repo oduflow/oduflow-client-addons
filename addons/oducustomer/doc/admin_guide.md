@@ -119,3 +119,5 @@ Query Objects runs database reads with the publishing employee’s current acces
 Deploy the worker version supporting journey placeholders before enabling them in campaign templates. The service uses the existing private delivery claim and SMTP connection. Test with a complete synthetic enrollment so the email step can read the values written by preceding steps.
 
 Deploy the matching worker image before publishing templates that use the money filter. Odoo Preview and the worker use Babel currency conventions. Supply a locale such as ru_RU or en_US in the contact’s locale attribute when importing contacts. A missing or unrecognized locale falls back to en_US.
+
+The async service refreshes recommended send hours through its existing private workflow-summary call. A new installation or upgrade progressively picks up recorded clicks, including historical messages. Inspect a test contact in Email → Sending → Preview send time to see how many messages have entered the sample. When the worker or tracking export falls behind, scheduling uses the most recently processed sample and applies the fallback hour until three messages qualify.

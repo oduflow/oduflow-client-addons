@@ -309,3 +309,11 @@ In a draft, open Query Objects and enable Branch on query result under Transitio
 An order with a zero total takes Order found. A missing match, including an unknown or ambiguous event order number, takes Order not found. If step conditions skip a branching query, the journey finishes at that step. A query access error ends the journey with its access reason. Neither case counts as a lookup result. Existing linear queries keep their ordinary next step until branching is enabled in a draft.
 
 After publication, each output shows its distinct contacts and its share of contacts that took a result path at this step. The service refreshes the summary once per minute while the graph is in use. Click either count to see the contacts and the number of passages per contact. A repeat buyer can appear on both outputs, so the two percentages can add up to more than 100%.
+
+### Choose the send hour from a contact’s clicks
+
+Open an automatic Email step, select **Sending → Use recommended send time** and set a fallback local hour from 0 to 23 (default 9). Choose **Preview send time** to try a contact and arrival time. The preview shows the local send time, time zone, number of clicked emails and whether the hour came from click history or the fallback.
+
+After the contact clicks links in three distinct emails, their most frequent local click hour becomes the preferred hour. Each message contributes its first click. The calculation uses up to 32 recently clicked messages and breaks ties with the most recent first click. The contact’s timezone attribute sets the local clock, with UTC as the fallback.
+
+A contact who arrives during the selected hour can receive the email immediately. Otherwise the email waits for that hour. When the contact comes directly from a Time Window, a closed window moves the delivery to its next opening. In Preview, select the incoming window for the path you want to test, or clear it for a path that bypasses the window. Open the delivery log to see the scheduled time and the evidence used when the contact reached the step.

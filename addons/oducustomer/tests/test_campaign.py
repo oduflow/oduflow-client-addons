@@ -82,6 +82,71 @@ class TestEmailCampaign(TransactionCase):
             graph = campaign.workflow_graph()
         return graph
 
+    def test_send_time_history_and_replay(self):
+        campaign = self.campaign()
+        self.profile.attributes = {"timezone": "Asia/Kolkata"}
+        def message():
+            return self.env["oducustomer.delivery"].create(dict(
+                campaign_id=campaign.id, profile_id=self.profile.id, subject="History", body="<p>QA</p>",
+                due="2026-01-01 00:00:00", state="accepted"))
+        def hit(delivery, date, kind="click"):
+            return self.env["oducustomer.tracker"].create(dict(
+                delivery_id=delivery.id, kind=kind, first_at=date, last_at=date, hits=10))
+        first = message()
+        hit(first, "2026-01-10 02:50:00")
+        hit(first, "2026-01-10 18:50:00")
+        hit(message(), "2026-01-12 02:40:00")
+        hit(message(), "2026-01-13 18:00:00", "open")
+        self.delivery.refresh_workflow_summary()
+        arrival = fields.Datetime.to_datetime("2026-02-01 01:45:17")
+        plan = self.profile._send_time(15, arrival)
+        self.assertEqual((plan["send_time_source"], plan["send_time_count"]), ("fallback", 2))
+        hit(message(), "2026-01-14 08:02:00")
+        self.delivery.refresh_workflow_summary()
+        plan = self.profile._send_time(15, arrival)
+        self.assertEqual((plan["send_time_source"], plan["send_time_count"], plan["send_time_hour"]), ("clicks", 3, 8))
+        self.assertEqual(str(plan["due"]), "2026-02-01 02:30:00")
+        self.assertEqual(self.delivery._refresh_click_times(), 0)
+        # A late export containing an earlier click corrects the vote of that email.
+        hit(first, "2026-01-09 08:40:00")
+        self.delivery.refresh_workflow_summary()
+        self.assertEqual(self.profile._send_time(15, arrival)["send_time_hour"], 13)
+        self.profile.attributes = {"timezone": "Invalid/Zone"}
+        plan = self.profile._send_time(15, arrival)
+        self.assertEqual((plan["send_time_zone"], plan["send_time_hour"]), ("UTC", 8))
+
+    def test_send_time_window_dst_and_publication(self):
+        from datetime import datetime
+        windows = dict(days=[0], start=9*60, end=17*60, zone="UTC")
+        self.profile.attributes = {"timezone": "America/New_York"}
+        self.assertEqual(self.profile._send_time(2, datetime(2026, 3, 8, 6, 59))["due"], datetime(2026, 3, 9, 6))
+        self.assertEqual(self.profile._send_time(1, datetime(2026, 11, 1, 6, 40))["due"], datetime(2026, 11, 1, 6, 40))
+        self.profile.attributes = {}
+        self.assertEqual(self.profile._send_time(19, datetime(2026, 12, 7, 10), windows)["due"], datetime(2026, 12, 14, 9))
+        self.assertNotIn("fallback_send_hour", self.campaign().step_ids._publish(1))
+        step = self.campaign([dict(self.email(), recommended_send_time=True, fallback_send_hour=0)]).step_ids
+        self.assertEqual(step._publish(1)["fallback_send_hour"], 0)
+        step.send_mode = "draft"
+        self.assertNotIn("fallback_send_hour", step._publish(1))
+        gate = self.campaign([dict(kind="window", window_start="09:00", window_end="17:00", window_zone="UTC"),
+                              dict(self.email(), recommended_send_time=True, fallback_send_hour=20)])
+        gate.action_schedule()
+        arrival = datetime(2026, 12, 8, 11)
+        journey = gate.journey_ids
+        journey.due = arrival
+        journey._advance(arrival)
+        delivery = self.env["oducustomer.delivery"].search([("journey_id", "=", journey.id)])
+        self.assertEqual(delivery.due, datetime(2026, 12, 9, 9))
+        self.assertEqual(delivery.send_time_source, "fallback")
+        email_step = gate.step_ids[1]
+        wizard = self.env["oducustomer.send.time.preview"].with_context(
+            **email_step.action_preview_send_time()["context"]).new(dict(
+                step_id=email_step.id, profile_id=self.profile.id, arrival=arrival,
+                window_id=gate.step_ids[0].id))
+        self.assertEqual(wizard.local_due, "2026-12-09 09:00 +0000")
+        with self.assertRaises(AccessError):
+            self.delivery.with_user(self.env.ref("base.public_user")).refresh_workflow_summary()
+
     def test_query_objects_records_preview_scope_and_missing(self):
         marketer = self.env["res.users"].with_context(no_reset_password=True).create(dict(
             login="object-query-marketer", name="Objects QA",

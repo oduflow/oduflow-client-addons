@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=056c303ed0d1 lang=pl -->
+<!-- i18n source=user_guide.md sha=bd2c4d6259f4 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -310,3 +310,11 @@ W szkicu otwórz Query Objects i w sekcji Transitions włącz Rozgałęzienie we
 Zamówienie o zerowej wartości trafia do ścieżki Znaleziono zamówienie. Brak dopasowania, w tym nieznany lub niejednoznaczny numer ze zdarzenia, prowadzi do ścieżki Nie znaleziono zamówienia. Jeśli warunki kroku pomijają zapytanie z rozgałęzieniem, przebieg kończy się na tym kroku. Błąd uprawnień kończy przebieg z podaniem przyczyny. Żaden z tych przypadków nie zwiększa liczników wyników. Istniejące zapytania liniowe zachowują kolejny krok do chwili włączenia rozgałęzienia w szkicu.
 
 Po publikacji każde wyjście pokazuje liczbę różnych kontaktów i ich udział wśród kontaktów, które przeszły przez dowolną ścieżkę wynikową tego kroku. Podczas korzystania ze schematu usługa odświeża zestawienie co minutę. Kliknij licznik, aby zobaczyć kontakty i liczbę przejść każdego z nich. Przy kolejnych zakupach jeden klient może trafić na obie ścieżki, więc suma udziałów może przekroczyć 100%.
+
+### Wybór godziny wysyłki na podstawie kliknięć kontaktu
+
+Otwórz automatyczny krok Email, na karcie **Wysyłka** włącz **Użyj zalecanej godziny wysyłki** i ustaw zapasową godzinę lokalną od 0 do 23 (domyślnie 9). Wybierz **Podgląd czasu wysyłki**, kontakt i czas dotarcia do kroku. Podgląd pokazuje lokalny czas wysyłki, strefę czasową, liczbę wiadomości z kliknięciem oraz podstawę wyboru godziny.
+
+Po kliknięciu przez kontakt linków w trzech różnych wiadomościach preferowaną godziną staje się lokalna godzina, o której kontakt klikał najczęściej. Każda wiadomość wnosi jedno pierwsze kliknięcie. Obliczenie obejmuje maksymalnie 32 ostatnio kliknięte wiadomości. W razie remisu decyduje najnowsze pierwsze kliknięcie. Strefa czasowa pochodzi z atrybutu timezone kontaktu, a zapasową strefą jest UTC.
+
+Kontakt, który dotrze do kroku w wybranej godzinie, może otrzymać wiadomość od razu. W pozostałych przypadkach wysyłka czeka na tę godzinę. Jeśli kontakt przeszedł bezpośrednio przez Time Window, a okno jest zamknięte w chwili planowanej wysyłki, wiadomość czeka na kolejne otwarcie. W podglądzie wybierz poprzedzające okno dla sprawdzanej ścieżki lub wyczyść je dla ścieżki omijającej okno. Dziennik dostaw pokazuje termin i dane użyte do jego ustalenia w chwili dotarcia kontaktu do kroku.

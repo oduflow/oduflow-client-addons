@@ -48,3 +48,109 @@ msgstr "Если запись найдена"
 #: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_step_form
 msgid "On empty result"
 msgstr "Если результат пуст"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_step__recommended_send_time
+msgid "Use recommended send time"
+msgstr "Рекомендуемое время отправки"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_step__fallback_send_hour
+msgid "Fallback local hour"
+msgstr "Резервный час (местное время)"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery__send_time_source
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_send_time_preview__source
+msgid "Time selected from"
+msgstr "Основание для выбора времени"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery__send_time_hour
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_send_time_preview__hour
+msgid "Preferred local hour"
+msgstr "Предпочитаемый местный час"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery__send_time_zone
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_send_time_preview__zone
+msgid "Scheduling time zone"
+msgstr "Часовой пояс отправки"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery__send_time_count
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_send_time_preview__sample_count
+msgid "Clicked emails sampled"
+msgstr "Писем с кликами в выборке"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_send_time_preview__local_due
+msgid "Scheduled local time"
+msgstr "Отправка по местному времени"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_send_time_preview__window_id
+msgid "Incoming Time Window"
+msgstr "Предшествующий шаг Time Window"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_delivery__send_time_source__clicks
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_send_time_preview__source__clicks
+msgid "Click history"
+msgstr "История кликов"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_delivery__send_time_source__fallback
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_send_time_preview__source__fallback
+msgid "Fallback hour"
+msgstr "Резервный час"
+
+#. module: oducustomer
+#. odoo-python
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_step_form
+#: code:addons/oducustomer/send_time.py:0
+msgid "Preview send time"
+msgstr "Предпросмотр времени отправки"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_step_form
+msgid "Send time"
+msgstr "Время отправки"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_send_time_preview
+msgid "Recommended send time"
+msgstr "Рекомендуемое время отправки"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_step_form
+msgid "After clicks on three emails, use the contact’s most frequent local click hour."
+msgstr "После кликов в трёх письмах используется местный час, в который контакт чаще всего переходил по ссылкам."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/send_time.py:0
+msgid "Enable recommended send time on an automatic Email step."
+msgstr "Включите рекомендуемое время отправки на шаге Email с автоматической отправкой."
+
+#. module: oducustomer
+#: model:ir.model.constraint,message:oducustomer.constraint_oducustomer_step_valid_send_hour
+msgid "Choose an hour from 0 to 23."
+msgstr "Выберите час от 0 до 23."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_send_time_preview
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_window_preview
+msgid "If the contact reaches this step"
+msgstr "Если контакт попадёт на этот шаг"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_send_time_preview__arrival
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_window_preview__arrival
+msgid "Arrival at step"
+msgstr "Время входа на шаг"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_send_time_preview__profile_id
+msgid "Contact"
+msgstr "Контакт"

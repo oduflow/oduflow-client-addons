@@ -1069,6 +1069,7 @@ class Journey(models.Model):
             return
         due = self.due
         offset = self.position
+        incoming_window = None
         while offset < len(revision):
             step = revision[offset]
             kind = step["kind"]
@@ -1226,6 +1227,9 @@ class Journey(models.Model):
                     )
                     return
             elif outcome == "visited" and kind == "email":
+                schedule = {"due": due}
+                if "fallback_send_hour" in step:
+                    schedule = self.profile_id._send_time(step["fallback_send_hour"], max(now, due), incoming_window)
                 delivery = self.env["oducustomer.delivery"].create(
                     dict(
                         campaign_id=campaign.id,
@@ -1233,7 +1237,7 @@ class Journey(models.Model):
                         journey_id=self.id,
                         step_sequence=offset + 1,
                         **self._email_values(step),
-                        due=due,
+                        **schedule,
                     )
                 )
                 policy = step.get("policy", {})
@@ -1253,6 +1257,7 @@ class Journey(models.Model):
                 else:
                     self.state = "sending"
                 return
+            incoming_window = step["window"] if kind == "window" and outcome == "visited" else None
             offset = following
         self.write(dict(position=len(revision), state="done"))
 

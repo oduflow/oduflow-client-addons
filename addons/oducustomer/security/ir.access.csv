@@ -36,3 +36,4 @@ access_signup_stat,Signup statistics,oducustomer.signup.stat,oducustomer.group_m
 access_workflow_copy,Copy workflow steps,oducustomer.workflow.copy,oducustomer.group_marketer,crud,
 access_query_field,Workflow query fields,oducustomer.query.field,oducustomer.group_marketer,r,
 access_query_preview,Workflow query preview,oducustomer.query.preview,oducustomer.group_marketer,crud,
+access_send_time_preview,Email send time preview,oducustomer.send.time.preview,oducustomer.group_marketer,crud,

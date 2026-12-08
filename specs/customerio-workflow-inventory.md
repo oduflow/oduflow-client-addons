@@ -8,7 +8,7 @@ The Add palette contained **26 entries in five groups**. Trigger and the termina
 
 | Customer.io palette entry | Options observed in this workspace | OduCustomer coverage |
 | --- | --- | --- |
-| Email | Start from a template, an existing message, a blank message, a classic editor or an agent prompt. Content preview, settings, experiment and conditions. The old email offered up to four variants or a holdout test. Per-message settings cover open/click tracking, automatic send, queue draft or suppress send, subscription preference, frequency limit, waiting before the journey continues, and recommended send time. | Partial. Templates, shared blocks, profile preview, tracking and per-step A/B exist. Consent and tracking are configured at campaign/profile level. Odoo compares two email variants. No holdout, per-message delivery policy or recommended send time. |
+| Email | Start from a template, an existing message, a blank message, a classic editor or an agent prompt. Content preview, settings, experiment and conditions. The old email offered up to four variants or a holdout test. Per-message settings cover open/click tracking, automatic send, queue draft or suppress send, subscription preference, frequency limit, waiting before the journey continues, and recommended send time. | Templates, shared blocks, contact/journey preview, per-step tracking, delivery policy, recommended send hours and two-variant A/B are available. Four variants and message-level holdouts are deferred. |
 | Survey | In-app setup with a sample editor entry point for micro-surveys. | Outside email scope. |
 | In-App Message | In-app setup for modals, banners and other app content. | Outside email scope. |
 | Inbox Message | Enable a persistent in-app inbox with topics and engagement tracking. | Outside email scope. |
@@ -73,7 +73,7 @@ The editor now has seven card types. Multi-Split supports ordered attribute comp
 
 ## Per-email controls delivered
 
-Email cards now offer automatic sending, draft review and suppression, an optional additional subscription topic and a rolling per-profile frequency limit. The delivery log exposes the review action and reason for each skip. The next planned workflow feature is path experiments with a success metric and a holdout. Per-message tracking overrides and recommended send times remain open.
+Email cards now offer automatic sending, draft review and suppression, an optional additional subscription topic and a rolling per-profile frequency limit. The delivery log exposes the review action and reason for each skip. The next planned workflow feature is path experiments with a success metric and a holdout. Subsequent releases added per-message tracking and opt-in send hours based on contact clicks.
 
 ## Path experiments delivered
 
