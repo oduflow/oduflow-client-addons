@@ -286,6 +286,12 @@ class Event(models.Model):
                     reason="goal_event",
                     event_id=inserted[0],
                 )
+            if journey and journey in waiting:
+                if not journey._stop_for_segment_exit(step_number=position):
+                    journey.write(
+                        dict(state="exit", exit_reason="goal", exit_step=position)
+                    )
+                waiting -= journey
             waiting.filtered(lambda j: not j._stop_for_segment_exit()).write(
                 {"state": "exit", "exit_reason": "goal"}
             )
@@ -861,6 +867,11 @@ class Journey(models.Model):
         "Already enrolled.",
     )
 
+    exit_step = fields.Integer(string="Exit step number", readonly=True, copy=False)
+    _step_exits = models.Index(
+        "(campaign_id, exit_step, profile_id) WHERE exit_step > 0 AND state='exit'"
+    )
+
     ended_at = fields.Datetime(string="Ended at", readonly=True, copy=False)
     exit_reason = fields.Selection(
         [
@@ -878,6 +889,14 @@ class Journey(models.Model):
     def write(self, values):
         if values.get("state") in ("exit", "done"):
             values = {"ended_at": fields.Datetime.now(), **values}
+        if values.get("state") == "exit" and "exit_step" not in values:
+            # Capture the actual parked card before clearing it. The cursor may
+            # already point beyond a delay or email, including at the end.
+            for number, journeys in self.grouped("parked_step").items():
+                super(Journey, journeys).write(
+                    {**values, "exit_step": number, "parked_step": 0}
+                )
+            return True
         if values.get("state") in ("waiting", "exit", "done"):
             values = {"parked_step": 0, **values}
         return super().write(values)
@@ -1080,7 +1099,7 @@ class Journey(models.Model):
                 next_step=following + 1 if following < len(revision) else 0,
             )
             if kind in ("person", "segment_update", "send_event"):
-                self._stop_for_segment_exit()
+                self._stop_for_segment_exit(step_number=offset + 1)
             if "label" in step:
                 self.env["oducustomer.visit"].create(
                     dict(

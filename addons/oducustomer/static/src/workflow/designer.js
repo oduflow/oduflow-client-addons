@@ -67,7 +67,7 @@ function arrange(steps, draft) {
     const levels = Map.groupBy(nodes, (n) => n.level);
     for (const n of nodes) {
         n.emailMetrics = n.email_stats ? emailMetrics(n) : [];
-        n.height = height + (n.passed_counts ? 20 : 0) + (n.email_stats ? 7 + 25 * n.emailMetrics.length : 0);
+        n.height = height + (n.exited_count > 0 ? 26 : 0) + (n.passed_counts ? 20 : 0) + (n.email_stats ? 7 + 25 * n.emailMetrics.length : 0);
         const portCount = Object.keys(n.outputs).length;
         const labelWidth = Math.max(0, ...Object.values(n.port_labels || {}).map(s => s.length * 8 + 30));
         let portWidth = Math.min(240, Math.max(112, labelWidth));
@@ -216,6 +216,20 @@ class WorkflowDesigner extends Component {
             views: [[false, "list"], [false, "form"]],
             domain: [["delivery_ids", "any", delivery]],
         });
+    }
+
+    openExited(node) {
+        return this.action.doAction({
+            type: "ir.actions.act_window",
+            name: _t("Exited contacts · %s", node.name),
+            res_model: "oducustomer.exit.contact",
+            views: [[false, "list"]],
+            domain: [["campaign_id", "=", this.campaign], ["step_number", "=", node.index + 1]],
+        });
+    }
+
+    exitedLabel(node) {
+        return _t("%s exited here", node.exited_count);
     }
 
     openWaiting(node) {

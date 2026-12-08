@@ -122,8 +122,9 @@ class Campaign(models.Model):
                 step._freeze_routes(spec)
             else:
                 step._freeze_conditions(spec, positions)
-            if traced:
-                spec["label"] = step.display_name
+            # A simple linear workflow can identify its published steps without
+            # enabling the per-visit history reserved for traced revisions.
+            spec["label" if traced else "display_label"] = step.display_name
             if step.kind == "branch":
                 spec.update(predicate=step.predicate, event=step.branch_event)
             for port, target in edges:
@@ -150,6 +151,10 @@ class Campaign(models.Model):
             params=dict(campaign_id=self.id),
         )
 
+    def _published_step_name(self, i, step):
+        spec = self.revision[i] if self.revision else {}
+        return spec.get("label") or spec.get("display_label") or step.display_name
+
     def workflow_graph(self):
         self.ensure_one()
         self.check_access("read")
@@ -160,6 +165,7 @@ class Campaign(models.Model):
                 self
             )
         counts = summary.get("waiting", {})
+        exits = summary.get("exits")
         passed = summary.get("branches", {})
         step_totals = summary.get("totals", {})
         emails = summary.get("emails", {})
@@ -167,8 +173,8 @@ class Campaign(models.Model):
             dict(
                 id=step.id,
                 kind=step.kind,
-                name=(self.revision[i].get("label") if self.revision else None)
-                or step.display_name,
+                name=self._published_step_name(i, step),
+                exited_count=exits.get(str(i + 1), 0) if exits is not None else None,
                 sequence=step.sequence,
                 waiting_count=counts.get(str(i + 1), 0) if refreshed_at else None,
                 email_stats=emails.get(str(i + 1), {})
@@ -262,6 +268,42 @@ class WaitingContact(models.Model):
              WHERE parked_step > 0 AND state IN ('waiting','sending','draft','review','batch')
              GROUP BY campaign_id, parked_step, profile_id
         )""",
+            to_flush=(
+                self.env["oducustomer.journey"]._fields[f]
+                for f in self._depends["oducustomer.journey"]
+            ),
+        )
+
+
+class ExitContact(models.Model):
+    _name = "oducustomer.exit.contact"
+    _inherit = "oducustomer.workflow.contact"
+    _description = "Contact who exited at a workflow step"
+    _auto = False
+    _log_access = False
+    _order = "last_exit desc, id"
+    _depends = {
+        "oducustomer.journey": [
+            "campaign_id",
+            "profile_id",
+            "exit_step",
+            "state",
+            "ended_at",
+        ]
+    }
+
+    exits = fields.Integer(string="Exited journeys", readonly=True)
+    last_exit = fields.Datetime(string="Last exit", readonly=True)
+
+    @property
+    def _table_sql(self):
+        return SQL(
+            """
+            (SELECT min(id) AS id, campaign_id, profile_id, exit_step AS step_number,
+                    count(*) AS exits, max(ended_at) AS last_exit
+               FROM oducustomer_journey WHERE state='exit' AND exit_step > 0
+              GROUP BY campaign_id, exit_step, profile_id)
+        """,
             to_flush=(
                 self.env["oducustomer.journey"]._fields[f]
                 for f in self._depends["oducustomer.journey"]
@@ -430,6 +472,22 @@ class Journey(models.Model):
     def _compute_has_named_routes(self):
         for journey in self:
             journey.has_named_routes = any(journey.visit_ids.mapped("route_name"))
+
+    exit_step_display = fields.Char(
+        string="Exited at step", compute="_compute_exit_step_display"
+    )
+
+    @api.depends("exit_step", "campaign_id.revision")
+    def _compute_exit_step_display(self):
+        for journey in self:
+            number = journey.exit_step
+            campaign = journey.campaign_id
+            steps = campaign.step_ids
+            journey.exit_step_display = (
+                f"{number} · {campaign._published_step_name(number - 1, steps[number - 1])}"
+                if 0 < number <= len(steps)
+                else False
+            )
 
     def action_path(self):
         self.ensure_one()

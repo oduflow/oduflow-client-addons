@@ -37,6 +37,11 @@
                                     t-on-click="() => this.openWaiting(n)">
                                 <i class="fa fa-clock-o me-1" aria-hidden="true"/><t t-out="this.waitingLabel(n)"/>
                             </button>
+                            <button t-if="n.exited_count > 0" type="button" class="o_oc_exited"
+                                    t-att-aria-label="n.name + ' · ' + this.exitedLabel(n)"
+                                    t-on-click="() => this.openExited(n)">
+                                <i class="fa fa-sign-out me-1" aria-hidden="true"/><t t-out="this.exitedLabel(n)"/>
+                            </button>
                             <div t-if="n.email_stats" class="o_oc_email_stats">
                                 <button t-foreach="n.emailMetrics" t-as="metric" t-key="metric.key" type="button"
                                         t-att-disabled="metric.disabled" t-att-data-metric="metric.key"

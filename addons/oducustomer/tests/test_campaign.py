@@ -2198,6 +2198,48 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual(keep.journey_ids.mapped("state"), ["waiting", "waiting"])
         self.assertFalse((once | recurring | keep).delivery_ids)
 
+    def test_step_exit_summary_counts_contacts_across_reentry(self):
+        campaign = self.campaign(
+            [
+                dict(
+                    kind="wait", label="Payment window", min_minutes=30, max_minutes=30
+                ),
+                self.email(),
+            ],
+            trigger="segment",
+            segment_frequency="each_entry",
+            exit_on_segment_leave=True,
+        )
+        campaign.action_schedule()
+        self.delivery.claim_batch(include_progress=True)
+        self.assertIsNone(campaign.workflow_graph()["nodes"][0]["exited_count"])
+        for i in range(2):
+            self.segment.write({"profile_ids": [Command.unlink(self.profile.id)]})
+            self.delivery.claim_batch(include_progress=True)
+            if i == 0:
+                self.segment.write({"profile_ids": [Command.link(self.profile.id)]})
+                self.delivery.claim_batch(include_progress=True)
+        self.assertEqual(
+            campaign.journey_ids.mapped("exit_step_display"), ["1 · Payment window"] * 2
+        )
+        self.assertEqual(
+            [n["exited_count"] for n in self.refreshed_graph(campaign)["nodes"]], [1, 0]
+        )
+        rows = self.env["oducustomer.exit.contact"].search(
+            [("campaign_id", "=", campaign.id), ("step_number", "=", 1)]
+        )
+        self.assertEqual((rows.profile_id, rows.exits), (self.profile, 2))
+        self.assertEqual(rows.action_open_contact()["res_id"], self.profile.id)
+        self.assertEqual(rows.last_exit, max(campaign.journey_ids.mapped("ended_at")))
+        # An interval closed before its first worker turn has no visited card.
+        self.segment.write({"profile_ids": [Command.link(self.profile.id)]})
+        self.segment.write({"profile_ids": [Command.unlink(self.profile.id)]})
+        self.delivery.claim_batch(include_progress=True)
+        latest = campaign.journey_ids.sorted("id")[-1]
+        self.assertEqual(latest.state, "exit")
+        self.assertFalse(latest.exit_step_display)
+        self.assertEqual(rows.exits, 2)
+
     def test_segment_exit_claim_draft_and_authorized_receipt(self):
         def publish(mode):
             campaign = self.campaign(
@@ -2225,6 +2267,7 @@ class TestEmailCampaign(TransactionCase):
         self.delivery.finish(d.id, jobs[d.id], "accepted")
         self.delivery.claim_batch(include_progress=True)
         for campaign in (claimed, authorized, draft):
+            self.assertEqual(campaign.journey_ids.exit_step, 1)
             self.assertEqual(campaign.journey_ids.exit_reason, "segment")
             self.assertEqual(campaign.journey_ids.state, "exit")
             self.assertEqual(len(campaign.delivery_ids), 1)
@@ -3260,6 +3303,7 @@ class TestEmailCampaign(TransactionCase):
         self.assertFalse(self.delivery.claim_batch())
         j = c.journey_ids
         self.assertEqual(j.state, "exit")
+        self.assertEqual(j.exit_step, 2)
         self.assertEqual(j.visit_ids.mapped("outcome"), ["emitted", "emitted"])
         self.assertEqual(j.visit_ids[-1].destination, 0)
         self.assertEqual(other.event_ids.payload, {"enrolled": False, "values": [1, 2]})

@@ -34,7 +34,7 @@
 
 .o_oc_designer .o_oc_edges .edge-holdout { stroke-dasharray: 5 4; }
 
-.o_oc_designer .o_oc_waiting {
+.o_oc_designer .o_oc_waiting, .o_oc_designer .o_oc_exited {
     align-self: flex-start;
     margin: 0 12px 5px;
     padding: 1px 8px;
@@ -46,6 +46,8 @@
     &.has-waiters { background: #dbefe9; color: #185646; font-weight: 600; }
     &:hover, &:focus-visible { text-decoration: underline; }
 }
+
+.o_oc_designer .o_oc_exited { background: #f5eadd; color: #704820; }
 
 .o_oc_designer .o_oc_ports .o_oc_branch_count {
     padding: 2px 6px;

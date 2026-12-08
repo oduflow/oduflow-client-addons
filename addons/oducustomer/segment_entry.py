@@ -241,7 +241,7 @@ class Journey(models.Model):
         related="segment_entry_id.entered_at", string="Entered at"
     )
 
-    def _exit_left_segment(self):
+    def _exit_left_segment(self, step_number=None):
         if not self:
             return
         deliveries = (
@@ -273,6 +273,7 @@ class Journey(models.Model):
                 dict(
                     state="exit",
                     exit_reason="segment",
+                    **({"exit_step": step_number} if step_number is not None else {}),
                     ended_at=left_at,
                     wait_deadline=False,
                 )
@@ -285,7 +286,7 @@ class Journey(models.Model):
                     segment_id=journey.campaign_id.segment_id.id,
                 )
 
-    def _stop_for_segment_exit(self, *, lock=False):
+    def _stop_for_segment_exit(self, *, lock=False, step_number=None):
         if (
             not self
             or not self.campaign_id.exit_on_segment_leave
@@ -301,7 +302,7 @@ class Journey(models.Model):
                 [self.segment_entry_id.id],
             )
         if self.state != "done" and self.segment_entry_id.left_at:
-            self._exit_left_segment()
+            self._exit_left_segment(step_number)
             return True
         return False
 
