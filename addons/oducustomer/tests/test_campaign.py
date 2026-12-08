@@ -1452,8 +1452,11 @@ class TestEmailCampaign(TransactionCase):
         outside.rule_ids = [Command.create(dict(source="message", metric="accepted", message_id=email.id))]
         source.action_schedule()
         dest = self.campaign()
-        fragment = self.env["oducustomer.workflow.copy"].create(dict(source_id=source.id, target_id=dest.id,
-            step_ids=[Command.set((email | gate | middle | end).ids)]))
+        wizard_model = self.env["oducustomer.workflow.copy"]
+        values = dict(source_id=source.id, target_id=dest.id,
+                      step_ids=[Command.set((email | gate | middle | end).ids)])
+        self.assertIn("timeout", wizard_model.new(values).review)
+        fragment = wizard_model.create(values)
         self.assertIn("Finish", fragment.review)
         fragment.action_copy()
         fragment.action_copy()

@@ -535,19 +535,25 @@ class WorkflowCopy(models.TransientModel):
 
     def _fragment(self):
         ordered = self.source_id.step_ids
-        return [(step, step._outputs(ordered[i+1:i+2])) for i, step in enumerate(ordered) if step in self.step_ids]
+        selected = self.step_ids._origin
+        return [
+            (step, step._outputs(ordered[i + 1:i + 2]))
+            for i, step in enumerate(ordered) if step in selected
+        ]
 
     @api.depends("source_id", "step_ids")
     def _compute_review(self):
         for wizard in self:
             notes = []
+            # An unsaved wizard wraps selected many2many records in virtual IDs.
+            selected = wizard.step_ids._origin
             for step, edges in wizard._fragment():
                 names = {route._port(): route.name for route in step.route_ids}
                 for port, target in edges:
-                    if target and target not in wizard.step_ids:
+                    if target and target not in selected:
                         notes.append(self.env._("%(step)s · %(port)s → %(target)s will end at Finish.",
                                                 step=step.display_name, port=names.get(port, port), target=target.display_name))
-                for email in (step.rule_ids | step.route_ids.rule_ids).mapped("message_id") - wizard.step_ids:
+                for email in (step.rule_ids | step.route_ids.rule_ids).mapped("message_id") - selected:
                     notes.append(self.env._("%(step)s · Select a replacement for earlier email %(email)s.",
                                             step=step.display_name, email=email.display_name))
             wizard.review = "\n".join(notes)
