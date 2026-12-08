@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=756ec9d75ea7 lang=pl -->
+<!-- i18n source=user_guide.md sha=a401e0169464 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -202,3 +202,9 @@ Wskaźniki Skipped, Failed i Unconfirmed pojawiają się na karcie Email, gdy co
 W sekcji Schedule wybierz Contact attribute date. Podaj nazwę atrybutu najwyższego poziomu profilu zawierającego datę, na przykład 2026-12-11. Wybierz strefę czasową oraz On the date, Before the date lub After the date. Aby wysłać przypomnienie 8 grudnia, wybierz Before the date i wpisz 3 dni kalendarzowe. Zaplanuj kampanię i pozostaw usługę wysyłki uruchomioną.
 
 Domyślną częstotliwością jest Once per contact. Aby wysyłać przypomnienia o kolejnych odnowieniach, przed zaplanowaniem wybierz Once per attribute date. Kontakt z datami odnowienia 11 grudnia i 11 stycznia może wejść po razie dla każdej z nich. Przywrócenie daty 11 grudnia nie powtarza przypomnienia. Na karcie Participants sprawdzisz datę, która spowodowała dane wejście.
+
+## Osobny przebieg dla każdego zdarzenia
+
+Dla wyzwalacza Profile event przed zaplanowaniem wybierz Entry frequency → For each matching event. Dwa opłacone zamówienia z różnymi identyfikatorami zdarzeń mogą rozpocząć dwa równoczesne przebiegi dla tego samego kontaktu. Domyślne ustawienie to Once per contact. Na karcie Participants widać identyfikator zdarzenia rozpoczynającego przebieg. Filtry wejścia dotyczą każdego zdarzenia.
+
+Nadaj osobny identyfikator każdemu zdarzeniu biznesowemu i użyj go ponownie tylko przy ponowieniu tych samych danych. Na przykład w temacie lub widocznym tekście wiadomości wpisz {{event.order_number}}. Przy wysyłce usługa pobiera prostą wartość pola order_number ze zdarzenia rozpoczynającego dany przebieg. Brakujące lub złożone wartości są wyświetlane jako pusty tekst. Podgląd dla profilu nie zawiera zdarzenia wejściowego.

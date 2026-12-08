@@ -6,7 +6,7 @@ One audience workspace per Odoo database. Odoo owns profiles, consent, events, r
 
 ## Scheduling and identity
 
-Publishing freezes the ordered content and delay rules in a JSON revision. A single insert enrolls the eligible profiles for a one-time audience. Event entry and periodic segment entry use a unique campaign/profile pair. Audience, event and segment triggers admit each profile once per campaign. API campaigns admit each profile once per request key. Separate external event IDs make retrying ingestion idempotent. Goal events exit waiting participants. Fixed or random waits persist a computed UTC deadline, including trailing waits. The worker advances up to 64 due journeys in one database transaction. A condition on a step skips that step when the specified event is absent.
+Publishing freezes the ordered content and delay rules in a JSON revision. A single insert enrolls the eligible profiles for a one-time audience. Audience and segment triggers admit each profile once per campaign. Event triggers default to once per profile and optionally admit once per matching event ID. API campaigns admit each profile once per request key. Separate external event IDs make retrying ingestion idempotent. Goal events exit waiting participants. Fixed or random waits persist a computed UTC deadline, including trailing waits. The worker advances up to 64 due journeys in one database transaction. A condition on a step skips that step when the specified event is absent.
 
 ## Command and result channel
 
@@ -175,3 +175,5 @@ Published diagrams read one saved snapshot per campaign. While the diagram is in
 Skipped, failed and unconfirmed counts use distinct contacts at the Email step in the same minute snapshot. A nonzero count opens the current deliveries matching that outcome with their recorded time and reason. Unconfirmed can later resolve to another outcome.
 
 Date-triggered campaigns use a date-only contact attribute, campaign time zone and On/Before/After calendar-day offset. At or after campaign start, the service enrolls each matching, subscribed segment member with the required topic once by default. Once per attribute date allows a fresh journey for each distinct matching date. The date stored on the journey prevents replay when profile attributes change back. A missed calendar day expires. Admission is indexed, paged and resumable.
+
+Each matching event can start its own journey when the campaign opts in. Replay reuses its original event. Workflow events record their source journey and cannot re-enter a campaign on their causal chain. Personalization reads each journey’s own entry payload.

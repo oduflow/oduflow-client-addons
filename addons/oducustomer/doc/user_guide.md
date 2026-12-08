@@ -201,3 +201,9 @@ Skipped, Failed and Unconfirmed appear on the Email card when at least one conta
 Choose Contact attribute date under Schedule. Enter a top-level profile attribute containing a date such as 2026-12-11. Select the time zone and choose On the date, Before the date or After the date. For a reminder on December 8, choose Before the date and enter 3 calendar days. Schedule the campaign and leave the sending service running.
 
 Entry frequency defaults to Once per contact. For recurring renewals, choose Once per attribute date before scheduling. A contact with a December 11 renewal and then a January 11 renewal can enter once for each date. Changing the attribute back to December 11 does not repeat that reminder. Open Participants to see the triggering date for each enrollment.
+
+## Start one journey per event
+
+For a Profile event trigger, set Entry frequency to For each matching event before scheduling. Two paid orders with different event IDs can start two journeys for the same contact while both are active. Once per contact is the default. Participants shows the triggering event ID. Entry filters apply to each event.
+
+Use a distinct event ID per business occurrence and reuse it when retrying the same payload. For example, put {{event.order_number}} in the email subject or visible message text. At send time it reads the top-level scalar order_number from that journey’s entry event. Absent or structured values render as empty text. The profile-only template preview has no entry event.
