@@ -267,7 +267,13 @@
                         domain="[('campaign_id','=',campaign_id),('id','!=',id)]" options="{'no_create':True}"/></group>
                 </group>
                 <group string="Calendar window" invisible="kind != 'window'">
-                    <group><field name="window_zone"/><field name="window_start" placeholder="09:00"/><field name="window_end" placeholder="17:00"/></group>
+                    <group>
+                        <field name="window_zone_source" widget="radio"/>
+                        <field name="window_zone" invisible="window_zone_source == 'contact'" required="kind == 'window'"/>
+                        <field name="window_zone" string="Fallback time zone" invisible="window_zone_source != 'contact'" required="kind == 'window'"/>
+                        <div colspan="2" class="text-muted" invisible="window_zone_source != 'contact'">Set the contact’s timezone attribute to a zone such as Europe/Chisinau. Missing or invalid values use the fallback.</div>
+                        <field name="window_start" placeholder="09:00"/><field name="window_end" placeholder="17:00"/>
+                    </group>
                     <group string="Start days" col="4"><field name="mon"/><field name="tue"/><field name="wed"/><field name="thu"/><field name="fri"/><field name="sat"/><field name="sun"/></group>
                 </group>
                 <group invisible="kind != 'split'"><group string="Split criteria">

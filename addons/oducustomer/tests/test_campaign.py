@@ -1882,6 +1882,33 @@ class TestEmailCampaign(TransactionCase):
         with self.assertRaises(ValidationError):
             branch.no_id = other.step_ids
 
+    def test_contact_calendar_window_and_fallback(self):
+        campaign = self.campaign(
+            [dict(kind="window", window_zone_source="contact", window_zone="Europe/Chisinau",
+                  window_start="09:00", window_end="11:00"), self.email()],
+            trigger="api",
+        )
+        campaign.action_schedule()
+        step = campaign.revision[0]
+        self.assertEqual(step["window"]["zone_source"], "contact")
+        now = fields.Datetime.to_datetime("2026-12-07 07:30:00")
+        journey = self.env["oducustomer.journey"].create(
+            dict(campaign_id=campaign.id, profile_id=self.profile.id, state="waiting", due=now)
+        )
+        for attrs in ({}, {"timezone": ""}, {"timezone": ["UTC"]}, {"timezone": "Wrong/City"},
+                      ["legacy"], {"timezone": "Europe/Chisinau"}):
+            self.profile.attributes = attrs
+            self.assertEqual(journey._window_due(step, now), now)
+        self.profile.attributes = {"timezone": "America/New_York"}
+        old_window = dict(step["window"])
+        del old_window["zone_source"]
+        self.assertEqual(journey._window_due({"window": old_window}, now), now)
+        journey._advance(now)
+        self.assertFalse(campaign.delivery_ids)
+        self.assertEqual(journey.due, now.replace(hour=14, minute=0))
+        journey._advance(journey.due)
+        self.assertEqual(campaign.delivery_ids.profile_id, self.profile)
+
     def test_calendar_boundaries(self):
         from datetime import datetime
         from ..conditions import opening_minute

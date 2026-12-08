@@ -66,6 +66,11 @@ def minute_of_day(text, allow_midnight=False):
     return int(text[:2]) * 60 + int(text[3:])
 
 
+@lru_cache(maxsize=1)
+def window_zones():
+    return frozenset(available_timezones())
+
+
 @lru_cache(maxsize=4096)
 def opening_minute(utc_minute, zone_name, weekdays, start, end):
     """Walking UTC minutes also covers skipped and repeated local clock readings."""
@@ -295,8 +300,15 @@ class Step(models.Model):
         required=True,
     )
     timeout_minutes = fields.Integer(string="Timeout (minutes)", default=60)
+    window_zone_source = fields.Selection(
+        [("fixed", "Fixed time zone"), ("contact", "Contact time zone")],
+        string="Use",
+        default="fixed",
+        required=True,
+        help="Contact time zone reads the timezone attribute from the participant’s profile.",
+    )
     window_zone = fields.Selection(
-        lambda self: [(z, z) for z in sorted(available_timezones())],
+        lambda self: [(z, z) for z in sorted(window_zones())],
         default=lambda self: self.env.user.tz or "UTC",
         string="Time zone",
     )
@@ -377,7 +389,8 @@ class Step(models.Model):
                     )
                 ) from exc
             spec["window"] = dict(
-                days=days, zone=self.window_zone, start=start, end=end
+                days=days, zone=self.window_zone, zone_source=self.window_zone_source,
+                start=start, end=end
             )
 
 
@@ -524,9 +537,15 @@ class Journey(models.Model):
 
     def _window_due(self, step, now):
         w = step["window"]
+        zone = w["zone"]
+        if w.get("zone_source") == "contact":
+            attrs = self.profile_id.attributes
+            value = attrs.get("timezone") if isinstance(attrs, dict) else None
+            if isinstance(value, str) and value.strip() in window_zones():
+                zone = value.strip()
         return opening_minute(
             now.replace(second=0, microsecond=0),
-            w["zone"],
+            zone,
             tuple(w["days"]),
             w["start"],
             w["end"],
