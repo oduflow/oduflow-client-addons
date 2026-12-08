@@ -16,9 +16,10 @@
                 <group invisible="not example_url"><field name="example_url" widget="CopyClipboardChar"/></group>
             </page>
             <page string="Source statistics" name="source_statistics">
-                <p class="text-muted">Each row counts registrations with the same link tags. A registration that enters several campaigns counts once. Submissions appear after the service syncs.</p>
+                <p class="text-muted">Email confirmations are shown as a share of submissions. Campaign entries are shown as a share of confirmations. A registration that enters several campaigns counts once. A dash means the rate has no denominator.</p>
                 <field name="source_stat_ids" nolabel="1" readonly="1" options="{'no_open': True}"><list create="0" delete="0">
-                    <field name="source"/><field name="submitted" width="100px"/><field name="confirmed" width="135px"/><field name="entered" width="160px"/>
+                    <field name="source"/><field name="submitted" width="100px"/><field name="confirmed" width="155px" widget="oc_signup_source_rate" options="{'denominator': 'submitted'}"/>
+                    <field name="entered" width="170px" widget="oc_signup_source_rate" options="{'denominator': 'confirmed'}"/>
                 </list></field>
             </page>
             <page string="Design" name="design">

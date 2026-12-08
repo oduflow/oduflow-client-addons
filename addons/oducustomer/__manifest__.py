@@ -2,7 +2,7 @@
     "name": "OduCustomer",
     "author": "Oduflow",
     "summary": "Email audiences, campaigns and asynchronous delivery",
-    "version": "20.0.1.23.0",
+    "version": "20.0.1.24.0",
     "license": "LGPL-3",
     "depends": ["mail", "bus", "base_import"],
     "data": ["security/groups.xml", "security/ir.access.csv", "views/customer.xml", "views/signup.xml"],
