@@ -2218,7 +2218,10 @@ class TestEmailCampaign(TransactionCase):
         self.segment.write({"profile_ids": [Command.unlink(self.profile.id)]})
         before = claimed.delivery_ids
         self.assertFalse(self.delivery.authorize_send(before.id, jobs[before.id]))
-        draft.delivery_ids.action_approve_email()
+        self.user.group_ids = [
+            Command.link(self.env.ref("oducustomer.group_marketer").id)
+        ]
+        draft.delivery_ids.with_user(self.user).action_approve_email()
         self.delivery.finish(d.id, jobs[d.id], "accepted")
         self.delivery.claim_batch(include_progress=True)
         for campaign in (claimed, authorized, draft):
