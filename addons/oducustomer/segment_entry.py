@@ -32,6 +32,52 @@ class SegmentEntry(models.Model):
     _current = models.UniqueIndex("(campaign_id,profile_id) WHERE left_at IS NULL")
     _pending = models.Index("(id) WHERE pending OR exit_pending")
 
+    _pending_by_contact = models.Index("(campaign_id,profile_id,number) WHERE pending")
+
+    def _spaced_entries(self, campaign, ids, eligible):
+        """Use membership time even if the worker has accumulated a backlog.
+
+        An older pending interval outside this locked page can be owned by a
+        concurrent consumer. Leave this contact's later rows pending until that
+        decision commits. All selected rows for other contacts can proceed.
+        """
+        rows = self.env.execute_query(
+            SQL(
+                """
+            SELECT e.id,e.profile_id,e.entered_at,e.pending AND e.profile_id IN (%s),prior.entered_at
+              FROM oducustomer_segment_entry e
+              LEFT JOIN LATERAL (
+                  SELECT j.segment_entry_id FROM oducustomer_journey j
+                   WHERE j.campaign_id=e.campaign_id AND j.profile_id=e.profile_id
+                     AND j.segment_entry_id IS NOT NULL
+                   ORDER BY j.segment_entry_id DESC LIMIT 1
+              ) last_journey ON e.pending
+              LEFT JOIN oducustomer_segment_entry prior ON prior.id=last_journey.segment_entry_id
+             WHERE e.id=ANY(%s) AND NOT EXISTS (
+                 SELECT FROM oducustomer_segment_entry earlier
+                  WHERE earlier.campaign_id=e.campaign_id AND earlier.profile_id=e.profile_id
+                    AND earlier.pending AND earlier.number<e.number AND earlier.id<>ALL(%s)
+             )
+             ORDER BY e.profile_id,e.number
+        """,
+                eligible,
+                ids,
+                ids,
+            )
+        )
+        processed = []
+        admitted = []
+        last_entry = {}
+        for entry_id, profile_id, entered, can_enter, previous in rows:
+            processed.append(entry_id)
+            last = last_entry.get(profile_id, previous)
+            if can_enter and (
+                not last or (entered - last).days >= campaign.segment_reentry_days
+            ):
+                admitted.append(entry_id)
+                last_entry[profile_id] = entered
+        return processed, admitted
+
     @api.model
     def _consume_page(self):
         rows = self.env.execute_query(
@@ -44,6 +90,7 @@ class SegmentEntry(models.Model):
         grouped = {}
         for entry_id, cid in rows:
             grouped.setdefault(cid, []).append(entry_id)
+        processed = []
         for cid, ids in grouped.items():
             campaign = self.env["oducustomer.campaign"].sudo().browse(cid)
             eligible = (
@@ -52,18 +99,30 @@ class SegmentEntry(models.Model):
                 ._search(campaign._segment_consent_domain())
                 .select()
             )
-            members = SQL(
-                """SELECT profile_id AS id,id AS segment_entry_id FROM oducustomer_segment_entry
-                            WHERE id=ANY(%s) AND pending AND profile_id IN (%s) %s""",
-                ids,
-                eligible,
-                SQL("""AND NOT EXISTS (SELECT FROM oducustomer_segment_entry earlier
-                          WHERE earlier.campaign_id=oducustomer_segment_entry.campaign_id
-                          AND earlier.profile_id=oducustomer_segment_entry.profile_id AND earlier.pending
-                          AND earlier.number<oducustomer_segment_entry.number)""")
-                if campaign.segment_frequency == "once"
-                else SQL(""),
-            )
+            if (
+                campaign.segment_frequency == "each_entry"
+                and campaign.segment_reentry_days
+            ):
+                ids, admitted = self._spaced_entries(campaign, ids, eligible)
+                members = SQL(
+                    """SELECT profile_id AS id,id AS segment_entry_id FROM oducustomer_segment_entry
+                                WHERE id=ANY(%s)""",
+                    admitted,
+                )
+            else:
+                members = SQL(
+                    """SELECT profile_id AS id,id AS segment_entry_id FROM oducustomer_segment_entry
+                                WHERE id=ANY(%s) AND pending AND profile_id IN (%s) %s""",
+                    ids,
+                    eligible,
+                    SQL("""AND NOT EXISTS (SELECT FROM oducustomer_segment_entry earlier
+                              WHERE earlier.campaign_id=oducustomer_segment_entry.campaign_id
+                              AND earlier.profile_id=oducustomer_segment_entry.profile_id AND earlier.pending
+                              AND earlier.number<oducustomer_segment_entry.number)""")
+                    if campaign.segment_frequency == "once"
+                    else SQL(""),
+                )
+            processed.extend(ids)
             campaign._insert_members(
                 members,
                 max(campaign.starts_at, fields.Datetime.now()),
@@ -82,12 +141,12 @@ class SegmentEntry(models.Model):
                     )
                 )
                 journeys._exit_left_segment()
-        if rows:
+        if processed:
             self.env.cr.execute(
                 "UPDATE oducustomer_segment_entry SET pending=false,exit_pending=false WHERE id=ANY(%s)",
-                [[i for i, _ in rows]],
+                [processed],
             )
-        return bool(rows)
+        return bool(processed)
 
 
 class Campaign(models.Model):
@@ -98,6 +157,15 @@ class Campaign(models.Model):
         string="Entry frequency",
         default="once",
         required=True,
+    )
+
+    segment_reentry_days = fields.Integer(
+        string="Minimum re-entry interval",
+        help="Whole days from the last segment entry that started a journey. Zero allows every return.",
+    )
+    _nonnegative_reentry_days = models.Constraint(
+        "CHECK(segment_reentry_days >= 0)",
+        "The minimum re-entry interval cannot be negative.",
     )
 
     exit_on_segment_leave = fields.Boolean(
@@ -230,6 +298,9 @@ class Journey(models.Model):
     segment_single = fields.Boolean(readonly=True, copy=False)
     _single_segment_journey = models.UniqueIndex(
         "(campaign_id,profile_id) WHERE segment_single"
+    )
+    _last_segment_admission = models.Index(
+        "(campaign_id,profile_id,segment_entry_id DESC) WHERE segment_entry_id IS NOT NULL"
     )
     _journey_interval = models.Index(
         "(segment_entry_id) WHERE segment_entry_id IS NOT NULL"

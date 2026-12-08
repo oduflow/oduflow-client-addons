@@ -89,6 +89,11 @@
                             <field name="trigger" readonly="state != 'draft'" />
                             <field name="trigger_event" readonly="state != 'draft'" invisible="trigger != 'event'" />
                             <field name="segment_frequency" invisible="trigger != 'segment'" readonly="state != 'draft'"/>
+                            <label for="segment_reentry_days" invisible="trigger != 'segment' or segment_frequency != 'each_entry'"/>
+                            <div class="o_row" invisible="trigger != 'segment' or segment_frequency != 'each_entry'">
+                                <field name="segment_reentry_days" class="oe_inline" readonly="state != 'draft'"/>
+                                <span>days</span><span class="text-muted" invisible="segment_reentry_days">No minimum</span>
+                            </div>
                             <field name="exit_on_segment_leave" invisible="trigger != 'segment'" readonly="state != 'draft'"/>
                             <field name="event_frequency" invisible="trigger != 'event'" readonly="state != 'draft'"/>
                             <label for="trace_until" string="Trace campaign"/>

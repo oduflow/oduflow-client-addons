@@ -2169,6 +2169,94 @@ class TestEmailCampaign(TransactionCase):
         once._enroll(self.profile)
         self.assertEqual(len(once.journey_ids), 1)
 
+    def test_segment_reentry_interval_uses_last_admitted_membership_time(self):
+        campaign = self.campaign(
+            trigger="segment",
+            segment_frequency="each_entry",
+            segment_reentry_days=7,
+            exit_on_segment_leave=True,
+        )
+        campaign.action_schedule()
+        ledger = self.env["oducustomer.segment.entry"]
+        start = fields.Datetime.now() - timedelta(days=30)
+
+        def record(offset, *, first=False):
+            if not first:
+                self.segment.write({"profile_ids": [Command.unlink(self.profile.id)]})
+                self.segment.write({"profile_ids": [Command.link(self.profile.id)]})
+            entry = ledger.search(
+                [("campaign_id", "=", campaign.id)], order="number desc", limit=1
+            )
+            entry.entered_at = start + offset
+            entry.flush_recordset(["entered_at"])
+            return entry
+
+        record(timedelta(0), first=True)
+        second = record(timedelta(days=7, seconds=-1))
+        third = record(timedelta(days=7))
+        # A concurrent worker that skipped the first locked entry must defer both later decisions.
+        consent = (
+            self.env["oducustomer.profile"]
+            ._search(campaign._segment_consent_domain())
+            .select()
+        )
+        self.assertEqual(
+            ledger._spaced_entries(campaign, (second | third).ids, consent), ([], [])
+        )
+        ledger._consume_page()
+        self.assertEqual(
+            sorted(campaign.journey_ids.mapped("segment_entry_number")), [1, 3]
+        )
+        self.assertEqual(
+            campaign.journey_ids.filtered(
+                lambda j: j.segment_entry_number == 1
+            ).exit_reason,
+            "segment",
+        )
+        record(timedelta(days=14, seconds=-1))
+        ledger._consume_page()
+        campaign._record_segment_edges(self.profile)
+        self.assertFalse(ledger._consume_page())
+        self.assertEqual(len(campaign.journey_ids), 2)
+        record(timedelta(days=14))
+        ledger._consume_page()
+        self.assertEqual(
+            sorted(campaign.journey_ids.mapped("segment_entry_number")), [1, 3, 5]
+        )
+
+    def test_segment_reentry_interval_consent_and_default(self):
+        limited = self.campaign(
+            trigger="segment", segment_frequency="each_entry", segment_reentry_days=7
+        )
+        unlimited = self.campaign(trigger="segment", segment_frequency="each_entry")
+        with self.assertRaises(ValidationError):
+            with self.env.cr.savepoint():
+                unlimited.segment_reentry_days = -1
+                unlimited.flush_recordset()
+        self.profile.subscribed = False
+        limited.action_schedule()
+        unlimited.action_schedule()
+        self.profile.subscribed = True
+        ledger = self.env["oducustomer.segment.entry"]
+
+        def reenter():
+            self.segment.write({"profile_ids": [Command.unlink(self.profile.id)]})
+            self.segment.write({"profile_ids": [Command.link(self.profile.id)]})
+
+        reenter()
+        self.profile.subscribed = False
+        ledger._consume_page()
+        self.profile.subscribed = True
+        reenter()
+        reenter()
+        ledger._consume_page()
+        self.assertEqual(limited.journey_ids.mapped("segment_entry_number"), [3])
+        self.assertEqual(
+            sorted(unlimited.journey_ids.mapped("segment_entry_number")), [3, 4]
+        )
+        with self.assertRaises(UserError):
+            limited.segment_reentry_days = 3
+
     def test_segment_exit_wait_and_quick_return(self):
         def publish(frequency, exit_on_leave):
             campaign = self.campaign(
