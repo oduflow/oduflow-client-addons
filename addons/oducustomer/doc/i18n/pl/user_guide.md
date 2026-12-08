@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=f34341bd930f lang=pl -->
+<!-- i18n source=user_guide.md sha=d05eb38d9010 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -286,3 +286,11 @@ W Query Objects wybierz Sales orders, jedno pole z pierwszego rekordu oraz Total
 W temacie, treści wiadomości lub wspólnym bloku wpisz `{{journey.last_order_total|money}}`. Dla kontaktu z atrybutem locale równym ru_RU kwota 1234.5 EUR wyświetli się jako 1 234,50 €, a zero jenów jako 0 ¥. Domyślne ustawienie to en_US. Wybierz przebieg w Preview, aby zobaczyć wynik.
 
 Jeśli znasz walutę wcześniejszego przebiegu, podaj jej kod, na przykład `{{journey.last_order_total|money:EUR}}`. Kwota wyświetli się w EUR bez przeliczania kursu. Dla zdarzeń i wejść przez API przesyłaj kwotę razem z walutą, na przykład last_order_total i last_order_total_currency. Jeśli brakuje kwoty lub waluty albo kod waluty jest nieznany, w wiadomości pojawi się pusty tekst.
+
+## Wysyłanie potwierdzenia zamówienia z pozycjami
+
+W Query Objects wybierz Sales orders, jedno pole z pierwszego rekordu oraz Total amount. Nazwij atrybut przebiegu last_order_total i zaznacz Save order items for email. Krok zapisze pozycje, walutę i liczbową kwotę całkowitą z tego samego zamówienia wybranego przez zapytanie.
+
+Na karcie Message wstaw `{{journey.last_order_total_lines|order_lines}}` w osobnym akapicie. Poniżej umieść `{{journey.last_order_total|money}}`, aby pokazać kwotę zamówienia. Jeśli atrybut przebiegu ma inną nazwę, zastąp last_order_total w obu znacznikach. W Preview wybierz kontakt i jego przebieg, aby zobaczyć potwierdzenie.
+
+Tabela pokazuje opis pozycji zamówienia, zamówioną ilość, cenę jednostkową i wartość pozycji po rabatach i z podatkami, w walucie zamówienia. Pozycje bezpłatne mają wartość zero. Sekcje, uwagi i zaliczki są pomijane. Tabela uwzględnia ustawienia sekcji raportu Sales dotyczące ukrywania pozycji i cen. Jeśli przebieg nie zawiera zapisanych pozycji, tabela się nie pojawi. Późniejsze zmiany zamówienia nie zmienią zapisanych pozycji.

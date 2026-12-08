@@ -285,3 +285,11 @@ In Query Objects select Sales orders, one field from the first record, and Total
 In the email subject, message text or a shared block, enter `{{journey.last_order_total|money}}`. An order of EUR 1234.5 appears as 1 234,50 € for a contact whose locale attribute is ru_RU. JPY 0 appears as 0 ¥. The default locale is en_US. Choose the enrollment in Preview to see the result.
 
 For an earlier journey with a known currency, use a fixed code such as `{{journey.last_order_total|money:EUR}}`. This displays the amount in EUR without converting it. For event or API data, send the amount and its currency together, for example last_order_total and last_order_total_currency. An absent amount, missing currency or unrecognized currency code gives empty text.
+
+## Send an itemized order confirmation
+
+In Query Objects select Sales orders, one field from the first record and Total amount. Set the journey attribute to last_order_total and enable Save order items for email. The step saves the items, currency and numeric total together from the order selected by the query.
+
+On the Message tab, place `{{journey.last_order_total_lines|order_lines}}` in its own paragraph. Use `{{journey.last_order_total|money}}` below it for the order total. If you choose a different journey attribute name, replace last_order_total in both placeholders. On Preview, select a profile and one of its journeys to see the receipt.
+
+The table displays the sales line description, ordered quantity, unit price and line total after discounts and taxes, in order currency. Free items show zero. Sections, notes and down payments are omitted. The table respects the Sales report’s section settings for hidden items and prices. A journey with no saved items shows no table. Changes to a Sales order after the query leave the captured items intact.
