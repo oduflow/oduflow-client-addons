@@ -51,7 +51,7 @@ class Profile(models.Model):
                 """
                 INSERT INTO oducustomer_changed_profile(profile_id,after_campaign)
                 SELECT p,0 FROM unnest(%s::int[]) p
-                WHERE EXISTS(SELECT 1 FROM oducustomer_campaign WHERE state='running' AND trigger='segment' AND segment_frequency='once')
+                WHERE EXISTS(SELECT 1 FROM oducustomer_campaign WHERE state='running' AND trigger='segment' AND segment_frequency='once' AND NOT coalesce(exit_on_segment_leave,false))
                 ON CONFLICT(profile_id) DO UPDATE SET after_campaign=0
             """,
                 [self.ids],
@@ -217,9 +217,9 @@ class Campaign(models.Model):
             SQL(
                 """
                 WITH added AS (
-                    INSERT INTO oducustomer_journey (campaign_id,profile_id,position,due,state,request_id,entry_event_id,entry_date,repeat_event_id,segment_entry_id,create_date)
-                    SELECT %s,id,0,%s,'waiting',%s,%s,%s,%s,%s,statement_timestamp() AT TIME ZONE 'UTC' FROM (%s) members
-                    ON CONFLICT (campaign_id,profile_id,request_id,entry_date,repeat_event_id,segment_entry_id) DO NOTHING RETURNING id,profile_id
+                    INSERT INTO oducustomer_journey (campaign_id,profile_id,position,due,state,request_id,entry_event_id,entry_date,repeat_event_id,segment_entry_id,segment_single,create_date)
+                    SELECT %s,id,0,%s,'waiting',%s,%s,%s,%s,%s,%s,statement_timestamp() AT TIME ZONE 'UTC' FROM (%s) members
+                    ON CONFLICT DO NOTHING RETURNING id,profile_id
                 )
                 SELECT count(*), json_agg(json_build_array(id,profile_id)) FILTER (
                     WHERE %s OR profile_id IN (SELECT id FROM oducustomer_profile WHERE trace_enabled OR trace_until > %s)
@@ -234,6 +234,7 @@ class Campaign(models.Model):
                 if entry_event_id and self.event_frequency == "each_event"
                 else None,
                 SQL("members.segment_entry_id") if segment_entries else SQL("NULL"),
+                segment_entries and self.segment_frequency == "once",
                 members,
                 active(self),
                 fields.Datetime.now(),
@@ -343,6 +344,7 @@ class Delivery(models.Model):
                 ("state", "=", "running"),
                 ("trigger", "=", "segment"),
                 ("segment_frequency", "=", "once"),
+                ("exit_on_segment_leave", "=", False),
                 ("id", ">", rows[0][2]),
             ],
             order="id",
@@ -387,7 +389,10 @@ class Delivery(models.Model):
         )
         if profiles:
             campaign = campaigns.browse(cid)
-            if campaign.segment_frequency == "each_entry":
+            if (
+                campaign.segment_frequency == "each_entry"
+                or campaign.exit_on_segment_leave
+            ):
                 campaign._record_segment_edges(profiles)
             else:
                 campaign._enroll(profiles)

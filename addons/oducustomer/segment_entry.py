@@ -6,6 +6,7 @@ from odoo import api, fields, models
 from odoo.tools import SQL
 
 from .admission import PAGE
+from .trace_log import scoped
 
 
 class SegmentEntry(models.Model):
@@ -23,19 +24,20 @@ class SegmentEntry(models.Model):
     entered_at = fields.Datetime(required=True)
     left_at = fields.Datetime()
     pending = fields.Boolean()
+    exit_pending = fields.Boolean()
     source_journey_id = fields.Many2one("oducustomer.journey", ondelete="restrict")
     _number = models.Constraint(
         "UNIQUE(campaign_id,profile_id,number)", "Already recorded."
     )
     _current = models.UniqueIndex("(campaign_id,profile_id) WHERE left_at IS NULL")
-    _pending = models.Index("(id) WHERE pending")
+    _pending = models.Index("(id) WHERE pending OR exit_pending")
 
     @api.model
     def _consume_page(self):
         rows = self.env.execute_query(
             SQL(
                 """SELECT id,campaign_id FROM oducustomer_segment_entry
-                WHERE pending ORDER BY id LIMIT %s FOR UPDATE SKIP LOCKED""",
+                WHERE pending OR exit_pending ORDER BY id LIMIT %s FOR UPDATE SKIP LOCKED""",
                 PAGE,
             )
         )
@@ -52,18 +54,37 @@ class SegmentEntry(models.Model):
             )
             members = SQL(
                 """SELECT profile_id AS id,id AS segment_entry_id FROM oducustomer_segment_entry
-                            WHERE id=ANY(%s) AND profile_id IN (%s)""",
+                            WHERE id=ANY(%s) AND pending AND profile_id IN (%s) %s""",
                 ids,
                 eligible,
+                SQL("""AND NOT EXISTS (SELECT FROM oducustomer_segment_entry earlier
+                          WHERE earlier.campaign_id=oducustomer_segment_entry.campaign_id
+                          AND earlier.profile_id=oducustomer_segment_entry.profile_id AND earlier.pending
+                          AND earlier.number<oducustomer_segment_entry.number)""")
+                if campaign.segment_frequency == "once"
+                else SQL(""),
             )
             campaign._insert_members(
                 members,
                 max(campaign.starts_at, fields.Datetime.now()),
                 segment_entries=True,
             )
+            if campaign.exit_on_segment_leave:
+                journeys = (
+                    self.env["oducustomer.journey"]
+                    .sudo()
+                    .search(
+                        [
+                            ("segment_entry_id", "in", ids),
+                            ("segment_entry_id.left_at", "!=", False),
+                            ("state", "not in", ["done", "exit"]),
+                        ]
+                    )
+                )
+                journeys._exit_left_segment()
         if rows:
             self.env.cr.execute(
-                "UPDATE oducustomer_segment_entry SET pending=false WHERE id=ANY(%s)",
+                "UPDATE oducustomer_segment_entry SET pending=false,exit_pending=false WHERE id=ANY(%s)",
                 [[i for i, _ in rows]],
             )
         return bool(rows)
@@ -79,8 +100,13 @@ class Campaign(models.Model):
         required=True,
     )
 
+    exit_on_segment_leave = fields.Boolean(
+        string="Exit on leaving segment",
+        help="End the active journey when the contact leaves this campaign’s segment.",
+    )
+
     _recurring_segments = models.Index(
-        "(segment_id,id) WHERE state='running' AND trigger='segment' AND segment_frequency='each_entry'"
+        "(segment_id,id) WHERE state='running' AND trigger='segment' AND (segment_frequency='each_entry' OR exit_on_segment_leave)"
     )
 
     def _segment_consent_domain(self):
@@ -98,7 +124,9 @@ class Campaign(models.Model):
             [
                 ("state", "=", "running"),
                 ("trigger", "=", "segment"),
+                "|",
                 ("segment_frequency", "=", "each_entry"),
+                ("exit_on_segment_leave", "=", True),
             ]
         )
         source = self.env.context.get("oducustomer_source_journey")
@@ -145,7 +173,7 @@ class Campaign(models.Model):
             SQL(
                 """
             WITH members AS MATERIALIZED (%s), closed AS (
-                UPDATE oducustomer_segment_entry e SET left_at=statement_timestamp() AT TIME ZONE 'UTC'
+                UPDATE oducustomer_segment_entry e SET left_at=statement_timestamp() AT TIME ZONE 'UTC', exit_pending=%s
                  WHERE e.campaign_id=%s AND e.left_at IS NULL %s
                    AND NOT EXISTS (SELECT FROM members m WHERE m.id=e.profile_id)
             )
@@ -158,6 +186,7 @@ class Campaign(models.Model):
              ORDER BY m.id ON CONFLICT DO NOTHING
             """,
                 members,
+                self.exit_on_segment_leave,
                 self.id,
                 scope,
                 self.id,
@@ -168,6 +197,8 @@ class Campaign(models.Model):
                 self.id,
             )
         )
+
+        self.env["oducustomer.segment.entry"].invalidate_model(["left_at"], flush=False)
 
 
 class Segment(models.Model):
@@ -196,12 +227,83 @@ class Journey(models.Model):
     segment_entry_id = fields.Many2one(
         "oducustomer.segment.entry", readonly=True, copy=False, ondelete="restrict"
     )
+    segment_single = fields.Boolean(readonly=True, copy=False)
+    _single_segment_journey = models.UniqueIndex(
+        "(campaign_id,profile_id) WHERE segment_single"
+    )
+    _journey_interval = models.Index(
+        "(segment_entry_id) WHERE segment_entry_id IS NOT NULL"
+    )
     segment_entry_number = fields.Integer(
         related="segment_entry_id.number", string="Entry no."
     )
     segment_entered_at = fields.Datetime(
         related="segment_entry_id.entered_at", string="Entered at"
     )
+
+    def _exit_left_segment(self):
+        if not self:
+            return
+        deliveries = (
+            self.env["oducustomer.delivery"]
+            .sudo()
+            .search(
+                [
+                    ("journey_id", "in", self.ids),
+                    ("state", "in", ["draft", "pending", "claimed"]),
+                ]
+            )
+        )
+        if deliveries:
+            deliveries.write(
+                dict(
+                    state="skipped",
+                    detail=self.env._("Contact left the campaign segment."),
+                    finished_at=fields.Datetime.now(),
+                )
+            )
+            for position, items in deliveries.grouped("step_sequence").items():
+                items.journey_id.visit_ids.filtered(
+                    lambda v: v.position == position
+                ).write({"outcome": "skipped"})
+        for left_at, journeys in self.grouped(
+            lambda j: j.segment_entry_id.left_at
+        ).items():
+            journeys.write(
+                dict(
+                    state="exit",
+                    exit_reason="segment",
+                    ended_at=left_at,
+                    wait_deadline=False,
+                )
+            )
+            for journey in journeys:
+                scoped(
+                    "journey.exit",
+                    journey=journey,
+                    reason="left_segment",
+                    segment_id=journey.campaign_id.segment_id.id,
+                )
+
+    def _stop_for_segment_exit(self, *, lock=False):
+        if (
+            not self
+            or not self.campaign_id.exit_on_segment_leave
+            or not self.segment_entry_id
+        ):
+            return False
+        if self.state == "exit":
+            return True
+        if lock:
+            # Serialize the authorization boundary with the membership transaction.
+            self.env.cr.execute(
+                "SELECT id FROM oducustomer_segment_entry WHERE id=%s FOR SHARE",
+                [self.segment_entry_id.id],
+            )
+        if self.state != "done" and self.segment_entry_id.left_at:
+            self._exit_left_segment()
+            return True
+        return False
 
 
 class Event(models.Model):

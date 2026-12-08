@@ -60,9 +60,12 @@ class Delivery(models.Model):
     def _policy(self):
         return self._published_step().get("policy", {})
 
-    def _skip_step(self, reason, *, exit_journey=False):
+    def _skip_step(self, reason, *, exit_reason=False):
         scoped(
-            "delivery.skipped", delivery=self, exit_journey=exit_journey, reason=reason
+            "delivery.skipped",
+            delivery=self,
+            exit_journey=bool(exit_reason),
+            reason=reason,
         )
         self.write(
             dict(state="skipped", detail=reason, finished_at=fields.Datetime.now())
@@ -74,7 +77,8 @@ class Delivery(models.Model):
             )
             j.write(
                 dict(
-                    state="exit" if exit_journey else "waiting",
+                    state="exit" if exit_reason else "waiting",
+                    exit_reason=exit_reason,
                     due=fields.Datetime.now(),
                 )
             )
@@ -92,6 +96,8 @@ class Delivery(models.Model):
         )
         if self.env.cr.fetchone():
             delivery = self.sudo()
+            if delivery.journey_id._stop_for_segment_exit():
+                return True
             delivery.write(
                 dict(reviewed_by=self.env.uid, reviewed_at=fields.Datetime.now())
             )

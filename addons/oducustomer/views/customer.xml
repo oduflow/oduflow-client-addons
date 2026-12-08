@@ -66,6 +66,7 @@
                             <field name="trigger" readonly="state != 'draft'" />
                             <field name="trigger_event" readonly="state != 'draft'" invisible="trigger != 'event'" />
                             <field name="segment_frequency" invisible="trigger != 'segment'" readonly="state != 'draft'"/>
+                            <field name="exit_on_segment_leave" invisible="trigger != 'segment'" readonly="state != 'draft'"/>
                             <field name="event_frequency" invisible="trigger != 'event'" readonly="state != 'draft'"/>
                             <label for="trace_until" string="Trace campaign"/>
                             <div class="d-flex flex-column align-items-start gap-1">
@@ -399,7 +400,7 @@
         <field name="arch" type="xml">
             <form create="0" edit="0"><sheet>
             <div class="oe_title"><h1><field name="profile_id"/></h1></div>
-            <group><group><field name="campaign_id"/></group><group><field name="state"/><field name="due"/><field name="wait_deadline" invisible="not wait_deadline"/></group></group>
+            <group><group><field name="campaign_id"/></group><group><field name="state"/><field name="due" invisible="state in ('done','exit')"/><field name="wait_deadline" invisible="not wait_deadline or state in ('done','exit')"/><field name="ended_at" invisible="not ended_at"/><field name="exit_reason" invisible="not exit_reason"/></group></group>
             <field name="has_batch" invisible="1"/><field name="has_named_routes" invisible="1"/><field name="has_emitted_events" invisible="1"/><separator string="Workflow path"/>
             <field name="visit_ids" nolabel="1"><list create="0" delete="0">
                 <field name="position"/><field name="label"/><field name="outcome" widget="badge"/><field name="route_name" column_invisible="not parent.has_named_routes"/><field name="emitted_event_id" column_invisible="not parent.has_emitted_events"/><field name="batch_summary" optional="show" column_invisible="not parent.has_batch"/><field name="create_date" string="Evaluated at"/>

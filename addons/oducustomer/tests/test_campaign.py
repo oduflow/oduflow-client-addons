@@ -2169,6 +2169,88 @@ class TestEmailCampaign(TransactionCase):
         once._enroll(self.profile)
         self.assertEqual(len(once.journey_ids), 1)
 
+    def test_segment_exit_wait_and_quick_return(self):
+        def publish(frequency, exit_on_leave):
+            campaign = self.campaign(
+                [dict(kind="wait", min_minutes=30, max_minutes=30), self.email()],
+                trigger="segment",
+                segment_frequency=frequency,
+                exit_on_segment_leave=exit_on_leave,
+            )
+            campaign.action_schedule()
+            return campaign
+
+        once = publish("once", True)
+        recurring = publish("each_entry", True)
+        keep = publish("each_entry", False)
+        self.delivery.claim_batch(include_progress=True)
+        old = recurring.journey_ids
+        self.assertEqual(old.parked_step, 1)
+        self.segment.write({"profile_ids": [Command.unlink(self.profile.id)]})
+        self.segment.write({"profile_ids": [Command.link(self.profile.id)]})
+        self.delivery.claim_batch(include_progress=True)
+        self.assertEqual(old.state, "exit")
+        self.assertEqual(old.exit_reason, "segment")
+        self.assertEqual(old.ended_at, old.segment_entry_id.left_at)
+        self.assertEqual(old.parked_step, 0)
+        self.assertEqual(once.journey_ids.state, "exit")
+        self.assertEqual((recurring.journey_ids - old).state, "waiting")
+        self.assertEqual(keep.journey_ids.mapped("state"), ["waiting", "waiting"])
+        self.assertFalse((once | recurring | keep).delivery_ids)
+
+    def test_segment_exit_claim_draft_and_authorized_receipt(self):
+        def publish(mode):
+            campaign = self.campaign(
+                [dict(self.email(), send_mode=mode), self.email()],
+                trigger="segment",
+                exit_on_segment_leave=True,
+            )
+            campaign.action_schedule()
+            return campaign
+
+        claimed = publish("auto")
+        authorized = publish("auto")
+        draft = publish("draft")
+        batch = self.delivery.claim_batch(include_progress=True)["jobs"]
+        jobs = {job["id"]: job["claim"] for job in batch}
+        d = authorized.delivery_ids
+        self.assertTrue(self.delivery.authorize_send(d.id, jobs[d.id]))
+        self.segment.write({"profile_ids": [Command.unlink(self.profile.id)]})
+        before = claimed.delivery_ids
+        self.assertFalse(self.delivery.authorize_send(before.id, jobs[before.id]))
+        draft.delivery_ids.action_approve_email()
+        self.delivery.finish(d.id, jobs[d.id], "accepted")
+        self.delivery.claim_batch(include_progress=True)
+        for campaign in (claimed, authorized, draft):
+            self.assertEqual(campaign.journey_ids.exit_reason, "segment")
+            self.assertEqual(campaign.journey_ids.state, "exit")
+            self.assertEqual(len(campaign.delivery_ids), 1)
+        self.assertEqual(d.state, "accepted")
+        self.assertEqual(
+            (before | draft.delivery_ids).mapped("state"), ["skipped", "skipped"]
+        )
+
+    def test_segment_exit_during_own_step(self):
+        campaign = self.campaign(
+            [
+                dict(
+                    kind="segment_update",
+                    target_segment_id=self.segment.id,
+                    membership_action="remove",
+                ),
+                self.email(),
+            ],
+            trigger="segment",
+            exit_on_segment_leave=True,
+        )
+        campaign.action_schedule()
+        self.delivery.claim_batch(include_progress=True)
+        self.assertEqual(campaign.journey_ids.exit_reason, "segment")
+        self.assertEqual(
+            campaign.journey_ids.visit_ids.mapped("outcome"), ["segment_removed"]
+        )
+        self.assertFalse(campaign.delivery_ids)
+
     def test_dynamic_segment_reentry_and_rule_changes(self):
         campaign = self.campaign(trigger="segment", segment_frequency="each_entry")
         campaign.segment_id = self.env["oducustomer.segment"].create(

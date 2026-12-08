@@ -118,8 +118,10 @@ class Journey(models.Model):
         if not row:
             return False
         journey = self.browse(row[0])
+        if journey._stop_for_segment_exit(lock=True):
+            return True
         if not journey._eligible():
-            journey.state = "exit"
+            journey.write(dict(state="exit", exit_reason="consent"))
             return True
         step = journey.campaign_id.revision[journey.position]
         if not journey.batch_prepared:
@@ -203,6 +205,6 @@ class Journey(models.Model):
                 step=self.position + 1,
                 outcome=outcome,
             )
-            if self.state == "exit":
+            if self.state == "exit" or self._stop_for_segment_exit():
                 break
         return affected

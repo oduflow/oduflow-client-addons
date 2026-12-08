@@ -286,7 +286,9 @@ class Event(models.Model):
                     reason="goal_event",
                     event_id=inserted[0],
                 )
-            waiting.write({"state": "exit"})
+            waiting.filtered(lambda j: not j._stop_for_segment_exit()).write(
+                {"state": "exit", "exit_reason": "goal"}
+            )
             self.env["oducustomer.delivery"]._wake()
             return self.browse(inserted[0])
         if journey:
@@ -618,7 +620,9 @@ class Campaign(models.Model):
             }
         )
         scoped("campaign.published", campaign=self, trigger=self.trigger)
-        if self.trigger == "segment" and self.segment_frequency == "each_entry":
+        if self.trigger == "segment" and (
+            self.segment_frequency == "each_entry" or self.exit_on_segment_leave
+        ):
             self._record_segment_edges()
         elif self.trigger in ("audience", "segment"):
             self._freeze_audience()
@@ -857,7 +861,23 @@ class Journey(models.Model):
         "Already enrolled.",
     )
 
+    ended_at = fields.Datetime(string="Ended at", readonly=True, copy=False)
+    exit_reason = fields.Selection(
+        [
+            ("segment", "Left campaign segment"),
+            ("goal", "Campaign exit event received"),
+            ("consent", "Campaign consent withdrawn"),
+            ("recipient", "Recipient address changed"),
+            ("skipped", "Email skipped by service"),
+        ],
+        string="Exit reason",
+        readonly=True,
+        copy=False,
+    )
+
     def write(self, values):
+        if values.get("state") in ("exit", "done"):
+            values = {"ended_at": fields.Datetime.now(), **values}
         if values.get("state") in ("waiting", "exit", "done"):
             values = {"parked_step": 0, **values}
         return super().write(values)
@@ -904,6 +924,8 @@ class Journey(models.Model):
         return values
 
     def _advance(self, now):
+        if self.state != "waiting" or self._stop_for_segment_exit(lock=True):
+            return
         self = self.with_context(oducustomer_source_journey=self)
         campaign = self.campaign_id
         revision = campaign.revision
@@ -934,7 +956,12 @@ class Journey(models.Model):
                 journey=self,
                 reason="goal_event" if campaign.goal_event in events else "ineligible",
             )
-            self.state = "exit"
+            self.write(
+                dict(
+                    state="exit",
+                    exit_reason="goal" if campaign.goal_event in events else "consent",
+                )
+            )
             return
         due = self.due
         offset = self.position
@@ -1052,6 +1079,8 @@ class Journey(models.Model):
                 port=port,
                 next_step=following + 1 if following < len(revision) else 0,
             )
+            if kind in ("person", "segment_update", "send_event"):
+                self._stop_for_segment_exit()
             if "label" in step:
                 self.env["oducustomer.visit"].create(
                     dict(
@@ -1067,7 +1096,7 @@ class Journey(models.Model):
                         else 0,
                     )
                 )
-            if outcome == "emitted" and self.state == "exit":
+            if self.state == "exit":
                 return
             if outcome == "visited" and kind == "wait":
                 due += timedelta(
@@ -1259,6 +1288,8 @@ class Delivery(models.Model):
             )
             self.env["oducustomer.journey"].sudo().browse(
                 [r[0] for r in self.env.cr.fetchall() if r[0]]
+            ).filtered(
+                lambda j: j.state != "exit" and not j._stop_for_segment_exit()
             ).write({"state": "review"})
             stale.invalidate_recordset(["state", "detail", "finished_at"], flush=False)
         self.env.cr.execute(
@@ -1274,12 +1305,14 @@ class Delivery(models.Model):
         )
         batch = []
         for record in deliveries.browse([row[0] for row in self.env.cr.fetchall()]):
+            if record.journey_id._stop_for_segment_exit():
+                continue
             profile = record.profile_id
             if not profile.subscribed or (
                 record.journey_id and not record.journey_id._eligible()
             ):
                 record._skip_step(
-                    self.env._("Campaign consent withdrawn."), exit_journey=True
+                    self.env._("Campaign consent withdrawn."), exit_reason="consent"
                 )
                 continue
             token = uuid.uuid4().hex
@@ -1336,6 +1369,8 @@ class Delivery(models.Model):
         if not self.env.cr.fetchone():
             return False
         delivery = self.sudo().browse(delivery_id)
+        if delivery.journey_id._stop_for_segment_exit(lock=True):
+            return False
         if (
             delivery.recipient_email != delivery.profile_id.email
             or not delivery.profile_id.subscribed
@@ -1343,7 +1378,9 @@ class Delivery(models.Model):
         ):
             delivery._skip_step(
                 self.env._("Recipient address or campaign consent changed."),
-                exit_journey=True,
+                exit_reason="recipient"
+                if delivery.recipient_email != delivery.profile_id.email
+                else "consent",
             )
             return False
         goal = delivery.campaign_id.goal_event
@@ -1351,7 +1388,7 @@ class Delivery(models.Model):
             [("profile_id", "=", delivery.profile_id.id), ("name", "=", goal)], limit=1
         ):
             delivery._skip_step(
-                self.env._("Campaign exit event received."), exit_journey=True
+                self.env._("Campaign exit event received."), exit_reason="goal"
             )
             return False
         now = fields.Datetime.now()
@@ -1404,8 +1441,14 @@ class Delivery(models.Model):
                 "unknown": "review",
                 "failed": "review",
             }[outcome]
-            self.env["oducustomer.journey"].sudo().browse(row[0]).write(
-                dict(state=state, due=fields.Datetime.now())
-            )
+            journey = self.env["oducustomer.journey"].sudo().browse(row[0])
+            if journey.state != "exit" and not journey._stop_for_segment_exit():
+                journey.write(
+                    dict(
+                        state=state,
+                        due=fields.Datetime.now(),
+                        exit_reason="skipped" if state == "exit" else False,
+                    )
+                )
             self._wake()
         return True
