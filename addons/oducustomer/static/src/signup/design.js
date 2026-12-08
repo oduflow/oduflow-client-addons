@@ -10,7 +10,7 @@ class FormColor extends CharField {
 
     static template = xml`
         <div class="d-flex gap-2 align-items-center">
-            <input type="color" class="form-control-color border-0 p-0" style="width:2.4rem;height:1.75rem"
+            <input type="color" class="form-control-color border rounded p-0" style="width:2.4rem;height:1.75rem"
                 t-att-aria-label="this.props.record.fields[this.props.name].string"
                 t-att-value="this.formattedValue" t-att-disabled="this.props.readonly"
                 t-on-change="this.pickColor"/>
@@ -26,7 +26,7 @@ class FormPreview extends Component {
 
     get form() { return this.props.record.data; }
     get inputStyle() {
-        return `background:${this.color("input_background")};color:${this.color("input_text")};border:1px solid ${this.color("input_border")}`;
+        return `min-height:2.1rem;background:${this.color("input_background")};color:${this.color("input_text")};border:1px solid ${this.color("input_border")}`;
     }
     get buttonStyle() {
         return `background:${this.color("button_background")};color:${this.color("button_text")}`;
