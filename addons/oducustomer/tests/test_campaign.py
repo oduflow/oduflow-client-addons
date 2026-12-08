@@ -1942,6 +1942,38 @@ class TestEmailCampaign(TransactionCase):
                          ("America/New_York", "fixed", "Europe/Chisinau"))
         self.assertFalse(campaign.journey_ids or campaign.delivery_ids)
 
+    def test_signup_confirmation_maps_fields_before_admission(self):
+        form = self.env["oducustomer.signup.form"].create(dict(
+            name="Webinar", published=True, field_ids=[
+                Command.create(dict(name="Company", key="company", mandatory=True)),
+                Command.create(dict(name="Role", key="role")),
+            ],
+        ))
+        campaign = self.campaign(trigger="form", segment_id=False, signup_form_id=form.id)
+        campaign.action_schedule()
+        params = dict(form_key=form.public_key, version=form._definition()["version"],
+                      ticket="1" * 64, email=self.profile.email, attributes={"company": "Acme"})
+        self.profile.write(dict(subscribed=False, attributes={"role":"Editor"}))
+        self.assertEqual(self.delivery.confirm_signup(**dict(params, attributes={})), "invalid")
+        self.assertEqual(self.delivery.confirm_signup(**dict(params, attributes={"external_id":"id"})), "invalid")
+        self.assertFalse(campaign.journey_ids)
+        self.assertEqual(self.delivery.confirm_signup(**params), "confirmed")
+        self.assertEqual(self.profile.attributes, {"company":"Acme","role":"Editor"})
+        self.assertEqual(campaign.journey_ids.profile_id, self.profile)
+        self.profile.subscribed = False
+        self.assertEqual(self.delivery.confirm_signup(**params), "confirmed")
+        self.assertFalse(self.profile.subscribed)
+        self.assertEqual(len(campaign.journey_ids), 1)
+        new = dict(params, email="new-signup@example.test", ticket="2"*64)
+        self.assertEqual(self.delivery.confirm_signup(**new), "confirmed")
+        self.assertEqual(len(campaign.journey_ids), 2)
+        form.description = "Updated form"
+        self.assertEqual(self.delivery.confirm_signup(**dict(new,ticket="3"*64)), "changed")
+        form.published = False
+        self.assertNotIn(form.public_key, self.delivery.signup_catalog()["forms"])
+        with self.assertRaises(AccessError):
+            self.delivery.with_user(self.env.ref("base.public_user")).confirm_signup(**params)
+
     def test_calendar_boundaries(self):
         from datetime import datetime
         from ..conditions import opening_minute

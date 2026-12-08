@@ -161,7 +161,7 @@ class Delivery(models.Model):
 
     @api.model
     def service_settings(
-        self, pending_events=None, oldest_age_seconds=None, confirmed_per_minute=None
+        self, pending_events=None, oldest_age_seconds=None, confirmed_per_minute=None, include_signup_forms=False
     ):
         self._worker()
         if pending_events is not None:
@@ -193,6 +193,7 @@ class Delivery(models.Model):
             )
         config = self.env.ref("oducustomer.service_config").sudo()
         return dict(
+            **({"signup_catalog": self.signup_catalog()} if include_signup_forms else {}),
             connections=config.connections,
             batch_size=config.batch_size,
             interval=config.interval,

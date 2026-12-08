@@ -19,3 +19,4 @@ from . import workflow_batch
 from . import people
 from . import workflow_summary
 from . import segment_entry
+from . import signup

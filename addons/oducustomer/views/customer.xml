@@ -81,7 +81,8 @@
                     <group>
                         <group string="Audience">
                                 <field name="track_engagement" readonly="state != 'draft'"/>
-                            <field name="segment_id" readonly="state != 'draft'" />
+                            <field name="segment_id" readonly="state != 'draft'" invisible="trigger == 'form'" required="trigger != 'form'"/>
+                            <field name="signup_form_id" readonly="state != 'draft'" invisible="trigger != 'form'" required="trigger == 'form'"/>
                             <field name="topic_id" readonly="state != 'draft'" />
                         </group>
                         <group string="Schedule">

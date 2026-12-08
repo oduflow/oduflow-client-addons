@@ -10,6 +10,7 @@ import secrets
 import time
 
 from aiohttp import web
+from signup import SignupPages
 
 HEADERS = {
     "Cache-Control": "private, no-store",
@@ -57,8 +58,10 @@ class Gateway:
         self.pending = deque()
         self.cache = OrderedDict()
         self.waiters = 0
+        self.signup = SignupPages(self)
 
     def routes(self, app):
+        self.signup.routes(app)
         path = r"/oducustomer/preferences/{token:[A-Za-z0-9_-]{43}}"
         app.router.add_get(path, self.preferences)
         app.router.add_post(path, self.preferences)
@@ -131,7 +134,9 @@ class Gateway:
                     if not waiter.done():
                         waiter.set_result(states.get(token))
                 return
-            if op == "save":
+            if op == "confirm_signup":
+                result = await rpc("confirm_signup", args)
+            elif op == "save":
                 result = await rpc("save_preferences", args)
                 self.remember(args["token"], result.get("state"))
             else:

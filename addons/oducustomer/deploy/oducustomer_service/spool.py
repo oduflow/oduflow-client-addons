@@ -18,11 +18,15 @@ PIXEL = bytes.fromhex(
 )
 
 
-class Store:
+from signup import SignupStore, SCHEMA
+
+
+class Store(SignupStore):
     def __init__(self, path):
         self.db = sqlite3.connect(path)
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("PRAGMA synchronous=FULL")
+        self.db.executescript(SCHEMA)
         self.db.executescript("""
             CREATE TABLE IF NOT EXISTS ingress(
                 receipt TEXT PRIMARY KEY, actor TEXT NOT NULL, scope TEXT NOT NULL, request_key TEXT NOT NULL,

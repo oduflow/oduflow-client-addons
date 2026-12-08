@@ -160,7 +160,7 @@ async def run():
     bus_ready = asyncio.Event()
     bus = {}
     refresh_at = flush_at = settings_at = catalog_at = claim_at = 0
-    summary_at = 0
+    summary_at = signup_at = 0
     trace_ack = []
     config = dict(connections=1, batch_size=250, interval=5)
     timeout = aiohttp.ClientTimeout(total=30)
@@ -251,6 +251,7 @@ async def run():
 
         async with asyncio.TaskGroup() as tasks:
             tasks.create_task(listen())
+            tasks.create_task(gateway.signup.send_mail(MAILPIT))
             smtp = None
             sending = {}
             retry_ingress_at = 0
@@ -302,10 +303,13 @@ async def run():
                             )
                             more_ingress = True
                     if loop.time() >= settings_at:
-                        config = await rpc(
-                            "service_settings",
-                            await spool.call("queue_report"),
-                        )
+                        report = await spool.call("queue_report")
+                        report["include_signup_forms"] = loop.time() >= signup_at
+                        config = await rpc("service_settings", report)
+                        if catalog := config.get("signup_catalog"):
+                            signup_at = loop.time() + 30
+                            gateway.signup.forms = catalog["forms"]
+                            gateway.signup.origin = (catalog["origin"] or "").rstrip("/")
                         if config["connections"] != client.connector.limit:
                             # No RPCs are in flight between waves. Retire excess idle connections.
                             await client.close()

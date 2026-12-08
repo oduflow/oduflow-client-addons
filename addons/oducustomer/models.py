@@ -533,7 +533,7 @@ class Campaign(models.Model):
 
     name = fields.Char(required=True)
     segment_id = fields.Many2one(
-        "oducustomer.segment", required=True, ondelete="restrict"
+        "oducustomer.segment", ondelete="restrict"
     )
     starts_at = fields.Datetime(required=True, default=fields.Datetime.now)
     step_ids = fields.One2many("oducustomer.step", "campaign_id", copy=True)
@@ -552,9 +552,15 @@ class Campaign(models.Model):
             ("segment", "Enter segment"),
             ("date", "Contact attribute date"),
             ("api", "API request"),
+            ("form", "Confirmed signup form"),
         ],
         default="audience",
         required=True,
+    )
+    signup_form_id = fields.Many2one("oducustomer.signup.form", string="Signup form", ondelete="restrict")
+    _trigger_audience = models.Constraint(
+        "CHECK ((trigger='form' AND signup_form_id IS NOT NULL) OR (trigger!='form' AND segment_id IS NOT NULL))",
+        "Choose a signup form for confirmed form entry or a segment for other triggers.",
     )
     trigger_event = fields.Char()
     event_frequency = fields.Selection(
