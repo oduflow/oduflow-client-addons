@@ -85,3 +85,5 @@ For recurring segment campaigns, Odoo records membership changes from profile an
 A contact needs global consent and any required topic at entry, admission and email authorization. Renewing consent while still in the segment does not by itself start another journey unless consent is part of the segment rule. A workflow cannot restart a campaign already in its own chain of event and segment entries.
 
 Exit on leaving segment applies to both frequencies of Enter segment campaigns. Pending departures survive a service interruption. Leaving cancels drafts and email awaiting send authorization. A message already authorized can still reach SMTP, and its receipt updates the delivery record. The closed journey sends no follow-up. Earlier journeys retain the outcome information available when they ended.
+
+The existing minute summary calculates distinct exited contacts per published step. Opening the diagram reads the saved counts. The contact list reads current records and may show newer exits. Only exits with a recorded step contribute. Exits before the first step, between steps and historical exits without a recorded location have no step attribution.

@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=373fdd4790d4 lang=pl -->
+<!-- i18n source=user_guide.md sha=16e3088f4dbf lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -216,3 +216,5 @@ W kampanii z wyzwalaczem Enter segment przed publikacją wybierz On every segmen
 Na karcie Participants sprawdzisz numer i czas wejścia dla każdego przebiegu. Ta sama osoba może pojawić się dwukrotnie, jeśli w dwóch różnych momentach weszła do segmentu ręcznego lub dynamicznego. Domyślnie po opuszczeniu segmentu rozpoczęty przebieg trwa nadal. Wejście bez wymaganej zgody może pozostawić lukę w numeracji.
 
 Aby zatrzymać przypomnienia po opuszczeniu segmentu, przed publikacją włącz Exit on leaving segment. Jeśli na przykład klient opłaci fakturę podczas oczekiwania i opuści segment zalegających z płatnością, przebieg zakończy się i następna wiadomość zostanie pominięta. Na karcie Participants otwórz View path. Pola Ended at i Exit reason pokazują czas i przyczynę zakończenia. Po powrocie kontakt rozpocznie nowy przebieg tylko w trybie On every segment entry.
+
+Na karcie Participants otwórz View path, aby sprawdzić numer i nazwę kroku, na którym zakończył się przebieg. Na opublikowanym schemacie krok z zarejestrowanymi wyjściami pokazuje licznik Exited here. Kliknij go, aby zobaczyć kontakty, liczbę zakończonych tam przebiegów każdego kontaktu oraz czas ostatniego wyjścia. Kontakt, który dwukrotnie wyszedł na tym samym kroku, jest liczony na karcie raz.

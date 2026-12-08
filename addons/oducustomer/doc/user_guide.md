@@ -215,3 +215,5 @@ For an Enter segment campaign, choose On every segment entry under Entry frequen
 Open Participants to see the entry number and time for each journey. For example, a customer may appear twice after qualifying for a manual or dynamic segment on two separate occasions. By default, leaving the segment lets an active journey continue. An entry without the required consent can leave a gap in the numbers.
 
 To stop reminders once a contact leaves, turn on Exit on leaving segment before scheduling. For example, when a paid invoice takes a customer out of the overdue segment during a wait, that journey ends and its next email is skipped. Open Participants and click View path to see Ended at and Exit reason. A return starts a fresh journey only with On every segment entry.
+
+In Participants, open View path to see the number and name of the step where a journey exited. On a published diagram, a step with recorded exits shows an Exited here count. Click it to see the contacts, how many journeys ended there for each and their most recent exit time. A contact who exits twice at the same step counts once on the card.

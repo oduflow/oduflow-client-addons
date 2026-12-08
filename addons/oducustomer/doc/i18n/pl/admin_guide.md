@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=6245e91321b7 lang=pl -->
+<!-- i18n source=admin_guide.md sha=b79b761e3df9 lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw publiczny adres HTTPS usługi w Email service. Wszystkie odnośniki modułu przeznaczone dla odbiorców korzystają z tego adresu. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -86,3 +86,5 @@ W kampaniach z ponownym wejściem Odoo zapisuje zmiany członkostwa podczas edyc
 Kontakt musi mieć zgodę ogólną i subskrypcję wymaganego tematu przy wejściu, przy tworzeniu przebiegu oraz przed wysyłką wiadomości. Wznowienie subskrypcji podczas członkostwa samo w sobie nie uruchamia przebiegu, chyba że zgoda jest warunkiem reguły segmentu. Akcja przepływu nie może uruchomić ponownie kampanii należącej już do łańcucha wejść przez zdarzenia i segmenty, z którego pochodzi.
 
 Opcja Exit on leaving segment jest dostępna przy obu ustawieniach częstotliwości w kampaniach Enter segment. Informacje o opuszczeniu segmentu są zachowywane w razie przerwy w działaniu usługi. Wyjście anuluje szkice i wiadomości oczekujące na zatwierdzenie wysyłki. Wiadomość już dopuszczona do wysyłki może trafić do serwera SMTP. Usługa zapisze wynik dostarczenia, a zamknięty przebieg nie wyśle kolejnych wiadomości. Wcześniejsze przebiegi zachowują dane dostępne w momencie ich zakończenia.
+
+Liczbę unikatowych kontaktów, które wyszły na poszczególnych krokach, oblicza istniejące zestawienie minutowe. Schemat odczytuje zapisane wyniki, a lista kontaktów korzysta z bieżących danych i może już zawierać nowsze wyjścia. Uwzględniane są tylko wyjścia z zapisanym krokiem. Wyjścia przed pierwszym krokiem, między krokami oraz historyczne wyjścia bez zapisanej lokalizacji nie są przypisywane do kart.
