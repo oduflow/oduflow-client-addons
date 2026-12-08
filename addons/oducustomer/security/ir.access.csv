@@ -20,6 +20,7 @@ access_workflow_condition,Workflow conditions,oducustomer.condition,oducustomer.
 access_workflow_route,Workflow routes,oducustomer.route,oducustomer.group_marketer,crud,
 access_path_result,Path experiment results,oducustomer.path.result,oducustomer.group_marketer,r,
 access_assignment,Journey attribute assignment,oducustomer.assignment,oducustomer.group_marketer,crud,
+access_window_preview,Contact time window preview,oducustomer.window.preview,oducustomer.group_marketer,crud,
 access_event_preview,Workflow event preview,oducustomer.event.preview,oducustomer.group_marketer,crud,
 access_service_admin,Email service settings,oducustomer.service.config,base.group_system,ru,
 access_tracking_queue_admin,Tracking queue snapshot,oducustomer.tracking.queue,base.group_system,r,

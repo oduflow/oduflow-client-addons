@@ -276,6 +276,8 @@
                     </group>
                     <group string="Start days" col="4"><field name="mon"/><field name="tue"/><field name="wed"/><field name="thu"/><field name="fri"/><field name="sat"/><field name="sun"/></group>
                 </group>
+                <button name="action_preview_window" invisible="kind != 'window'" type="object"
+                    string="Preview for a contact" icon="fa-clock-o" class="btn btn-secondary mb-3"/>
                 <group invisible="kind != 'split'"><group string="Split criteria">
                     <field name="split_source"/><field name="split_key" invisible="split_source == 'segment'"/>
                 </group><group string="Fallback"><field name="no_id" string="All others" placeholder="Finish"
@@ -405,6 +407,27 @@
             <p>The highest conversion rate must exceed every other path’s rate by the margin for its sample size. The comparison uses a 5% family-wise error threshold.</p>
             <group string="Result" invisible="not evaluated_at"><field name="winner_route_id" invisible="not winner_route_id"/><field name="decision_summary" nolabel="1" colspan="2"/></group>
         </sheet><footer><button string="Close" special="cancel" class="btn-primary"/></footer></form></field>
+    </record>
+    <record id="view_window_preview" model="ir.ui.view">
+        <field name="name">Contact time window preview</field><field name="model">oducustomer.window.preview</field>
+        <field name="arch" type="xml">
+            <form><sheet>
+                <field name="step_id" invisible="1"/>
+                <group string="If the contact reaches this step">
+                    <field name="profile_id" placeholder="Choose a contact" options="{'no_create':True,'no_open':True}"/>
+                    <field name="arrival"/>
+                </group>
+                <group invisible="not status">
+                    <group string="Time zones">
+                        <field name="profile_zone" placeholder="Not set"/>
+                        <field name="used_zone"/><field name="source"/>
+                    </group>
+                    <group string="Expected passage">
+                        <field name="status"/><field name="local_time"/><field name="passes_at"/>
+                    </group>
+                </group>
+            </sheet><footer><button string="Close" special="cancel" class="btn-primary"/></footer></form>
+        </field>
     </record>
     <record id="view_workflow_event_preview" model="ir.ui.view">
         <field name="name">Workflow event preview</field><field name="model">oducustomer.event.preview</field>

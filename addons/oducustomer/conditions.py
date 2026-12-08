@@ -91,6 +91,27 @@ def opening_minute(utc_minute, zone_name, weekdays, start, end):
     raise ValueError("No opening in two complete weeks for a validated weekly window")
 
 
+def profile_window_zone(profile):
+    attrs = profile.attributes
+    value = attrs.get("timezone") if isinstance(attrs, dict) else None
+    return value.strip() if isinstance(value, str) else ""
+
+
+def window_passage(window, arrival, contact_zone):
+    use_contact = (
+        window.get("zone_source") == "contact" and contact_zone in window_zones()
+    )
+    zone = contact_zone if use_contact else window["zone"]
+    opening = opening_minute(
+        arrival.replace(second=0, microsecond=0),
+        zone,
+        tuple(window["days"]),
+        window["start"],
+        window["end"],
+    )
+    return zone, max(opening, arrival)
+
+
 class Rule(models.Model):
     _name = "oducustomer.condition"
     _description = "Workflow condition"
@@ -374,23 +395,106 @@ class Step(models.Model):
                 raise ValidationError(self.env._("Add a condition to Wait Until."))
             spec["timeout_minutes"] = self.timeout_minutes
         if self.kind == "window":
-            days = [n for n, day in enumerate(DAYS) if self[day]]
-            try:
-                start, end = (
-                    minute_of_day(self.window_start),
-                    minute_of_day(self.window_end, True),
-                )
-                if start == end or not days or not self.window_zone:
-                    raise ValueError()
-            except ValueError as exc:
-                raise ValidationError(
-                    self.env._(
-                        "Select days, a time zone and two different HH:MM times."
+            spec["window"] = self._window_config()
+
+    def _window_config(self):
+        days = [n for n, day in enumerate(DAYS) if self[day]]
+        try:
+            start = minute_of_day(self.window_start)
+            end = minute_of_day(self.window_end, True)
+            if start == end or not days or not self.window_zone:
+                raise ValueError()
+        except ValueError as exc:
+            raise ValidationError(
+                self.env._("Select days, a time zone and two different HH:MM times.")
+            ) from exc
+        return dict(
+            days=days,
+            zone=self.window_zone,
+            zone_source=self.window_zone_source,
+            start=start,
+            end=end,
+        )
+
+    def action_preview_window(self):
+        self.ensure_one()
+        self.check_access("read")
+        if self.kind != "window":
+            raise ValidationError(self.env._("Select a Time Window step."))
+        self._window_config()
+        return dict(
+            type="ir.actions.act_window",
+            name=self.env._("Preview Time Window"),
+            res_model="oducustomer.window.preview",
+            views=[(False, "form")],
+            target="new",
+            context={"default_step_id": self.id},
+        )
+
+
+class WindowPreview(models.TransientModel):
+    _name = "oducustomer.window.preview"
+    _description = "Contact time window preview"
+
+    step_id = fields.Many2one("oducustomer.step", required=True, readonly=True)
+    profile_id = fields.Many2one("oducustomer.profile", string="Contact", required=True)
+    arrival = fields.Datetime(
+        string="Arrival at step", required=True, default=fields.Datetime.now
+    )
+    profile_zone = fields.Char(compute="_compute_result", string="Contact time zone")
+    used_zone = fields.Char(compute="_compute_result", string="Window time zone")
+    source = fields.Selection(
+        [
+            ("fixed", "Fixed time zone"),
+            ("contact", "Contact time zone"),
+            ("missing", "Fallback · missing contact zone"),
+            ("invalid", "Fallback · invalid contact zone"),
+        ],
+        compute="_compute_result",
+        string="Rule applied",
+    )
+    status = fields.Selection(
+        [("open", "Passes on arrival"), ("wait", "Waits for the window to open")],
+        compute="_compute_result",
+    )
+    passes_at = fields.Datetime(
+        compute="_compute_result", string="Passage in your time zone"
+    )
+    local_time = fields.Char(
+        compute="_compute_result", string="Passage in window time zone"
+    )
+
+    @api.depends("step_id", "profile_id.attributes", "arrival")
+    def _compute_result(self):
+        for preview in self:
+            preview.profile_zone = preview.used_zone = preview.source = False
+            preview.status = preview.passes_at = preview.local_time = False
+            if not (preview.step_id and preview.profile_id and preview.arrival):
+                continue
+            window = preview.step_id._window_config()
+            contact_zone = profile_window_zone(preview.profile_id)
+            zone, passage = window_passage(window, preview.arrival, contact_zone)
+            source = "fixed"
+            if window["zone_source"] == "contact":
+                if contact_zone in window_zones():
+                    source = "contact"
+                else:
+                    attrs = preview.profile_id.attributes
+                    raw = attrs.get("timezone") if isinstance(attrs, dict) else None
+                    source = (
+                        "missing"
+                        if raw is None or (isinstance(raw, str) and not contact_zone)
+                        else "invalid"
                     )
-                ) from exc
-            spec["window"] = dict(
-                days=days, zone=self.window_zone, zone_source=self.window_zone_source,
-                start=start, end=end
+            preview.profile_zone = contact_zone
+            preview.used_zone = zone
+            preview.source = source
+            preview.status = "open" if passage == preview.arrival else "wait"
+            preview.passes_at = passage
+            preview.local_time = (
+                passage.replace(tzinfo=timezone.utc)
+                .astimezone(ZoneInfo(zone))
+                .isoformat(sep=" ")
             )
 
 
@@ -536,17 +640,10 @@ class Journey(models.Model):
             self.env["oducustomer.delivery"]._wake()
 
     def _window_due(self, step, now):
-        w = step["window"]
-        zone = w["zone"]
-        if w.get("zone_source") == "contact":
-            attrs = self.profile_id.attributes
-            value = attrs.get("timezone") if isinstance(attrs, dict) else None
-            if isinstance(value, str) and value.strip() in window_zones():
-                zone = value.strip()
-        return opening_minute(
-            now.replace(second=0, microsecond=0),
-            zone,
-            tuple(w["days"]),
-            w["start"],
-            w["end"],
+        window = step["window"]
+        contact_zone = (
+            profile_window_zone(self.profile_id)
+            if window.get("zone_source") == "contact"
+            else ""
         )
+        return window_passage(window, now, contact_zone)[1]

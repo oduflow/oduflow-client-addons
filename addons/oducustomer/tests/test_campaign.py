@@ -1909,6 +1909,39 @@ class TestEmailCampaign(TransactionCase):
         journey._advance(journey.due)
         self.assertEqual(campaign.delivery_ids.profile_id, self.profile)
 
+    def test_preview_window_for_contact_without_enrollment(self):
+        campaign = self.campaign(
+            [dict(kind="window", window_zone_source="contact", window_zone="Europe/Chisinau"),
+             self.email()], trigger="api",
+        )
+        step = campaign.step_ids[0]
+        action = step.action_preview_window()
+        arrival = fields.Datetime.to_datetime("2026-12-07 07:30:45")
+        for value, expected_source in (
+            ("America/New_York", "contact"), (None, "missing"),
+            ("Bad/Zone", "invalid"), (["UTC"], "invalid"),
+        ):
+            self.profile.attributes = {"timezone": value}
+            preview = self.env[action["res_model"]].new(
+                dict(step_id=step.id, profile_id=self.profile.id, arrival=arrival)
+            )
+            self.assertEqual(preview.source, expected_source)
+            if value == "America/New_York":
+                self.assertEqual((preview.status, preview.used_zone), ("wait", value))
+                self.assertEqual(preview.local_time, "2026-12-07 09:00:00-05:00")
+                self.assertEqual(preview.passes_at, arrival.replace(hour=14, minute=0, second=0))
+            else:
+                self.assertEqual((preview.status, preview.used_zone), ("open", "Europe/Chisinau"))
+                self.assertEqual(preview.passes_at, arrival)
+        self.profile.attributes = {"timezone": "America/New_York"}
+        step.window_zone_source = "fixed"
+        preview = self.env[action["res_model"]].new(
+            dict(step_id=step.id, profile_id=self.profile.id, arrival=arrival)
+        )
+        self.assertEqual((preview.profile_zone, preview.source, preview.used_zone),
+                         ("America/New_York", "fixed", "Europe/Chisinau"))
+        self.assertFalse(campaign.journey_ids or campaign.delivery_ids)
+
     def test_calendar_boundaries(self):
         from datetime import datetime
         from ..conditions import opening_minute
