@@ -178,7 +178,7 @@
                             <field name="journey_ids" readonly="1">
                                 <list>
                                     <field name="profile_id" />
-                                    <field name="entry_date" column_invisible="parent.trigger != 'date' or parent.date_frequency != 'each_date'"/>
+                                    <field name="entry_date" string="Trigger date" column_invisible="parent.trigger != 'date' or parent.date_frequency != 'each_date'"/>
                                     <field name="position" optional="hide"/>
                                     <field name="due" />
                                     <field name="state" />
