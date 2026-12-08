@@ -173,3 +173,5 @@ Each published branch count shows its observed share of the distinct contacts wi
 Published diagrams read one saved snapshot per campaign. While the diagram is in use, the email service refreshes waiting counts, branch totals and Email results about once a minute. SMTP acceptance, opens and clicks count distinct contacts by step. The open and click percentages use accepted contacts as their denominator. Each metric links to its current contact list.
 
 Skipped, failed and unconfirmed counts use distinct contacts at the Email step in the same minute snapshot. A nonzero count opens the current deliveries matching that outcome with their recorded time and reason. Unconfirmed can later resolve to another outcome.
+
+Date-triggered campaigns use a date-only contact attribute, campaign time zone and On/Before/After calendar-day offset. The service enrolls each matching, subscribed segment member with the required topic once, at or after the campaign start. A missed calendar day expires. Admission is indexed, paged and resumable.

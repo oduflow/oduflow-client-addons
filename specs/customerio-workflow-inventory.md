@@ -120,3 +120,7 @@ The email designer can apply attribute changes or record an event on existing me
 On December 7, 2026, the six profile tabs were opened in the signed-in workspace. Overview showed subscription preferences, attributes, recent activity, recent deliveries, and data-driven and manual segments. Attributes showed identifiers and recent changes. Segments listed type, name/description and entry time. Sent offered a status selector and date range, with action, recipient, status and creation date. Activity offered date filtering, event type and name, timestamp and processing metadata. Journeys was the contact’s enrollment view.
 
 OduCustomer now follows the six-tab structure using its own profile, segment, delivery, activity and enrollment records. Membership is evaluated from current Odoo data. Segment entry dates and separate processing timestamps are unavailable for sources that do not record them. The scoped profile form has no Relationships, Devices, Live Notifications or Drafts tab.
+
+## Contact attribute date delivered
+
+The Important date use case supports one enrollment per contact based on an exact top-level YYYY-MM-DD profile value, with a campaign time zone and optional offset in calendar days.

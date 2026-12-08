@@ -195,3 +195,7 @@ The published diagram shows the latest saved statistics and the time they were c
 An Email card shows how many distinct contacts had a message accepted by SMTP at this step. Opened and Clicked show distinct contacts and their share of those accepted. Repeated sends, opens or clicks by one contact count once per metric. With no accepted contacts the rate is a dash. Tracking off means that the published step did not collect that metric.
 
 Skipped, Failed and Unconfirmed appear on the Email card when at least one contact has that delivery outcome. Click a count to see the individual deliveries at this step, their contacts, outcome times and recorded reasons. A contact with two skipped deliveries counts once and has two rows in the list. An unconfirmed send may have reached the recipient. A step condition that bypasses the email creates no delivery.
+
+## Start from a contact date
+
+Choose Contact attribute date under Schedule. Enter a top-level profile attribute containing a date such as 2026-12-11. Select the time zone and choose On the date, Before the date or After the date. For a reminder on December 8, choose Before the date and enter 3 calendar days. Schedule the campaign and leave the sending service running.

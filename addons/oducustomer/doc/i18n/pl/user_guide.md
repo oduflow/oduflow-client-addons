@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=91c570376d65 lang=pl -->
+<!-- i18n source=user_guide.md sha=a1f372f6e410 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -196,3 +196,7 @@ Opublikowany schemat pokazuje ostatnie zapisane statystyki i czas ich obliczenia
 Karta Email pokazuje liczbę różnych kontaktów, dla których serwer SMTP przyjął wiadomość na tym kroku. Opened i Clicked podają liczbę kontaktów oraz ich udział wśród odbiorców, dla których SMTP przyjął wiadomość. Wielokrotne wysyłki, otwarcia lub kliknięcia jednego kontaktu liczą się raz w każdym wskaźniku. Gdy SMTP nie przyjął jeszcze żadnej wiadomości, zamiast procentu widać kreskę. Tracking off oznacza, że w opublikowanym kroku wyłączono śledzenie danego wskaźnika.
 
 Wskaźniki Skipped, Failed i Unconfirmed pojawiają się na karcie Email, gdy co najmniej jeden kontakt ma dany wynik wysyłki. Kliknij liczbę, aby zobaczyć poszczególne wysyłki na tym kroku, kontakty, czas wyniku i zapisane przyczyny. Kontakt z dwiema pominiętymi wysyłkami liczy się raz, a na liście ma dwa wiersze. Wiadomość bez potwierdzenia mogła dotrzeć do odbiorcy. Pominięcie kroku ze względu na warunek nie tworzy zapisu wysyłki.
+
+## Rozpoczęcie kampanii według daty kontaktu
+
+W sekcji Schedule wybierz Contact attribute date. Podaj nazwę atrybutu najwyższego poziomu profilu zawierającego datę, na przykład 2026-12-11. Wybierz strefę czasową oraz On the date, Before the date lub After the date. Aby wysłać przypomnienie 8 grudnia, wybierz Before the date i wpisz 3 dni kalendarzowe. Zaplanuj kampanię i pozostaw usługę wysyłki uruchomioną.
