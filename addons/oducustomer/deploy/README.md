@@ -35,3 +35,5 @@ For confirmed signup, upgrade OduCustomer to 20.0.1.19.0 before replacing the wo
 For form design, upgrade the module to 20.0.1.20.0 and update the worker image. Header, footer and color metadata travel in the existing catalog. A rollback to the previous worker restores its default layout while preserving signup grants.
 
 The shared form logo is distributed on the private catalog refresh. The existing public /forms route covers /forms/assets/logo/{digest}. Cold workers fetch the image once, verify its digest and serve subsequent image requests from memory.
+
+The worker keeps signup submission statistics in the existing SQLite volume until the private settings sync acknowledges them. Deploy the Odoo module upgrade before starting the updated worker. The public route set stays the same.

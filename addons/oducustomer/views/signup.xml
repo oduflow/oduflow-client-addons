@@ -18,7 +18,7 @@
             <page string="Source statistics" name="source_statistics">
                 <p class="text-muted">Each row counts registrations with the same link tags. A registration that enters several campaigns counts once. Submissions appear after the service syncs.</p>
                 <field name="source_stat_ids" nolabel="1" readonly="1" options="{'no_open': True}"><list create="0" delete="0">
-                    <field name="source"/><field name="submitted"/><field name="confirmed"/><field name="entered"/>
+                    <field name="source"/><field name="submitted" width="100px"/><field name="confirmed" width="135px"/><field name="entered" width="160px"/>
                 </list></field>
             </page>
             <page string="Design" name="design">

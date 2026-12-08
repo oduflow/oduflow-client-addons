@@ -34,3 +34,5 @@ Publication and asynchronous bulk sends freeze the eligible audience at admissio
 Odoo owns form design settings. The service renders the shared header and footer on recipient pages and applies per-form overrides and field/button colors on signup and confirmation. Presentation uses the existing catalog and public routes.
 
 Logo downloads use the existing public /forms route. Visitors fetch the cached image from the service. Only configured query parameters enter its confirmation outbox, using the same private confirmation RPC as visible answers.
+
+A signup POST records submission statistics alongside the local grant. The existing private settings sync exports only the grant digest, form key and configured source tags. Opening the public form or resending the same active request creates no additional reporting record.

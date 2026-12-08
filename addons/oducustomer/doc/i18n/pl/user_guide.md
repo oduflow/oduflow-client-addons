@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=4a36be3120bf lang=pl -->
+<!-- i18n source=user_guide.md sha=ccbdd8a0bca7 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -240,3 +240,5 @@ Otwórz Signup forms → Design. Wybierz kolor tła, tekstu i obramowania pól o
 W zakładce Contact fields wpisz etykietę, klucz atrybutu (np. campaign_source) oraz utm_campaign w kolumnie Hidden URL parameter. Pozostaw Required wyłączone. Skopiuj Example tagged link i zastąp example nazwą kampanii. Na przykład ?utm_campaign=spring zapisuje spring w campaign_source po potwierdzeniu adresu email. Odwiedzający z każdej kampanii widzą ten sam formularz. Zwykły link zachowuje poprzednią wartość. Atrybutu możesz użyć w segmencie lub warunku procesu. Każdy może zmienić parametr w adresie, więc używaj go tylko do oznaczenia źródła.
 
 W kampanii uruchamianej potwierdzeniem zapisu wybierz Signup source at entry w warunku Branch lub w polu Split by kroku Multi-Split. Wpisz przypisany klucz atrybutu kontaktu (np. campaign_source dla parametru utm_campaign). Reguła używa wartości podanej przy tym zapisie, nawet po zmianie danych kontaktu. Zwykły link nie przekazuje znaczników. W People → Journeys zobaczysz nazwę formularza i znaczniki wejścia dla każdej kampanii. Wybierz View path, aby zobaczyć link odtworzony z zapisanych znaczników. Starsze przebiegi nie mają zapisanego źródła.
+
+Otwórz formularz w Signup forms i wybierz Source statistics, aby porównać źródła rejestracji. Submitted zlicza przyjęte zgłoszenia. Email confirmed zlicza zgłoszenia z potwierdzonym adresem. Entered a campaign zlicza potwierdzenia, które rozpoczęły co najmniej jeden nowy przebieg kampanii. Jedno potwierdzenie uruchamiające dwie kampanie liczy się raz. Linki z tymi samymi przypisanymi znacznikami trafiają do jednego wiersza, a linki bez znaczników do wiersza Untagged. Ponowienie tego samego zgłoszenia w ramach aktywnego żądania, ponowne otwarcie potwierdzenia i późniejsze zmiany atrybutów kontaktu zachowują wyniki.

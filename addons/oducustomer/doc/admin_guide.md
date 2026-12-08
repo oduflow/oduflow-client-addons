@@ -107,3 +107,5 @@ In Email service → Public form layout, set the shared header and footer. Each 
 Upload a PNG or JPEG under Email service → Public form layout → Shared form logo and save. Odoo scales the image to fit 640 × 240 pixels. The public service displays it above any header text on signup, confirmation and preference pages, including forms with custom headers. Replace or clear the image here to update all forms on the next catalog refresh.
 
 After upgrading, confirm a tagged test registration through Mailpit and check People → Journeys → View path for its original form and tagged link. Source capture starts with new form admissions. Changing the form title, the parameter mapping or a contact attribute later preserves the recorded entry.
+
+Source statistics start with registrations accepted or confirmed after the upgrade. Previously completed registrations are outside this reporting period. The service sends pending submissions with its regular settings sync, normally every ten seconds. Reopen or refresh the form to see updated figures. A source may have more confirmations than admissions if no campaign was eligible or the contact had already entered.
