@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=c2b54baa8326 lang=pl -->
+<!-- i18n source=admin_guide.md sha=b0bc1f235aff lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw publiczny adres HTTPS usługi w Email service. Wszystkie odnośniki modułu przeznaczone dla odbiorców korzystają z tego adresu. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -90,3 +90,5 @@ Opcja Exit on leaving segment jest dostępna przy obu ustawieniach częstotliwo�
 Liczbę unikatowych kontaktów, które wyszły na poszczególnych krokach, oblicza istniejące zestawienie minutowe. Schemat odczytuje zapisane wyniki, a lista kontaktów korzysta z bieżących danych i może już zawierać nowsze wyjścia. Uwzględniane są tylko wyjścia z zapisanym krokiem. Wyjścia przed pierwszym krokiem, między krokami oraz historyczne wyjścia bez zapisanej lokalizacji nie są przypisywane do kart.
 
 Podział na przyczyny i licznik kroku korzystają z tego samego zestawienia i czasu aktualizacji. Usługa w jednym zapytaniu liczy unikatowe kontakty dla kroku oraz dla poszczególnych przyczyn. Jeśli otwarto listę ze starszego zestawienia, po kolejnej aktualizacji wróć do schematu i ponownie otwórz listę. Wiersze listy pobierają bieżące dane. Wyjście z zapisanym krokiem i brakującą przyczyną jest uwzględniane w grupie Reason not recorded.
+
+Przycisk przyczyny otwiera bieżące rekordy przebiegów z zachowaniem uprawnień odczytu marketera. Liczba na przycisku pochodzi z zestawienia minutowego i zlicza unikatowe kontakty. Nowsze wyjście może pojawić się na liście przed aktualizacją zestawienia. Reason not recorded otwiera wyjścia na danym kroku z brakującą przyczyną.

@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=4906c1e1fce5 lang=pl -->
+<!-- i18n source=user_guide.md sha=d5d4cf3fd078 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -220,3 +220,5 @@ Aby zatrzymać przypomnienia po opuszczeniu segmentu, przed publikacją włącz 
 Na karcie Participants otwórz View path, aby sprawdzić numer i nazwę kroku, na którym zakończył się przebieg. Na opublikowanym schemacie krok z zarejestrowanymi wyjściami pokazuje licznik Exited here. Kliknij go, aby zobaczyć kontakty, liczbę zakończonych tam przebiegów każdego kontaktu oraz czas ostatniego wyjścia. Kontakt, który dwukrotnie wyszedł na tym samym kroku, jest liczony na karcie raz.
 
 Kliknij Exited here, aby nad listą kontaktów zobaczyć podział Contacts by exit reason. W pozycji All contacts każda osoba jest liczona raz na danym kroku. W obrębie jednej przyczyny osoba również liczy się raz, nawet po kilku wyjściach z tej samej przyczyny. Powracający kontakt może mieć kilka przyczyn, więc suma liczebności grup może przekraczać liczbę osób ogółem. Kolumna Exit reasons pokazuje wszystkie przyczyny wyjścia danej osoby na tym kroku.
+
+Kliknij przyczynę nad listą kontaktów, aby otworzyć przebiegi zakończone z tej przyczyny na wybranym kroku. Lista pokazuje czas przyjęcia do kampanii i czas wyjścia, od najnowszego wyjścia. Kolejne wyjścia jednej osoby pojawiają się w osobnych wierszach. Na przykład dwóm kontaktom mogą odpowiadać trzy przebiegi, jeśli jedna osoba dwukrotnie opuściła segment. Kliknij View path w wierszu, aby zobaczyć historię tego przebiegu.

@@ -134,3 +134,5 @@ Enter segment campaigns also support an optional exit when the contact leaves. T
 Published cards expose distinct contacts who exited at that step via the minute summary. The drill-down lists one row per contact with exit count and latest exit time. View path shows the recorded step.
 
 The exit drill-down shows the saved distinct contact count for each reason. Each live contact row lists the reasons recorded at that step.
+
+Selecting a reason count opens individual journeys at that step for that reason, including repeat exits by the same person. Each result links to its own path.

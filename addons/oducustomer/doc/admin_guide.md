@@ -89,3 +89,5 @@ Exit on leaving segment applies to both frequencies of Enter segment campaigns. 
 The existing minute summary calculates distinct exited contacts per published step. Opening the diagram reads the saved counts. The contact list reads current records and may show newer exits. Only exits with a recorded step contribute. Exits before the first step, between steps and historical exits without a recorded location have no step attribution.
 
 The exit breakdown shares the workflow snapshot and its update time. The service counts distinct contacts for the whole step and for each recorded reason in the same aggregation. When opening a list from an older snapshot, return to the workflow after its next refresh to see the breakdown. The list reads current exit records. An exit with a known step and a missing reason appears under Reason not recorded.
+
+Reason buttons open the current journey records under the marketer’s normal read permissions. The button count comes from the saved minute summary and counts contacts. A more recent exit can appear in the journey list before the next summary. Reason not recorded opens the exits with a missing reason for the selected step.
