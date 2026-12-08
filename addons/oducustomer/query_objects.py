@@ -72,7 +72,17 @@ class Step(models.Model):
     )
     query_limit = fields.Integer(default=10, string="Maximum records")
     query_key = fields.Char(string="Journey attribute")
+    query_include_currency = fields.Boolean(string="Save order currency with the total")
     query_available = fields.Boolean(compute="_compute_query_available")
+    query_can_include_currency = fields.Boolean(compute="_compute_query_can_include_currency")
+
+    @api.depends("query_source", "query_mode", "query_field_ids.field_name")
+    def _compute_query_can_include_currency(self):
+        for step in self:
+            step.query_can_include_currency = (
+                step.query_source == "sale" and step.query_mode == "first"
+                and step.query_field_ids.mapped("field_name") == ["amount_total"]
+            )
 
     @api.depends("query_source")
     def _compute_query_available(self):
@@ -125,6 +135,8 @@ class Step(models.Model):
             company=self.env.company.id,
             seed=self.id,
         )
+        if self.query_can_include_currency and self.query_include_currency:
+            config["include_currency"] = True
         self._query_records(config)
         return config
 
@@ -202,6 +214,8 @@ class Step(models.Model):
                 found = found.sorted(key=rank)[: config["limit"]]
             for record in found.read(config["fields"], load=None):
                 row = {key: record[key] for key in config["fields"]}
+                if config.get("include_currency"):
+                    row["currency_code"] = found.currency_id.name
                 rows.append(
                     {
                         key: fields.Datetime.to_string(value)
@@ -215,6 +229,14 @@ class Step(models.Model):
         else:
             value = rows
         return rows, value
+
+    @api.model
+    def _query_attributes(self, config, rows, value):
+        key = config["key"]
+        attributes = {key: value}
+        if config.get("include_currency"):
+            attributes[f"{key}_currency"] = rows[0]["currency_code"] if rows else None
+        return attributes
 
     def _publish(self, position):
         spec = super()._publish(position)
@@ -256,9 +278,8 @@ class Journey(models.Model):
                 )
             )
             return "query_denied"
-        self.attribute_overrides = (self.attribute_overrides or {}) | {
-            query["key"]: value
-        }
+        updates = self.env["oducustomer.step"]._query_attributes(query, rows, value)
+        self.attribute_overrides = (self.attribute_overrides or {}) | updates
         return "query_found" if rows else "query_empty"
 
 
@@ -280,13 +301,14 @@ class QueryPreview(models.TransientModel):
             step = preview.step_id
             config = step._query_config()
             rows, value = step._query_result(config, preview.profile_id)
+            columns = config["fields"] + (["currency_code"] if config.get("include_currency") else [])
             header = Markup("").join(
-                Markup("<th>%s</th>") % name for name in config["fields"]
+                Markup("<th>%s</th>") % name for name in columns
             )
             body = Markup("").join(
                 Markup("<tr>%s</tr>")
                 % Markup("").join(
-                    Markup("<td>%s</td>") % row[name] for name in config["fields"]
+                    Markup("<td>%s</td>") % row[name] for name in columns
                 )
                 for row in rows
             )
@@ -301,5 +323,5 @@ class QueryPreview(models.TransientModel):
                 else self.env._("No matching records.")
             )
             preview.result = json.dumps(
-                {config["key"]: value}, ensure_ascii=False, indent=2
+                step._query_attributes(config, rows, value), ensure_ascii=False, indent=2
             )

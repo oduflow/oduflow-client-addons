@@ -6,11 +6,10 @@ from ast import literal_eval
 import hashlib
 import secrets
 import random
-import re
 import uuid
 from datetime import timedelta
 
-from .deploy.oducustomer_service.personalization import render_email
+from .deploy.oducustomer_service.personalization import EMAIL_TOKEN, render_email
 from .trace_log import active, scoped, smtp_context
 
 from odoo import Command, api, fields, models
@@ -495,6 +494,7 @@ class Template(models.Model):
 
     @api.depends(
         "preview_profile_id.name",
+        "preview_profile_id.attributes",
         "preview_journey_id.attributes",
         "preview_journey_id.entry_event_id.payload",
         "subject",
@@ -970,18 +970,26 @@ class Journey(models.Model):
         template = (subject or "") + (body or "")
         if "{{event." not in template and "{{journey." not in template:
             return {}
-        sources = {}
-        if "{{event." in template and self.entry_event_id:
-            sources["event"] = self.entry_event_id.payload
-        if "{{journey." in template:
-            sources["journey"] = self.attributes
+        references = {}
         result = {}
-        for namespace, attributes in sources.items():
-            attributes = attributes if isinstance(attributes, dict) else {}
-            keys = re.findall(r"\{\{" + namespace + r"\.([a-zA-Z0-9_-]+)\}\}", template)
+        for match in EMAIL_TOKEN.finditer(template):
+            namespace, key, money, currency = match.groups()
+            if namespace is None or (namespace == "event" and not self.entry_event_id):
+                continue
+            keys = references.setdefault(namespace, set())
+            keys.add(key)
+            if money:
+                profile_attributes = self.profile_id.attributes
+                locale = profile_attributes.get("locale") if isinstance(profile_attributes, dict) else None
+                result["money_locale"] = locale if isinstance(locale, str) else "en_US"
+                if not currency:
+                    keys.add(f"{key}_currency")
+        for namespace, keys in references.items():
+            source = self.attributes if namespace == "journey" else self.entry_event_id.payload
+            attributes = source if isinstance(source, dict) else {}
             result[f"{namespace}_values"] = {
                 key: value if isinstance(value, str) else json.dumps(value)
-                for key in set(keys)
+                for key in keys
                 if isinstance(value := attributes.get(key), (str, int, float, bool))
             }
         return result

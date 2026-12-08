@@ -1946,6 +1946,26 @@ class TestEmailCampaign(TransactionCase):
         self.template.preview_journey_id = False
         self.assertEqual(self.template.preview_subject, "Alex / {{event.ref}} / {{journey.amount}}")
 
+    def test_money_preview_and_test_snapshot(self):
+        source = self.campaign([dict(kind="wait", min_minutes=30, max_minutes=30), self.email()])
+        source.action_schedule()
+        sample = source.journey_ids
+        sample.attribute_overrides = {"amount": 1234.5, "amount_currency": "EUR", "private": "unused"}
+        self.profile.attributes = {"locale": "fr-FR"}
+        self.template.write(dict(preview_profile_id=self.profile.id, preview_journey_id=sample.id,
+                                 subject="{{journey.amount|money}}", body="<p>{{journey.amount|money:USD}}</p>"))
+        self.assertEqual(self.template.preview_subject, "1 234,50 €")
+        self.assertIn("1 234,50 $", self.template.preview_body)
+        self.template.action_test()
+        self.profile.attributes = {"locale": "en_US"}
+        self.assertEqual(self.template.preview_subject, "€1,234.50")
+        sample.attribute_overrides = {"amount": 0}
+        self.assertFalse(self.template.preview_subject)
+        self.assertIn("$0.00", self.template.preview_body)
+        job, = self.delivery.claim_batch()
+        self.assertEqual(job["money_locale"], "fr-FR")
+        self.assertEqual(job["journey_values"], {"amount": "1234.5", "amount_currency": "EUR"})
+
     def test_design_blocks_preview_and_publication(self):
         blocks = self.env["oducustomer.design.block"]
         header, footer = blocks.create(

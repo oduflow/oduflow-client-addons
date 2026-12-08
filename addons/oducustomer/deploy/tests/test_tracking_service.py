@@ -53,6 +53,22 @@ class TrackingServiceTest(unittest.IsolatedAsyncioTestCase):
         del job["journey_values"], job["event_values"]
         self.assertEqual(str(message_for(job)["Subject"]), "Total  / {{event.total}} - ")
 
+    def test_currency_formatting_in_mime(self):
+        job = dict(email="order@example.test", name="Alex", message_ref="money",
+                   preferences="https://example.test/preferences",
+                   subject="{{journey.total|money}} / {{event.zero|money:JPY}}",
+                   body='<p title="{{journey.total|money}}">{{journey.total|money}}</p>',
+                   journey_values={"total": "1234.5", "total_currency": "EUR"},
+                   event_values={"zero": "0"}, money_locale="fr-FR")
+        message = message_for(job)
+        self.assertEqual(str(message["Subject"]), "1 234,50 € / 0 JPY")
+        self.assertIn('<p title="{{journey.total|money}}">1 234,50 €</p>', message.get_content())
+        job.update(money_locale="invalid_locale", subject="{{journey.total|money}}")
+        self.assertEqual(str(message_for(job)["Subject"]), "€1,234.50")
+        for value, code in [("0", ""), ("10", "ZZZ"), ("false", "USD"), ("NaN", "EUR"), ("1e9999", "EUR")]:
+            job["journey_values"] = {"total": value, "total_currency": code}
+            self.assertEqual(str(message_for(job)["Subject"]), "")
+
     def test_smtp_trace_expires_on_claimed_job(self):
         job = {"trace": {"delivery_id": 1}, "trace_until": 1800}
         with patch("worker.time.time", return_value=1799.9) as clock:
