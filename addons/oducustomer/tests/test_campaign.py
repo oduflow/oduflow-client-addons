@@ -59,7 +59,7 @@ class TestEmailCampaign(TransactionCase):
         return self.env["oducustomer.campaign"].create(
             dict(
                 name="QA",
-                segment_id=self.segment.id,
+                segment_id=values.pop("segment_id", self.segment.id),
                 step_ids=[
                     Command.create(dict(step, sequence=n))
                     for n, step in enumerate(steps or [self.email()])
