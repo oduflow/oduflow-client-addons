@@ -308,6 +308,7 @@ async def run():
                         config = await rpc("service_settings", report)
                         if catalog := config.get("signup_catalog"):
                             signup_at = loop.time() + 30
+                            gateway.frame = catalog.get("frame", {})
                             gateway.signup.forms = catalog["forms"]
                             gateway.signup.origin = (catalog["origin"] or "").rstrip("/")
                         if config["connections"] != client.connector.limit:

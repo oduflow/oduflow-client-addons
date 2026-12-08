@@ -1,0 +1,18 @@
+<templates xml:space="preserve">
+    <t t-name="oducustomer.FormPreview">
+        <h3 class="h6 text-muted">Preview</h3>
+        <div class="o_oc_form_preview rounded border bg-light p-3">
+            <div class="bg-white text-dark border rounded p-4" style="overflow-wrap:anywhere">
+                <header class="border-bottom pb-2 mb-3 fw-semibold" style="white-space:pre-line" t-if="this.form.header_text or this.form.service_header" t-out="this.form.header_text or this.form.service_header"/>
+                <h3 t-out="this.form.name"/><p class="mb-3" style="white-space:pre-line" t-out="this.form.description"/>
+                <div>Email</div><div class="rounded py-1 px-2 mb-2" t-att-style="this.inputStyle">contact@example.test</div>
+                <div t-foreach="this.form.field_ids.records" t-as="line" t-key="line.id">
+                    <div t-out="line.data.name"/><div class="rounded py-1 px-2 mb-2" t-att-style="this.inputStyle">&#160;</div>
+                </div>
+                <div class="small my-2"><input type="checkbox" disabled="disabled"/> I agree to receive email.</div>
+                <span class="d-inline-block rounded px-3 py-2 fw-semibold" t-att-style="this.buttonStyle">Send confirmation email</span>
+                <footer class="border-top pt-2 mt-3 small" style="white-space:pre-line" t-if="this.form.footer_text or this.form.service_footer" t-out="this.form.footer_text or this.form.service_footer"/>
+            </div>
+        </div>
+    </t>
+</templates>

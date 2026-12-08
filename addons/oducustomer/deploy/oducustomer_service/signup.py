@@ -139,14 +139,12 @@ class SignupPages:
             raise web.HTTPForbidden(text="Please reopen the form.")
         return data
 
-    def page(self, title, content, browser, status=200):
-        from gateway import STYLE, HEADERS, COOKIE
+    def page(self, title, content, browser, status=200, *, form=None):
+        from gateway import HEADERS, COOKIE, public_page
 
-        title = escape(title)
-        html = f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{title}</title><style>{STYLE}
-.entry{{display:block;margin:.9rem 0}}.entry input{{display:block;width:100%;height:auto;font:inherit;border:1px solid #968c9d;border-radius:5px;padding:.5rem .65rem;margin-top:.3rem}}.intro{{white-space:pre-line}}
-</style><main><h1>{title}</h1>{content}</main></html>"""
+        html = public_page(
+            title, content, self.gateway.frame, (form or {}).get("appearance")
+        )
         res = web.Response(
             text=html, content_type="text/html", status=status, headers=HEADERS
         )
@@ -195,6 +193,7 @@ class SignupPages:
                 "Check your email",
                 "<p>Open the confirmation email to finish signing up.</p>",
                 browser,
+                form=form,
             )
         fields_html = "".join(
             f'<label class="entry">{escape(f["label"])}<input name="attr.{escape(f["key"])}" maxlength="500" {"required" if f["required"] else ""}></label>'
@@ -204,7 +203,7 @@ class SignupPages:
 <label class="entry">Email<input type="email" name="email" autocomplete="email" maxlength="254" required></label>{fields_html}
 <label><input name="consent" type="checkbox" value="yes" required>I agree to receive email.</label>
 <button>Send confirmation email</button></form>"""
-        return self.page(form["title"], content, browser)
+        return self.page(form["title"], content, browser, form=form)
 
     async def confirm(self, request):
         digest = hashlib.sha256(request.match_info["token"].encode()).hexdigest()
@@ -218,17 +217,18 @@ class SignupPages:
                 410,
             )
         key, version, email, attrs, confirmed = row
+        form = self.forms.get(key)
         if confirmed:
             return self.page(
-                "Email confirmed", "<p>Your signup is complete.</p>", browser
+                "Email confirmed", "<p>Your signup is complete.</p>", browser, form=form
             )
-        form = self.forms.get(key)
         if not form or form["version"] != version:
             return self.page(
                 "Form changed",
                 "<p>Please fill in the current signup form.</p>",
                 browser,
                 410,
+                form=form,
             )
         if request.method == "POST":
             await self.posted(request, digest)
@@ -248,10 +248,11 @@ class SignupPages:
                     "<p>Please contact the organizer or submit the current form.</p>",
                     browser,
                     409,
+                    form=form,
                 )
             await self.gateway.spool.call("signup_complete", digest)
             return self.page(
-                "Email confirmed", "<p>Your signup is complete.</p>", browser
+                "Email confirmed", "<p>Your signup is complete.</p>", browser, form=form
             )
         values = json.loads(attrs)
         details = "".join(
@@ -263,6 +264,7 @@ class SignupPages:
             "Confirm your email",
             f'<p>Sign up for {escape(form["title"])} and receive email at {escape(email)}.</p><dl>{details}</dl><form method="post">{hidden}<button>Confirm signup</button></form>',
             browser,
+            form=form,
         )
 
     async def send_mail(self, host):

@@ -822,6 +822,8 @@
                 </group><group string="Odoo workload"><field name="connections"/><field name="batch_size"/><field name="interval"/>
                     <p colspan="2" class="text-muted">One connection processes one batch at a time. Higher limits allow the service to use more Odoo workers.</p>
                 </group></group>
+                <group string="Public form layout"><group><field name="form_header" placeholder="Organization name"/></group>
+                    <group><field name="form_footer" placeholder="Contact information"/></group></group>
             </sheet></form>
         </field>
     </record>

@@ -1942,6 +1942,19 @@ class TestEmailCampaign(TransactionCase):
                          ("America/New_York", "fixed", "Europe/Chisinau"))
         self.assertFalse(campaign.journey_ids or campaign.delivery_ids)
 
+    def test_signup_design_preserves_pending_confirmations(self):
+        form = self.env["oducustomer.signup.form"].create(dict(name="Workshop", published=True))
+        before = form._definition()
+        form.write(dict(input_background="#ebf8ff", button_background="#164e63", header_text="Workshop team"))
+        after = form._definition()
+        self.assertEqual(after["version"], before["version"])
+        self.assertEqual(after["appearance"]["colors"]["input_background"], "#ebf8ff")
+        self.assertEqual(after["appearance"]["header"], "Workshop team")
+        with self.assertRaises(ValidationError), self.env.cr.savepoint():
+            form.input_text = "red;display:none"
+        form.description = "A different workshop"
+        self.assertNotEqual(form._definition()["version"], before["version"])
+
     def test_signup_confirmation_maps_fields_before_admission(self):
         form = self.env["oducustomer.signup.form"].create(dict(
             name="Webinar", published=True, field_ids=[

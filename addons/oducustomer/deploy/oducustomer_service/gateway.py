@@ -5,6 +5,7 @@ from collections import OrderedDict, deque
 import hashlib
 import hmac
 import json
+import re
 from html import escape
 import secrets
 import time
@@ -25,6 +26,40 @@ h1{font-size:2rem;line-height:1.15;margin:0 0 1.5rem}fieldset{margin:1.4rem 0;bo
 legend{font-weight:650;padding-right:.7rem}label{display:flex;align-items:center;gap:.7rem;padding:.45rem 0}
 input{width:1.2rem;height:1.2rem;accent-color:#654b80}button{margin-top:1rem;background:#543968;color:white;font:inherit;font-weight:600;border:0;padding:.65rem 1.15rem;border-radius:6px;cursor:pointer}
 [role=status]{border-left:3px solid #456847;padding:.5rem .8rem;background:#f0f5f0}"""
+# Only these CSS values can be supplied by a form definition.
+FORM_COLORS = {
+    "input_background": "#ffffff",
+    "input_text": "#292333",
+    "input_border": "#968c9d",
+    "button_background": "#543968",
+    "button_text": "#ffffff",
+}
+
+
+def public_page(title, content, frame, appearance=None):
+    appearance = appearance or {}
+    palette = appearance.get("colors", {})
+    colors = {}
+    for key, default in FORM_COLORS.items():
+        value = palette.get(key)
+        colors[key] = (
+            value
+            if isinstance(value, str) and re.fullmatch(r"#[a-fA-F0-9]{6}", value)
+            else default
+        )
+    header = escape(appearance.get("header") or frame.get("header") or "")
+    footer = escape(appearance.get("footer") or frame.get("footer") or "")
+    title = escape(title)
+    return f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title><style>{STYLE}
+main{{overflow-wrap:anywhere}}header,footer,.intro{{white-space:pre-line}}
+header{{border-bottom:1px solid #dedbe3;margin-bottom:1.5rem;padding-bottom:.8rem;font-weight:650}}
+footer{{border-top:1px solid #dedbe3;margin-top:1.5rem;padding-top:.8rem;font-size:.9rem}}
+.entry{{display:block;margin:.9rem 0}}.entry input{{display:block;width:100%;height:auto;font:inherit;border:1px solid {colors["input_border"]};border-radius:5px;padding:.5rem .65rem;margin-top:.3rem;background:{colors["input_background"]};color:{colors["input_text"]}}}
+button{{background:{colors["button_background"]};color:{colors["button_text"]}}}
+</style><main>{f"<header>{header}</header>" if header else ""}<h1>{title}</h1>{content}{f"<footer>{footer}</footer>" if footer else ""}</main></html>"""
+
+
 OPERATIONS = {
     "events": (
         "oducustomer.event",
@@ -58,6 +93,7 @@ class Gateway:
         self.pending = deque()
         self.cache = OrderedDict()
         self.waiters = 0
+        self.frame = {}
         self.signup = SignupPages(self)
 
     def routes(self, app):
@@ -214,12 +250,11 @@ class Gateway:
             if items
             else ""
         )
-        body = f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Email preferences</title><style>{STYLE}</style><main><h1>Email preferences</h1>
-{f'<p role="status">{note}</p>' if note else ""}<form method="post">
+        content = f"""{f'<p role="status">{note}</p>' if note else ""}<form method="post">
 <input type="hidden" name="csrf" value="{self.form_mac(token, version, browser, expiry)}"><input type="hidden" name="version" value="{escape(version, quote=True)}">
 <input type="hidden" name="expires" value="{expiry}"><label><input type="checkbox" name="subscribed" {"checked" if state["subscribed"] else ""}>Receive email</label>
-{topics}<button type="submit">Save preferences</button></form></main></html>"""
+{topics}<button type="submit">Save preferences</button></form>"""
+        body = public_page("Email preferences", content, self.frame)
         response = web.Response(
             text=body, status=status, content_type="text/html", headers=HEADERS
         )

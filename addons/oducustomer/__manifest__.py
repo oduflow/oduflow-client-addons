@@ -2,7 +2,7 @@
     "name": "OduCustomer",
     "author": "Oduflow",
     "summary": "Email audiences, campaigns and asynchronous delivery",
-    "version": "20.0.1.19.0",
+    "version": "20.0.1.20.0",
     "license": "LGPL-3",
     "depends": ["mail", "bus", "base_import"],
     "data": ["security/groups.xml", "security/ir.access.csv", "views/customer.xml", "views/signup.xml"],
@@ -12,6 +12,7 @@
             "oducustomer/static/src/tracking_queue/*",
             "oducustomer/static/src/trace/*",
             "oducustomer/static/src/people/*",
+            "oducustomer/static/src/signup/*",
             "oducustomer/static/src/workflow/*",
         ]
     },

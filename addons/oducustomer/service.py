@@ -15,6 +15,8 @@ class ServiceConfig(models.Model):
     _description = "Email service settings"
 
     name = fields.Char(default="Email service", required=True)
+    form_header = fields.Text(string="Default header")
+    form_footer = fields.Text(string="Default footer")
     public_url = fields.Char(string="Public service URL")
     connections = fields.Integer(
         string="Concurrent Odoo requests", default=1, required=True

@@ -5,8 +5,21 @@ import tempfile
 import unittest
 from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
-from gateway import Gateway
+from gateway import Gateway, public_page
 from spool import Store
+
+
+class PublicLayoutTest(unittest.TestCase):
+    def test_frame_inheritance_and_validated_palette(self):
+        frame = {"header": "Service & team", "footer": "Contact support"}
+        form = {"header": "My <workshop>", "colors": {"button_background": "#123456", "input_text": "red;display:none"}}
+        html = public_page("Join", "<form></form>", frame, form)
+        self.assertIn("<header>My &lt;workshop&gt;</header>", html)
+        self.assertIn("<footer>Contact support</footer>", html)
+        self.assertIn("button{background:#123456", html)
+        self.assertNotIn("display:none", html)
+        self.assertIn("<header>Service &amp; team</header>", public_page("Preferences", "", frame))
+        self.assertNotIn("<header>", public_page("Join", "", {}))
 
 
 class DurableIngressTest(unittest.TestCase):

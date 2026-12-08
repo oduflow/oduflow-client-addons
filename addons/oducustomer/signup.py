@@ -10,6 +10,15 @@ from odoo.exceptions import ValidationError
 from odoo.tools import SQL
 
 
+PALETTE = (
+    "input_background",
+    "input_text",
+    "input_border",
+    "button_background",
+    "button_text",
+)
+
+
 class SignupForm(models.Model):
     _name = "oducustomer.signup.form"
     _description = "Signup form"
@@ -17,6 +26,20 @@ class SignupForm(models.Model):
     name = fields.Char(required=True, string="Form title")
     description = fields.Text(string="Introduction")
     published = fields.Boolean(default=False)
+    input_background = fields.Char(
+        string="Field background", default="#ffffff", required=True
+    )
+    input_text = fields.Char(string="Field text", default="#292333", required=True)
+    input_border = fields.Char(string="Field border", default="#968c9d", required=True)
+    button_background = fields.Char(
+        string="Button background", default="#543968", required=True
+    )
+    button_text = fields.Char(string="Button text", default="#ffffff", required=True)
+    header_text = fields.Text(string="Header")
+    footer_text = fields.Text(string="Footer")
+    service_header = fields.Text(compute="_compute_service_frame")
+    service_footer = fields.Text(compute="_compute_service_frame")
+
     public_key = fields.Char(
         default=lambda self: uuid4().hex, readonly=True, copy=False, required=True
     )
@@ -36,6 +59,24 @@ class SignupForm(models.Model):
                 else False
             )
 
+    def _compute_service_frame(self):
+        config = self.env.ref("oducustomer.service_config").sudo()
+        for form in self:
+            form.service_header = config.form_header
+            form.service_footer = config.form_footer
+
+    @api.constrains(*PALETTE)
+    def _check_palette(self):
+        for form in self:
+            if any(
+                not re.fullmatch(r"#[0-9a-fA-F]{6}", form[key] or "") for key in PALETTE
+            ):
+                raise ValidationError(
+                    self.env._(
+                        "Enter each color as a six-digit hex value, such as #345678."
+                    )
+                )
+
     def _definition(self):
         data = dict(
             title=self.name,
@@ -48,6 +89,12 @@ class SignupForm(models.Model):
         data["version"] = hashlib.sha256(
             json.dumps(data, sort_keys=True).encode()
         ).hexdigest()
+        # Appearance changes must preserve outstanding email confirmations.
+        data["appearance"] = dict(
+            header=self.header_text or "",
+            footer=self.footer_text or "",
+            colors={key: self[key] for key in PALETTE},
+        )
         return data
 
 
@@ -111,8 +158,12 @@ class Delivery(models.Model):
             .sudo()
             .search([("published", "=", True)])
         )
+        config = self.env.ref("oducustomer.service_config").sudo()
         return dict(
-            origin=self.env.ref("oducustomer.service_config").sudo().public_url,
+            origin=config.public_url,
+            frame=dict(
+                header=config.form_header or "", footer=config.form_footer or ""
+            ),
             forms={f.public_key: f._definition() for f in forms},
         )
 

@@ -13,6 +13,14 @@
                 <group string="Publication"><field name="published" widget="boolean_toggle"/><field name="public_url" widget="url" invisible="not published"/></group></group>
             <notebook><page string="Contact fields"><p class="text-muted">Email and consent are included. Each text field saves a contact attribute after email confirmation.</p>
                 <field name="field_ids" nolabel="1"><list editable="bottom"><field name="sequence" widget="handle"/><field name="name"/><field name="key"/><field name="mandatory"/></list></field>
+            </page>
+            <page string="Design" name="design">
+                <field name="service_header" invisible="1"/><field name="service_footer" invisible="1"/>
+                <div class="row g-4"><div class="col-12 col-lg-6">
+                    <group string="Fields"><field name="input_background" widget="oc_form_color"/><field name="input_text" widget="oc_form_color"/><field name="input_border" widget="oc_form_color"/></group>
+                    <group string="Buttons"><field name="button_background" widget="oc_form_color"/><field name="button_text" widget="oc_form_color"/></group>
+                    <group string="Header and footer"><field name="header_text" placeholder="Use service header"/><field name="footer_text" placeholder="Use service footer"/></group>
+                </div><div class="col-12 col-lg-6"><widget name="oc_form_preview"/></div></div>
             </page></notebook>
         </sheet></form></field>
     </record>
