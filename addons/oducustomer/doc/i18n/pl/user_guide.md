@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=be8e5575d4cf lang=pl -->
+<!-- i18n source=user_guide.md sha=dc2077748de4 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -224,3 +224,5 @@ Kliknij Exited here, aby nad listą kontaktów zobaczyć podział Contacts by ex
 Kliknij przyczynę nad listą kontaktów, aby otworzyć przebiegi zakończone z tej przyczyny na wybranym kroku. Lista pokazuje czas przyjęcia do kampanii i czas wyjścia, od najnowszego wyjścia. Kolejne wyjścia jednej osoby pojawiają się w osobnych wierszach. Na przykład dwóm kontaktom mogą odpowiadać trzy przebiegi, jeśli jedna osoba dwukrotnie opuściła segment. Kliknij View path w wierszu, aby zobaczyć historię tego przebiegu.
 
 W kampanii Enter segment z opcją On every segment entry przed publikacją ustaw Minimum re-entry interval. Wartość 7 wymaga siedmiu pełnych dób między kwalifikującymi się wejściami danej osoby do tej kampanii. Domyślna wartość 0 pozwala rozpocząć przebieg przy każdym kwalifikującym się powrocie. Jeśli pierwszy przebieg zaczął się od wejścia w poniedziałek o 10:00 UTC, kolejny powrót kwalifikuje się od następnego poniedziałku o 10:00 UTC. Wcześniejszy powrót jest pomijany i nie przesuwa terminu. Pozostawanie w segmencie po upływie tego czasu nie uruchamia przebiegu. Kontakt musi ponownie opuścić segment i wrócić.
+
+Otwórz People, wybierz kontakt i przejdź do zakładki Activity. Każdy wiersz Repeat entry skipped pokazuje czas powrotu kontaktu, kampanię, jej minimalny odstęp w dniach i najwcześniejszy moment, w którym kolejny powrót może rozpocząć ścieżkę. Obie daty są wyświetlane w Twojej strefie czasowej w Odoo. Kliknij nazwę kampanii, aby ją otworzyć.

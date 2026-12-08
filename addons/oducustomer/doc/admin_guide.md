@@ -93,3 +93,5 @@ The exit breakdown shares the workflow snapshot and its update time. The service
 Reason buttons open the current journey records under the marketer’s normal read permissions. The button count comes from the saved minute summary and counts contacts. A more recent exit can appear in the journey list before the next summary. Reason not recorded opens the exits with a missing reason for the selected step.
 
 The service evaluates elapsed time in UTC from the membership entry that started the previous journey. The time of exit, worker processing and email delivery are independent of this setting. Missed intervals are never queued for a later send. Existing campaigns default to zero and published campaign settings are locked. Consent is checked for each admission. A return without consent or within the minimum interval leaves the previous qualifying entry time in effect.
+
+The worker records the reason when it processes a return. Activity can therefore appear after the contact returned. Recording starts with this upgrade. Earlier returns and entries without consent have no interval-skip record.
