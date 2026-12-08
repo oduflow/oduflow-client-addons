@@ -1,6 +1,8 @@
 import json
+import operator
 import re
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal, InvalidOperation
 from functools import lru_cache
 from itertools import groupby
 from zoneinfo import ZoneInfo, available_timezones
@@ -17,10 +19,77 @@ MATCH_MODES = [
 ]
 ATTR_SOURCES = {"profile", "entry", "journey", "signup"}
 
+ATTRIBUTE_COMPARISONS = [
+    ("eq", "Equals"),
+    ("contains", "Contains"),
+    ("exists", "Exists"),
+    ("num_eq", "Numerically equal to"),
+    ("lt", "Less than"),
+    ("lte", "Less than or equal to"),
+    ("gt", "Greater than"),
+    ("gte", "Greater than or equal to"),
+    ("between", "Between (inclusive)"),
+]
+NUMERIC_TESTS = {
+    "num_eq": operator.eq,
+    "lt": operator.lt,
+    "lte": operator.le,
+    "gt": operator.gt,
+    "gte": operator.ge,
+}
+DECIMAL_LITERAL = re.compile(
+    r"[+-]?(?:[0-9]+(?:[.,][0-9]+)?|[.,][0-9]+)(?:[eE][+-]?[0-9]+)?"
+)
+
+
+def decimal_value(value):
+    if isinstance(value, bool) or not isinstance(value, (str, int, float)):
+        return None
+    text = str(value).strip()
+    if not DECIMAL_LITERAL.fullmatch(text):
+        return None
+    try:
+        return Decimal(text.replace(",", "."))
+    except InvalidOperation:
+        return None
+
+
+def freeze_comparison(record):
+    op = record.comparison
+    spec = dict(op=op, value=record.value)
+    if op in NUMERIC_TESTS or op == "between":
+        low = decimal_value(record.value)
+        if low is None:
+            raise ValidationError(
+                record.env._("Enter a numeric comparison value, for example 125.50.")
+            )
+        spec["value"] = str(low)
+        if op == "between":
+            high = decimal_value(record.upper_value)
+            if high is None or high < low:
+                raise ValidationError(
+                    record.env._(
+                        "Enter an upper bound greater than or equal to the lower bound."
+                    )
+                )
+            spec["upper"] = str(high)
+    elif op != "exists" and not record.value:
+        raise ValidationError(record.env._("Enter the comparison value."))
+    return spec
+
 
 def matches_attribute(attrs, rule):
     actual = attrs.get(rule["key"]) if isinstance(attrs, dict) else None
-    if rule["op"] == "exists":
+    op = rule["op"]
+    if op in NUMERIC_TESTS or op == "between":
+        number = decimal_value(actual)
+        if number is None:
+            return False
+        threshold = Decimal(rule["value"])
+        if op == "between":
+            return threshold <= number <= Decimal(rule["upper"])
+        return NUMERIC_TESTS[op](number, threshold)
+    if op == "exists":
         return actual is not None
     if not isinstance(actual, (str, int, float, bool)):
         return False
@@ -143,11 +212,12 @@ class Rule(models.Model):
     )
     key = fields.Char(string="Attribute or event")
     comparison = fields.Selection(
-        [("eq", "Equals"), ("contains", "Contains"), ("exists", "Exists")],
+        ATTRIBUTE_COMPARISONS,
         default="eq",
         required=True,
     )
     value = fields.Char(string="Value")
+    upper_value = fields.Char(string="Upper bound")
     segment_id = fields.Many2one("oducustomer.segment", ondelete="restrict")
     message_id = fields.Many2one(
         "oducustomer.step", string="Earlier email", ondelete="restrict"
@@ -168,6 +238,7 @@ class Rule(models.Model):
         "key",
         "comparison",
         "value",
+        "upper_value",
         "metric",
         "negate",
     )
@@ -193,6 +264,8 @@ class Rule(models.Model):
                         None, [r.key, op, r.value if r.comparison != "exists" else None]
                     )
                 )
+                if r.comparison == "between":
+                    label = self.env._("%(lower)s – %(upper)s", lower=label, upper=r.upper_value or "…")
             r.description = self.env._("Not (%s)", label) if r.negate else label
 
     def _owner_steps(self):
@@ -235,9 +308,7 @@ class Rule(models.Model):
                 )
             r["key"] = self.key.strip()
         if self.source in ATTR_SOURCES:
-            if self.comparison != "exists" and not self.value:
-                raise ValidationError(self.env._("Enter the comparison value."))
-            r.update(op=self.comparison, value=self.value)
+            r.update(freeze_comparison(self))
         elif self.source == "segment":
             if not self.segment_id:
                 raise ValidationError(self.env._("Choose a segment."))

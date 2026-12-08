@@ -2,7 +2,7 @@ from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
 
-from .conditions import MATCH_MODES
+from .conditions import ATTRIBUTE_COMPARISONS, MATCH_MODES, freeze_comparison
 
 
 class Route(models.Model):
@@ -48,11 +48,12 @@ class Route(models.Model):
 
     share = fields.Integer(string="Share (%)", default=50)
     comparison = fields.Selection(
-        [("eq", "Equals"), ("contains", "Contains"), ("exists", "Exists")],
+        ATTRIBUTE_COMPARISONS,
         default="eq",
         required=True,
     )
     value = fields.Char(string="Value")
+    upper_value = fields.Char(string="Upper bound")
     segment_id = fields.Many2one(
         "oducustomer.segment", string="Segment", ondelete="restrict"
     )
@@ -266,14 +267,6 @@ class Step(models.Model):
                         )
                     rule["segment"] = route.segment_id.id
                 else:
-                    if route.comparison != "exists" and not route.value:
-                        raise ValidationError(
-                            self.env._("Enter a comparison value for each path.")
-                        )
-                    rule.update(
-                        key=self.split_key.strip(),
-                        op=route.comparison,
-                        value=route.value,
-                    )
+                    rule.update(key=self.split_key.strip(), **freeze_comparison(route))
                 path.update(rules=[rule], match="all")
             spec["routes"].append(path)

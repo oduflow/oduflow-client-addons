@@ -3139,6 +3139,55 @@ class TestEmailCampaign(TransactionCase):
             report.search(domain + [("branch_port", "=", split.route_ids[1]._port())])
         )
 
+    def test_numeric_attribute_comparisons(self):
+        from ..conditions import matches_attribute
+
+        def match(actual, op, threshold="100.00", upper="150.50"):
+            return matches_attribute({"total": actual}, dict(key="total", op=op, value=threshold, upper=upper))
+
+        for op, expected in {
+            "lt": [True, False, False], "lte": [True, True, False],
+            "gt": [False, False, True], "gte": [False, True, True],
+            "num_eq": [False, True, False],
+        }.items():
+            self.assertEqual([match(v, op) for v in (99.99, "100,00", 100.01)], expected)
+        for actual in [100, "150.50", 125]:
+            self.assertTrue(match(actual, "between"))
+        for actual in [None, False, True, {}, [101], "", "USD 125", "NaN", "1,000.00", float("inf")]:
+            self.assertFalse(match(actual, "lte"))
+        self.assertTrue(match("-0.01", "lt", "0"))
+        self.assertTrue(match("9007199254740993", "gt", "9007199254740992"))
+        self.assertFalse(match("150.50000000000001", "between"))
+        self.assertFalse(match("100.0", "eq", "100"))
+        self.assertTrue(match("item 100", "contains", "100"))
+
+    def test_numeric_branch_split_publication_and_priority(self):
+        c = self.campaign([dict(kind="branch"), dict(kind="split", split_source="journey", split_key="total"),
+                           self.email(), self.email(), self.email()])
+        branch, split, high, mid, other = c.step_ids
+        c.step_ids[2:].write(dict(finish_here=True))
+        branch.write(dict(yes_id=split.id, no_id=other.id, rule_ids=[
+            Command.create(dict(source="journey", key="total", comparison="gte", value="100 USD"))]))
+        split.write(dict(no_id=other.id, route_ids=[
+            Command.create(dict(name="High", comparison="gt", value="150.50", target_id=high.id)),
+            Command.create(dict(name="Mid", comparison="between", value="100", upper_value="99", target_id=mid.id))]))
+        with self.assertRaisesRegex(ValidationError, "numeric comparison"):
+            c.action_schedule()
+        branch.rule_ids.value = "100,00"
+        with self.assertRaisesRegex(ValidationError, "upper bound"):
+            c.action_schedule()
+        split.route_ids[1].upper_value = "150,50"
+        c.action_schedule()
+        self.assertEqual(c.revision[0]["rules"][0]["value"], "100.00")
+        self.assertEqual(c.revision[1]["routes"][1]["rules"][0]["upper"], "150.50")
+        self.assertEqual(c.copy().step_ids[1].route_ids[1].upper_value, "150,50")
+        journey = c.journey_ids
+        for amount, yes, path in [(None, False, "All others"), (99, False, "All others"),
+                                  (100, True, "Mid"), (150.50, True, "Mid"), (151, True, "High")]:
+            journey.attribute_overrides = {"total": amount}
+            self.assertEqual(journey._matches_rules(c.revision[0]), yes)
+            self.assertEqual(journey._named_path(c.revision[1])[1], path)
+
     def test_multi_split_priority_copy_and_fallback(self):
         from odoo.exceptions import UserError
 
