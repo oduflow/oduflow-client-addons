@@ -165,11 +165,12 @@ class Event(models.Model):
         # Follow stored origins across worker transactions and contact changes.
         self.env.cr.execute(
             """WITH RECURSIVE lineage AS (
-                 SELECT id,campaign_id,entry_event_id FROM oducustomer_journey WHERE id=%s
+                 SELECT id,campaign_id,entry_event_id,segment_entry_id FROM oducustomer_journey WHERE id=%s
                  UNION
-                 SELECT j.id,j.campaign_id,j.entry_event_id FROM lineage l
-                   JOIN oducustomer_event e ON e.id=l.entry_event_id
-                   JOIN oducustomer_journey j ON j.id=e.source_journey_id
+                 SELECT j.id,j.campaign_id,j.entry_event_id,j.segment_entry_id FROM lineage l
+                   LEFT JOIN oducustomer_event e ON e.id=l.entry_event_id
+                   LEFT JOIN oducustomer_segment_entry s ON s.id=l.segment_entry_id
+                   JOIN oducustomer_journey j ON j.id=coalesce(e.source_journey_id,s.source_journey_id)
                ) SELECT DISTINCT campaign_id FROM lineage""",
             [journey.id],
         )
@@ -212,7 +213,9 @@ class Event(models.Model):
                 source_journey_id=journey.id if journey else None,
             )
             profile.invalidate_recordset(["event_ids"])
-            profile._mark_segment_changes()
+            profile.with_context(
+                oducustomer_source_journey=journey
+            )._mark_segment_changes({"event_ids"})
             campaigns = self.env["oducustomer.campaign"].search_fetch(
                 [
                     ("state", "=", "running"),
@@ -386,7 +389,11 @@ class Segment(models.Model):
 
     def _audience_domain(self):
         self.ensure_one()
-        domain = fields.Domain("subscribed", "=", True)
+        return fields.Domain("subscribed", "=", True) & self._membership_domain()
+
+    def _membership_domain(self):
+        self.ensure_one()
+        domain = fields.Domain.TRUE
         if self.kind == "manual":
             return domain & fields.Domain("segment_ids", "in", self.ids)
         if self.event_name:
@@ -611,7 +618,9 @@ class Campaign(models.Model):
             }
         )
         scoped("campaign.published", campaign=self, trigger=self.trigger)
-        if self.trigger in ("audience", "segment"):
+        if self.trigger == "segment" and self.segment_frequency == "each_entry":
+            self._record_segment_edges()
+        elif self.trigger in ("audience", "segment"):
             self._freeze_audience()
         self.env["oducustomer.delivery"]._wake()
 
@@ -844,7 +853,7 @@ class Journey(models.Model):
         "The enrollment key must match the triggering event.",
     )
     _member = models.Constraint(
-        "UNIQUE NULLS NOT DISTINCT (campaign_id,profile_id,request_id,entry_date,repeat_event_id)",
+        "UNIQUE NULLS NOT DISTINCT (campaign_id,profile_id,request_id,entry_date,repeat_event_id,segment_entry_id)",
         "Already enrolled.",
     )
 
@@ -895,6 +904,7 @@ class Journey(models.Model):
         return values
 
     def _advance(self, now):
+        self = self.with_context(oducustomer_source_journey=self)
         campaign = self.campaign_id
         revision = campaign.revision
         required = {campaign.goal_event} if campaign.goal_event else set()

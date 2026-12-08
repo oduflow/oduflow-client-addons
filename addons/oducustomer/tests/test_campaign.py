@@ -2130,6 +2130,86 @@ class TestEmailCampaign(TransactionCase):
                 {gate._ordered_wait_paths()[0]._port(): 1},
             )
 
+    def test_segment_reentry_records_rapid_changes_and_consent(self):
+        campaign = self.campaign(trigger="segment", segment_frequency="each_entry")
+        once = self.campaign(trigger="segment")
+        campaign.action_schedule()
+        once.action_schedule()
+        ledger = self.env["oducustomer.segment.entry"]
+
+        def toggle(command):
+            self.segment.write({"profile_ids": [command(self.profile.id)]})
+
+        toggle(Command.unlink)
+        toggle(Command.link)
+        toggle(Command.link)
+        campaign._record_segment_edges(self.profile)
+        ledger._consume_page()
+        self.assertEqual(
+            sorted(campaign.journey_ids.mapped("segment_entry_number")), [1, 2]
+        )
+        self.assertTrue(all(campaign.journey_ids.mapped("segment_entered_at")))
+        toggle(Command.unlink)
+        self.profile.subscribed = False
+        toggle(Command.link)
+        self.profile.subscribed = True
+        campaign._record_segment_edges(self.profile)
+        self.assertFalse(ledger._consume_page())
+        toggle(Command.unlink)
+        toggle(Command.link)
+        self.profile.subscribed = False
+        ledger._consume_page()
+        self.profile.subscribed = True
+        self.profile.write({"segment_ids": [Command.unlink(self.segment.id)]})
+        self.profile.write({"segment_ids": [Command.link(self.segment.id)]})
+        ledger._consume_page()
+        self.assertEqual(
+            sorted(campaign.journey_ids.mapped("segment_entry_number")), [1, 2, 5]
+        )
+        once._enroll(self.profile)
+        self.assertEqual(len(once.journey_ids), 1)
+
+    def test_dynamic_segment_reentry_and_rule_changes(self):
+        campaign = self.campaign(trigger="segment", segment_frequency="each_entry")
+        campaign.segment_id = self.env["oducustomer.segment"].create(
+            dict(
+                name="Risk", kind="domain", attribute_key="risk", attribute_value="high"
+            )
+        )
+        campaign.action_schedule()
+        for value in ("high", "low", "high", "high"):
+            self.profile.attributes = {"risk": value}
+        campaign.segment_id.attribute_value = "low"
+        campaign.segment_id.attribute_value = "high"
+        self.env["oducustomer.segment.entry"]._consume_page()
+        self.assertEqual(
+            sorted(campaign.journey_ids.mapped("segment_entry_number")), [1, 2, 3]
+        )
+
+    def test_segment_action_does_not_restart_its_own_workflow(self):
+        campaign = self.campaign(
+            [
+                dict(
+                    kind="segment_update",
+                    target_segment_id=self.segment.id,
+                    membership_action=action,
+                )
+                for action in ("remove", "add")
+            ],
+            trigger="segment",
+            segment_frequency="each_entry",
+        )
+        campaign.action_schedule()
+        self.delivery.claim_batch()
+        self.delivery.claim_batch()
+        self.assertEqual(len(campaign.journey_ids), 1)
+        intervals = self.env["oducustomer.segment.entry"].search(
+            [("campaign_id", "=", campaign.id)], order="number"
+        )
+        self.assertEqual(intervals.mapped("number"), [1, 2])
+        self.assertEqual(intervals[1].source_journey_id, campaign.journey_ids)
+        self.assertFalse(intervals[1].pending)
+
     def test_manual_segment_action(self):
         segment = self.env["oducustomer.segment"].create(
             dict(name="Qualified", kind="domain")

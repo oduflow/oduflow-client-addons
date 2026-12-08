@@ -45,16 +45,20 @@ class Profile(models.Model):
         "USING gin (attributes jsonb_path_ops) WHERE subscribed"
     )
 
-    def _mark_segment_changes(self):
+    def _mark_segment_changes(self, changed_fields=None):
         if self:
             self.env.cr.execute(
                 """
                 INSERT INTO oducustomer_changed_profile(profile_id,after_campaign)
                 SELECT p,0 FROM unnest(%s::int[]) p
-                WHERE EXISTS(SELECT 1 FROM oducustomer_campaign WHERE state='running' AND trigger='segment')
+                WHERE EXISTS(SELECT 1 FROM oducustomer_campaign WHERE state='running' AND trigger='segment' AND segment_frequency='once')
                 ON CONFLICT(profile_id) DO UPDATE SET after_campaign=0
             """,
                 [self.ids],
+            )
+
+            self.env["oducustomer.campaign"]._observe_segment_changes(
+                self, changed_fields
             )
 
     @api.model_create_multi
@@ -66,7 +70,7 @@ class Profile(models.Model):
     def write(self, values):
         result = super().write(values)
         if values.keys() - {"trace_enabled", "trace_until"}:
-            self._mark_segment_changes()
+            self._mark_segment_changes(set(values))
         return result
 
 
@@ -75,6 +79,19 @@ class Segment(models.Model):
 
     def write(self, values):
         result = super().write(values)
+        campaigns = self.env["oducustomer.campaign"]
+        if "profile_ids" in values:
+            commands = values["profile_ids"] or []
+            profiles = None
+            if commands and all(
+                isinstance(cmd, (list, tuple)) and cmd[0] in (3, 4) for cmd in commands
+            ):
+                profiles = self.env["oducustomer.profile"].browse(
+                    [cmd[1] for cmd in commands]
+                )
+            campaigns._observe_segment_changes(profiles, {"segment_ids"}, self)
+        if values.keys() - {"name", "profile_ids"}:
+            campaigns._observe_segment_changes(edited_segments=self)
         if values.keys() - {"name"}:
             self.env.cr.execute(
                 """
@@ -186,16 +203,23 @@ class Campaign(models.Model):
         self.invalidate_recordset(["scan_after", "scan_day", "scan_due"], flush=False)
 
     def _insert_members(
-        self, members, due, request_id=None, entry_event_id=None, *, entry_date=None
+        self,
+        members,
+        due,
+        request_id=None,
+        entry_event_id=None,
+        *,
+        entry_date=None,
+        segment_entries=False,
     ):
         self.env["oducustomer.profile"].flush_model(["trace_enabled", "trace_until"])
         [(count, traced)] = self.env.execute_query(
             SQL(
                 """
                 WITH added AS (
-                    INSERT INTO oducustomer_journey (campaign_id,profile_id,position,due,state,request_id,entry_event_id,entry_date,repeat_event_id,create_date)
-                    SELECT %s,id,0,%s,'waiting',%s,%s,%s,%s,statement_timestamp() AT TIME ZONE 'UTC' FROM (%s) members
-                    ON CONFLICT (campaign_id,profile_id,request_id,entry_date,repeat_event_id) DO NOTHING RETURNING id,profile_id
+                    INSERT INTO oducustomer_journey (campaign_id,profile_id,position,due,state,request_id,entry_event_id,entry_date,repeat_event_id,segment_entry_id,create_date)
+                    SELECT %s,id,0,%s,'waiting',%s,%s,%s,%s,%s,statement_timestamp() AT TIME ZONE 'UTC' FROM (%s) members
+                    ON CONFLICT (campaign_id,profile_id,request_id,entry_date,repeat_event_id,segment_entry_id) DO NOTHING RETURNING id,profile_id
                 )
                 SELECT count(*), json_agg(json_build_array(id,profile_id)) FILTER (
                     WHERE %s OR profile_id IN (SELECT id FROM oducustomer_profile WHERE trace_enabled OR trace_until > %s)
@@ -209,6 +233,7 @@ class Campaign(models.Model):
                 entry_event_id
                 if entry_event_id and self.event_frequency == "each_event"
                 else None,
+                SQL("members.segment_entry_id") if segment_entries else SQL("NULL"),
                 members,
                 active(self),
                 fields.Datetime.now(),
@@ -288,6 +313,7 @@ class Delivery(models.Model):
                 request_id,
             )
             cr.execute("DELETE FROM oducustomer_admission_page WHERE id=%s", [page_id])
+        segment_entries = self.env["oducustomer.segment.entry"]._consume_page()
         dirty = self._refresh_changed_profiles(campaigns)
         scan = self._reconcile_segment_page(campaigns)
         now = fields.Datetime.now()
@@ -300,7 +326,7 @@ class Delivery(models.Model):
         date_campaign = cr.fetchone()
         if date_campaign:
             campaigns.browse(date_campaign[0])._enroll_date_page(now)
-        return bool(page or dirty or scan or date_campaign)
+        return bool(page or segment_entries or dirty or scan or date_campaign)
 
     def _refresh_changed_profiles(self, campaigns):
         cr = self.env.cr
@@ -316,6 +342,7 @@ class Delivery(models.Model):
             [
                 ("state", "=", "running"),
                 ("trigger", "=", "segment"),
+                ("segment_frequency", "=", "once"),
                 ("id", ">", rows[0][2]),
             ],
             order="id",
@@ -359,7 +386,11 @@ class Delivery(models.Model):
             .search([("id", ">", after)], order="id", limit=PAGE)
         )
         if profiles:
-            campaigns.browse(cid)._enroll(profiles)
+            campaign = campaigns.browse(cid)
+            if campaign.segment_frequency == "each_entry":
+                campaign._record_segment_edges(profiles)
+            else:
+                campaign._enroll(profiles)
         more = len(profiles) == PAGE
         cr.execute(
             "UPDATE oducustomer_campaign SET scan_after=%s,scan_due=%s WHERE id=%s",

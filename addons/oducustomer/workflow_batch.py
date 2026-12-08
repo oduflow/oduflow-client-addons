@@ -166,6 +166,7 @@ class Journey(models.Model):
         return True
 
     def _apply_batch_targets(self, step, members):
+        self = self.with_context(oducustomer_source_journey=self)
         profiles = self.env["oducustomer.profile"]
         if step["batch_action"] == "attributes":
             profiles = profiles._at_workflow_step(
