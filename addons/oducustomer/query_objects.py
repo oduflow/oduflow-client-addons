@@ -382,7 +382,7 @@ class QueryPreview(models.TransientModel):
             body = Markup("").join(
                 Markup("<tr>%s</tr>")
                 % Markup("").join(
-                    Markup("<td>%s</td>") % row[name] for name in columns
+                    Markup("<td>%s</td>") % ("—" if row[name] is None else row[name]) for name in columns
                 )
                 for row in rows
             )
