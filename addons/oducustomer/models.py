@@ -1182,19 +1182,25 @@ class Delivery(models.Model):
     _rec_name = "subject"
     _order = "due, id"
 
-    def _email_event_fields(self):
+    def _email_template_values(self):
         template = (self.subject or "") + (self.body or "")
-        if "{{event." not in template or not self.journey_id.entry_event_id:
+        if "{{event." not in template and "{{journey." not in template:
             return {}
-        payload = self.journey_id.entry_event_id.payload or {}
-        keys = re.findall(r"\{\{event\.([a-zA-Z0-9_-]+)\}\}", template)
-        return {
-            "event_values": {
+        sources = {}
+        if "{{event." in template and self.journey_id.entry_event_id:
+            sources["event"] = self.journey_id.entry_event_id.payload
+        if "{{journey." in template:
+            sources["journey"] = self.journey_id.attributes
+        result = {}
+        for namespace, attributes in sources.items():
+            attributes = attributes if isinstance(attributes, dict) else {}
+            keys = re.findall(r"\{\{" + namespace + r"\.([a-zA-Z0-9_-]+)\}\}", template)
+            result[f"{namespace}_values"] = {
                 key: value if isinstance(value, str) else json.dumps(value)
                 for key in set(keys)
-                if isinstance(value := payload.get(key), (str, int, float, bool))
+                if isinstance(value := attributes.get(key), (str, int, float, bool))
             }
-        }
+        return result
 
     def _published_step(self):
         self.ensure_one()
@@ -1358,7 +1364,7 @@ class Delivery(models.Model):
                 dict(
                     id=record.id,
                     **smtp_context(record),
-                    **record._email_event_fields(),
+                    **record._email_template_values(),
                     claim=token,
                     email=profile.email,
                     message_ref=record.message_ref,

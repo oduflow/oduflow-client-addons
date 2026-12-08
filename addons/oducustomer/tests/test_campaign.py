@@ -540,6 +540,33 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual(campaign.journey_ids.entry_event_id.external_id, "qualifies")
         self.assertEqual(len(campaign.journey_ids), 1)
 
+    def test_journey_email_claim_is_scoped_to_the_current_enrollment(self):
+        self.template.write(dict(
+            subject="Order {{journey.total}}",
+            body="<p>{{journey.flag}} {{journey.empty}} {{journey.rows}} {{journey.note}}</p>",
+        ))
+        self.profile.attributes = {"note": "from earlier step", "total": "wrong source"}
+        write_note = dict(kind="set_attributes", assignment_ids=[Command.create(
+            dict(key="note", source="profile", value="note"))])
+        c = self.campaign([write_note, self.email()], trigger="api")
+        c.action_schedule()
+        self.user.group_ids = [Command.link(self.env.ref("oducustomer.group_api_sender").id)]
+        sender = self.env["oducustomer.send.request"].with_user(self.user)
+        for key, amount in [("order-A", 125.75), ("order-B", 0)]:
+            sender.send(c.id, key, self.profile.external_id, attributes={
+                "total": amount, "flag": False, "empty": None, "rows": [1, 2],
+                "note": "old value", "private": "omit",
+            })
+        jobs = self.delivery.claim_batch()
+        self.assertEqual(len(jobs), 2)
+        for job in jobs:
+            journey = c.delivery_ids.browse(job["id"]).journey_id
+            self.assertEqual(job["journey_values"], {
+                "total": str(journey.request_id.attributes["total"]),
+                "flag": "false", "note": "from earlier step",
+            })
+            self.assertNotIn("event_values", job)
+
     def test_per_event_orders_and_cycle_protection(self):
         def emit(name):
             return dict(kind="send_event", emitted_name=name)

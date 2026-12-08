@@ -34,6 +34,25 @@ class TrackingServiceTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn('title="{{event.number}}"', body)
         self.assertIn("Order &amp; Q&lt;1&gt;\n{{name}}: </p>", body)
 
+    def test_journey_tokens_are_one_pass_and_text_only(self):
+        job = dict(
+            id=1, email="order@example.test", name="Alex", message_ref="one",
+            preferences="https://example.test/preferences",
+            subject="Total {{journey.total}} / {{event.total}} - {{journey.title}}",
+            body=('<p title="{{journey.total}}">Total &amp; {{journey.total}} / {{event.total}} '
+                  '{{journey.title}} {{journey.missing}}</p><!-- {{journey.total}} -->'),
+            journey_values={"total": "125.75", "title": "<tag>\r\n{{event.total}}"},
+            event_values={"total": "99"},
+        )
+        message = message_for(job)
+        self.assertEqual(str(message["Subject"]), "Total 125.75 / 99 - <tag> {{event.total}}")
+        body = message.get_content()
+        self.assertIn('title="{{journey.total}}"', body)
+        self.assertIn("Total &amp; 125.75 / 99 &lt;tag&gt;", body)
+        self.assertIn("{{event.total}} </p><!-- {{journey.total}} -->", body)
+        del job["journey_values"], job["event_values"]
+        self.assertEqual(str(message_for(job)["Subject"]), "Total  / {{event.total}} - ")
+
     def test_smtp_trace_expires_on_claimed_job(self):
         job = {"trace": {"delivery_id": 1}, "trace_until": 1800}
         with patch("worker.time.time", return_value=1799.9) as clock:

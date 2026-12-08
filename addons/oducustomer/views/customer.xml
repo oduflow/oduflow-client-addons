@@ -744,6 +744,7 @@
                     </group>
                     <notebook>
                         <page string="Message">
+                            <p class="text-muted">Use <code>{{journey.last_order_total}}</code> in the subject or message text to insert a journey attribute. Replace last_order_total with your attribute key.</p>
                             <field name="body" widget="html" />
                         </page>
                         <page string="Design blocks">
