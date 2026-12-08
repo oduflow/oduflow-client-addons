@@ -96,6 +96,11 @@ class WorkflowSummary(models.Model):
             metrics[state] = contacts
             if state == "accepted":
                 metrics.update(open=opened, click=clicked)
+        if any(step.get("conversion") for step in campaign.revision or []):
+            for position, count in self.env["oducustomer.email.conversion"]._read_group(
+                domain, ["step_sequence"], ["profile_id:count_distinct"]
+            ):
+                emails.setdefault(str(position), {})["converted"] = count
         self.write(
             dict(
                 refreshed_at=fields.Datetime.now(),

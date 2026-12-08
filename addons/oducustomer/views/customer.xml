@@ -436,6 +436,13 @@
                     </group>
                 </page><page string="Tracking" invisible="kind != 'email'">
                     <field name="campaign_tracking" invisible="1"/>
+                    <group string="Conversion goal">
+                        <group><field name="conversion_event" placeholder="e.g. purchase"/>
+                            <div colspan="2" class="text-muted">Credit the last eligible email in this campaign when the contact records this event.</div>
+                        </group><group invisible="not conversion_event">
+                            <field name="conversion_window"/><field name="conversion_unit"/>
+                        </group>
+                    </group>
                     <group string="Email engagement" invisible="not campaign_tracking">
                         <group><field name="track_opens" widget="boolean_toggle"/>
                             <div colspan="2" class="text-muted">Add a tracking pixel to record opens.</div></group>

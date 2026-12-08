@@ -337,3 +337,11 @@ For example, save a list under **accessories** and put `{{journey.accessories_na
 In a draft, open Query Collection → Transitions and enable **Branch on query result**. Connect **Items found** to a recommendation email and **Collection empty** to a fallback step or Finish. An unconnected output ends the journey. Finding a row qualifies even if the selected field is blank. The empty path means that the lookup returned zero matching items for that contact.
 
 On the published diagram each output shows its distinct contacts and their percentage of all contacts who took a result path at this step. The service refreshes the summary once a minute while the diagram is in use. Click a count to see contacts and their passage counts. A repeat visitor counts once on each path they took.
+
+### Measure conversion after an email
+
+In the draft, open **Email → Tracking → Conversion goal**. Enter the exact event name, for example `purchase`, and choose how long a contact can convert. The default window is three days from SMTP acceptance. When several emails in the same campaign have that goal, the event counts for the most recently accepted email whose window includes the event. Opening or clicking the email is optional.
+
+On the published diagram, **Converted** shows the number of distinct contacts who converted and their percentage among contacts whose email was accepted at this step. Click the count to see the contacts. The service refreshes the summary about once a minute while the diagram is in use.
+
+In **Branch** or **Wait Until**, select **Specific email**, choose an earlier Email step with a goal and select **Converted**. Branch checks when the contact reaches it. Wait Until can wait up to its own deadline. Set that deadline to cover the part of the email’s conversion window you want to observe. Both rules follow the selected email in the current journey.

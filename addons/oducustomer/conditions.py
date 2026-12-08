@@ -224,7 +224,7 @@ class Rule(models.Model):
         "oducustomer.step", string="Earlier email", ondelete="restrict"
     )
     metric = fields.Selection(
-        [("accepted", "SMTP accepted"), ("open", "Opened"), ("click", "Clicked"),
+        [("accepted", "SMTP accepted"), ("open", "Opened"), ("click", "Clicked"), ("converted", "Converted"),
          ("skipped", "Skipped"), ("failed", "Failed"), ("unknown", "Unconfirmed")],
         default="click",
         required=True,
@@ -351,6 +351,8 @@ class Rule(models.Model):
                         self.message_id.display_name,
                     )
                 )
+            if self.metric == "converted" and not (self.message_id.conversion_event or "").strip():
+                raise ValidationError(self.env._("Set a conversion event on the selected email."))
             r.update(position=index + 1, metric=self.metric)
             if self.metric == "click" and self.click_destination:
                 if self.click_destination not in self.click_options:
@@ -632,7 +634,10 @@ class Journey(models.Model):
                     ("journey_id", "=", self.id),
                     ("step_sequence", "=", rule["position"]),
                 ])
-                if metric in ("open", "click"):
+                if metric == "converted":
+                    evidence = [("converted_at", "<=", cutoff)] if cutoff else []
+                    domain &= fields.Domain("conversion_ids", "any", evidence)
+                elif metric in ("open", "click"):
                     trackers = [("kind", "=", metric), ("hits", ">", 0)]
                     if rule.get("destination"):
                         trackers.append(("destination", "=", rule["destination"]))

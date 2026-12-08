@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=a066cbe1512b lang=pl -->
+<!-- i18n source=user_guide.md sha=be8bdad7c670 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -338,3 +338,11 @@ Przykładowo zapisz listę pod kluczem **accessories** i wpisz `{{journey.access
 W szkicu otwórz Zapytanie do kolekcji → Przejścia i włącz **Rozgałęzienie według wyniku zapytania**. Połącz **Znaleziono pozycje** z wiadomością z rekomendacjami, a **Kolekcja jest pusta** z krokiem zastępczym lub zakończeniem. Niepodłączone wyjście kończy przebieg. Znaleziony wiersz kwalifikuje się nawet wtedy, gdy wybrane pole jest puste. Ścieżka pusta oznacza brak pozycji spełniających kryteria dla tego kontaktu.
 
 Na opublikowanym schemacie każde wyjście pokazuje liczbę różnych kontaktów i ich udział wśród kontaktów, które przeszły dowolną ścieżką wyniku tego kroku. Podczas korzystania ze schematu usługa odświeża podsumowanie raz na minutę. Kliknij licznik, aby zobaczyć kontakty i liczbę ich przejść. Powracający kontakt liczy się raz na każdej ścieżce, którą przeszedł.
+
+### Konwersja po konkretnej wiadomości
+
+W szkicu otwórz **Email → Śledzenie → Cel konwersji**. Wpisz dokładną nazwę zdarzenia, na przykład `purchase`, i wybierz długość okna konwersji. Domyślnie wynosi ono trzy dni od przyjęcia wiadomości przez serwer SMTP. Gdy kilka wiadomości w kampanii ma ten sam cel, zdarzenie przypada ostatniej przyjętej wiadomości, której okno obejmuje czas zdarzenia. Otwarcia i kliknięcia są opcjonalne.
+
+Na opublikowanym schemacie **Konwersja** pokazuje liczbę różnych kontaktów, które osiągnęły cel, oraz ich odsetek wśród kontaktów, dla których serwer SMTP przyjął wiadomość na tym kroku. Kliknij licznik, aby otworzyć listę kontaktów. Podczas korzystania ze schematu usługa odświeża podsumowanie mniej więcej raz na minutę.
+
+W **Branch** lub **Wait Until** wybierz **Konkretną wiadomość**, wskaż wcześniejszy krok Email z celem i wybierz **Konwersja**. Branch sprawdza warunek, gdy kontakt dociera do kroku. Wait Until może czekać do własnego terminu. Ustaw go tak, aby obejmował interesującą Cię część okna konwersji wiadomości. Oba warunki dotyczą wybranej wiadomości w bieżącym przebiegu.

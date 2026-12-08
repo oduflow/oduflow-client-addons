@@ -391,6 +391,70 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual(j._run_query(missing, 1), "query_denied")
         self.assertEqual((j.state, j.exit_reason), ("exit", "query_access"))
 
+    def test_email_conversion_attribution_and_cutoff(self):
+        campaign = self.campaign([dict(self.email(), conversion_event="purchase")] * 2)
+        campaign.action_schedule()
+        other = self.campaign([dict(self.email(), conversion_event="purchase")])
+        other.action_schedule()
+        start = fields.Datetime.now() - timedelta(days=2)
+
+        def delivery(c, number, minutes, duration, state="accepted", goal="purchase"):
+            stamp = start + timedelta(minutes=minutes)
+            return self.env["oducustomer.delivery"].create(dict(
+                campaign_id=c.id, profile_id=self.profile.id, journey_id=c.journey_ids.id,
+                step_sequence=number, subject="QA", body="<p>QA</p>", state=state,
+                due=stamp, finished_at=stamp, conversion_event=goal, conversion_minutes=duration))
+
+        earlier = delivery(campaign, 1, 0, 60)
+        later = delivery(campaign, 2, 5, 5)
+        separate = delivery(other, 1, 0, 60)
+        delivery(campaign, 1, 5, 60, state="failed")
+        delivery(campaign, 1, 5, 60, goal="renewal")
+        # Same acceptance timestamp and campaign: higher delivery id wins.
+        tied = delivery(campaign, 2, 5, 5)
+        events = self.env["oducustomer.event"]
+        def purchase(key, minute):
+            events._track_received(self.profile.external_id, key, "purchase", {}, start + timedelta(minutes=minute))
+        purchase("before", -1)
+        purchase("beyond", 61)
+        conversions = self.env["oducustomer.email.conversion"]
+        domain = [("delivery_id", "in", (earlier | later | separate | tied).ids)]
+        self.assertFalse(conversions.search(domain))
+        purchase("at-upper-bound", 10)
+        purchase("at-upper-bound", 10)
+        self.assertEqual(conversions.search(domain).delivery_id, tied | separate)
+        # When the newer window expires, the earlier eligible message can receive credit.
+        purchase("at-long-upper-bound", 60)
+        self.assertEqual(conversions.search(domain).delivery_id, earlier | tied | separate)
+        # Late arrival uses the original ingress timestamp, not processing time.
+        purchase("at-lower-bound", 0)
+        self.assertEqual(conversions.search_count([("delivery_id", "=", earlier.id), ("converted_at", "=", start)]), 1)
+        rule = dict(rules=[dict(id=1, group=1, source="message", metric="converted", position=2, negate=False)], match="all")
+        self.assertFalse(campaign.journey_ids._matches_rules(rule, start + timedelta(minutes=9)))
+        self.assertTrue(campaign.journey_ids._matches_rules(rule, start + timedelta(minutes=10)))
+        nodes = self.refreshed_graph(campaign)["nodes"]
+        self.assertEqual([n["email_stats"]["converted"] for n in nodes], [1, 1])
+        self.assertEqual(nodes[1]["email_stats"]["accepted"], 1)
+
+    def test_email_conversion_publication_and_delivery_snapshot(self):
+        c = self.campaign([self.email(), dict(kind="branch"), self.email()])
+        message, branch, reply = c.step_ids
+        branch.yes_id = reply
+        branch.rule_ids = [Command.create(dict(source="message", message_id=message.id, metric="converted"))]
+        with self.assertRaises(ValidationError):
+            c.action_schedule()
+        message.write(dict(conversion_event=" purchase ", conversion_unit="hours", conversion_window=0))
+        with self.assertRaises(ValidationError):
+            c.action_schedule()
+        message.conversion_window = 2
+        c.track_engagement = False
+        c.action_schedule()
+        self.assertEqual(c.revision[0]["conversion"], {"event": "purchase", "minutes": 120})
+        self.assertNotIn("conversion", c.revision[2])
+        self.delivery.claim_batch()
+        self.assertEqual((c.delivery_ids.conversion_event, c.delivery_ids.conversion_minutes), ("purchase", 120))
+        self.assertFalse(c.journey_ids._matches_rules(c.revision[1]))
+
     def test_collection_result_routes_and_distinct_counts(self):
         publisher = self.env["res.users"].with_context(no_reset_password=True).create(dict(
             login="collection-route-publisher", name="Collection publisher",

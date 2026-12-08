@@ -41,3 +41,4 @@ access_collection,Marketing collections,oducustomer.collection,oducustomer.group
 access_collection_company,Collection companies,oducustomer.collection,,crud,"[('company_id','in',company_ids)]"
 access_collection_item,Marketing collection items,oducustomer.collection.item,oducustomer.group_marketer,crud,
 access_collection_item_company,Collection item companies,oducustomer.collection.item,,crud,"[('collection_id.company_id','in',company_ids)]"
+access_email_conversion,Email conversions,oducustomer.email.conversion,oducustomer.group_marketer,r,

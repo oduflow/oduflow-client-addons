@@ -225,6 +225,8 @@ class Campaign(models.Model):
                 email_stats=emails.get(str(i + 1), {})
                 if self.revision and step.kind == "email"
                 else None,
+                conversion_goal=(self.revision[i].get("conversion") or {}).get("event")
+                if self.revision and step.kind == "email" else None,
                 email_tracking=self.revision[i].get(
                     "tracking",
                     {"open": self.track_engagement, "click": self.track_engagement},

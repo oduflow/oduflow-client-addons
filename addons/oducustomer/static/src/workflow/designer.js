@@ -36,6 +36,11 @@ function emailMetrics(node) {
         }
         return { key, name, value, disabled };
     });
+    if (node.conversion_goal) {
+        const count = stats.converted || 0;
+        metrics.push({ key: "converted", name: _t("Converted"),
+            value: node.waiting_count === null ? "—" : _t("%s · %s", count, percentage(count, stats.accepted)) });
+    }
     for (const [key, name] of [["skipped", _t("Skipped")], ["failed", _t("Failed")], ["unknown", _t("Unconfirmed")]]) {
         if (stats[key] > 0) {
             metrics.push({ key, name, value: stats[key], outcome: true });
@@ -206,7 +211,9 @@ class WorkflowDesigner extends Component {
             });
         }
         delivery.push(["state", "=", "accepted"]);
-        if (metric.key !== "accepted") {
+        if (metric.key === "converted") {
+            delivery.push(["conversion_ids", "any", []]);
+        } else if (metric.key !== "accepted") {
             delivery.push(["tracker_ids", "any", [["kind", "=", metric.key], ["hits", ">", 0]]]);
         }
         return this.action.doAction({

@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=6fbf012b53cd lang=pl -->
+<!-- i18n source=admin_guide.md sha=51525d1ddf5a lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw publiczny adres HTTPS usługi w Email service. Wszystkie odnośniki modułu przeznaczone dla odbiorców korzystają z tego adresu. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -124,3 +124,5 @@ Przed publikacją szablonów z filtrem money wdróż odpowiednią wersję obrazu
 Usługa asynchroniczna odświeża zalecane godziny wysyłki przez istniejące prywatne wywołanie podsumowania workflow. Po instalacji lub aktualizacji stopniowo uwzględnia zarejestrowane kliknięcia, również z wcześniejszych wiadomości. Liczbę wiadomości w próbce sprawdzisz dla kontaktu testowego w Email → Wysyłka → Podgląd czasu wysyłki. Przy opóźnieniu usługi lub eksportu kliknięć planowanie korzysta z ostatniej przetworzonej próbki i stosuje godzinę zapasową do chwili zebrania trzech wiadomości.
 
 Marketerzy utrzymują kolekcje w firmach, do których mają dostęp. Publikuj zapytanie w firmie będącej właścicielem katalogu. Podczas wykonania odczyt pozycji odbywa się z aktualnymi uprawnieniami publikującego. Utrata dostępu kończy przebieg na kroku zapytania. Archiwizacja kolekcji daje pusty wynik w istniejących krokach. Warunki kliknięć korzystają z istniejącego prywatnego eksportu śledzenia i zarejestrowanych czasów zdarzeń.
+
+Przesyłaj zdarzenie celu z identyfikatorem kontaktu i stałym identyfikatorem zdarzenia. Przy ponowieniu użyj tego samego identyfikatora zdarzenia. Do przypisania konwersji służy czas zarejestrowania zdarzenia. Dla zdarzeń w kolejce usługi jest to pierwotny czas przyjęcia. Cele dotyczą wysyłek z opublikowanym celem. Każda kampania przypisuje pasujące zdarzenia niezależnie.

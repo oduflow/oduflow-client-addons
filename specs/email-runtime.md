@@ -273,3 +273,7 @@ A click condition may pin the exact tracked destination from either variant of a
 The Query Collection action looks up shared, company-scoped marketing items in catalog order. It reads a fixed category, a top-level profile or triggering-event attribute, or all items. It projects one scalar or up to 50 rows, records a snapshot on the contact and journey, and supplies a names string for a list. A contact preview shows the same bounded query. Current publisher visibility applies even on the worker connection.
 
 Query Collection shares the optional found/empty transition contract of Query Objects. Its diagram labels are Items found and Collection empty. A matching row with a blank selected field counts as found. Visits store the executed output and destination in the journey transaction. The existing per-campaign summary supplies distinct-contact counts and percentages, and the branch contact report supplies passages per contact.
+
+## Per-email conversion
+
+A published Email can own an exact event goal and an attribution window. An event credits the last eligible accepted email with that goal within the campaign for the same contact. Matching includes both window endpoints. Branch and Wait Until support the Converted metric for a specified preceding email in the same journey. The per-step summary uses distinct converted contacts over distinct accepted contacts.

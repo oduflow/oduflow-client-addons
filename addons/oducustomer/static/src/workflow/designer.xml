@@ -51,6 +51,7 @@
                             <div t-if="n.email_stats" class="o_oc_email_stats">
                                 <button t-foreach="n.emailMetrics" t-as="metric" t-key="metric.key" type="button"
                                         t-att-disabled="metric.disabled" t-att-data-metric="metric.key"
+                                        t-att-title="metric.key === 'converted' ? n.conversion_goal : false"
                                         t-att-aria-label="n.name + ' · ' + metric.name + ' · ' + metric.value"
                                         t-on-click="() => this.openEmail(n, metric)">
                                     <span t-out="metric.name"/><strong t-out="metric.value"/>

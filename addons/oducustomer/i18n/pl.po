@@ -332,3 +332,68 @@ msgstr "Znaleziono pozycje"
 #: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_step_form
 msgid "Collection empty"
 msgstr "Kolekcja jest pusta"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_step_form
+msgid "Conversion goal"
+msgstr "Cel konwersji"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_step__conversion_event
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery__conversion_event
+msgid "Conversion event"
+msgstr "Zdarzenie konwersji"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_step__conversion_window
+msgid "Conversion window"
+msgstr "Okno konwersji"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_step__conversion_unit
+msgid "Window unit"
+msgstr "Jednostka czasu"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_step_form
+msgid "e.g. purchase"
+msgstr "np. purchase"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_step__conversion_unit__minutes
+msgid "Minutes"
+msgstr "Minuty"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_step__conversion_unit__hours
+msgid "Hours"
+msgstr "Godziny"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_step__conversion_unit__days
+msgid "Days"
+msgstr "Dni"
+
+#. module: oducustomer
+#. odoo-javascript
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_condition__metric__converted
+#: code:addons/oducustomer/static/src/workflow/designer.js:0
+msgid "Converted"
+msgstr "Konwersja"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_step_form
+msgid "Credit the last eligible email in this campaign when the contact records this event."
+msgstr "Zdarzenie przypisuje się do ostatniej wiadomości tej kampanii z nadal otwartym oknem konwersji dla tego zdarzenia."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/email_conversion.py:0
+msgid "Choose a conversion window between one minute and 365 days."
+msgstr "Wybierz okno konwersji od jednej minuty do 365 dni."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/conditions.py:0
+msgid "Set a conversion event on the selected email."
+msgstr "Ustaw zdarzenie konwersji w wybranym kroku Email."
