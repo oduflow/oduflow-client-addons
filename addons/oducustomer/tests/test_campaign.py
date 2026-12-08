@@ -95,7 +95,7 @@ class TestEmailCampaign(TransactionCase):
         events = self.env["oducustomer.event"]
         for n in range(3):
             events.track(self.profile.external_id, f"query-event-{n}", "order")
-        other = self.profile.copy(dict(external_id="other-query", email="other@example.test"))
+        other = self.profile.copy(dict(external_id="other-query", email="other@example.test", segment_ids=[Command.clear()]))
         events.track(other.external_id, "foreign-query-event", "order")
         events.track(self.profile.external_id, "ignored-query-event", "different")
         def result():
