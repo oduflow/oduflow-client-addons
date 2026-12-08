@@ -327,6 +327,7 @@ class Journey(models.Model):
 
 class Event(models.Model):
     _inherit = "oducustomer.event"
+    _rec_names_search = ["name", "external_id"]
 
     @api.depends("name", "external_id")
     @api.depends_context("query_order_event")

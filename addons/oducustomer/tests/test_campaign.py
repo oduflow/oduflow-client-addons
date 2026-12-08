@@ -169,6 +169,9 @@ class TestEmailCampaign(TransactionCase):
             self.assertEqual(json.loads(preview.result)["matched"], expected)
         order(first.name)
         event = campaign.journey_ids.filtered(lambda j: j.entry_event_id.external_id == "purchase-1").entry_event_id
+        options = self.env["oducustomer.event"].with_user(seller).with_context(query_order_event=True)
+        self.assertEqual(options.search([("profile_id", "=", self.profile.id),
+                                         ("display_name", "ilike", event.external_id)]).ids, event.ids)
         self.assertEqual(step._query_result(query, self.profile, event), ([], None))
         self.assertEqual(step._query_result(dict(query, mode="rows"), self.profile), ([], []))
 
