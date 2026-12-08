@@ -212,4 +212,6 @@ Use a distinct event ID per business occurrence and reuse it when retrying the s
 
 For an Enter segment campaign, choose On every segment entry under Entry frequency before scheduling. Current members qualify at publication. If a member leaves and later returns, a new journey can start even while their previous journey is active. Keeping the same membership through repeated updates starts only one journey. Once per contact is the default.
 
-Open Participants to see the entry number and time for each journey. For example, a customer may appear twice after qualifying for a manual or dynamic segment on two separate occasions. Leaving the segment lets an active journey continue. An entry without the required consent can leave a gap in the numbers.
+Open Participants to see the entry number and time for each journey. For example, a customer may appear twice after qualifying for a manual or dynamic segment on two separate occasions. By default, leaving the segment lets an active journey continue. An entry without the required consent can leave a gap in the numbers.
+
+To stop reminders once a contact leaves, turn on Exit on leaving segment before scheduling. For example, when a paid invoice takes a customer out of the overdue segment during a wait, that journey ends and its next email is skipped. Open Participants and click View path to see Ended at and Exit reason. A return starts a fresh journey only with On every segment entry.

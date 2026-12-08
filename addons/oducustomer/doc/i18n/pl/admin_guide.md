@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=ed54bc471aa3 lang=pl -->
+<!-- i18n source=admin_guide.md sha=6245e91321b7 lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw publiczny adres HTTPS usługi w Email service. Wszystkie odnośniki modułu przeznaczone dla odbiorców korzystają z tego adresu. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -84,3 +84,5 @@ Nadaj osobny identyfikator każdemu zdarzeniu biznesowemu i użyj go ponownie ty
 W kampaniach z ponownym wejściem Odoo zapisuje zmiany członkostwa podczas edycji profili i segmentów. Usługa pobiera oczekujące wejścia partiami zgodnie z ustawionym limitem połączeń z Odoo. Przerwa w działaniu usługi między opuszczeniem segmentu a powrotem zachowuje obie zmiany. Zmiana reguły segmentu dynamicznego może ponownie zakwalifikować kontakty. Sprawdź skład segmentu przed zmianą reguł działającej kampanii.
 
 Kontakt musi mieć zgodę ogólną i subskrypcję wymaganego tematu przy wejściu, przy tworzeniu przebiegu oraz przed wysyłką wiadomości. Wznowienie subskrypcji podczas członkostwa samo w sobie nie uruchamia przebiegu, chyba że zgoda jest warunkiem reguły segmentu. Akcja przepływu nie może uruchomić ponownie kampanii należącej już do łańcucha wejść przez zdarzenia i segmenty, z którego pochodzi.
+
+Opcja Exit on leaving segment jest dostępna przy obu ustawieniach częstotliwości w kampaniach Enter segment. Informacje o opuszczeniu segmentu są zachowywane w razie przerwy w działaniu usługi. Wyjście anuluje szkice i wiadomości oczekujące na zatwierdzenie wysyłki. Wiadomość już dopuszczona do wysyłki może trafić do serwera SMTP. Usługa zapisze wynik dostarczenia, a zamknięty przebieg nie wyśle kolejnych wiadomości. Wcześniejsze przebiegi zachowują dane dostępne w momencie ich zakończenia.

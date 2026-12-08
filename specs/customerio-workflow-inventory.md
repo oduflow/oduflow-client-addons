@@ -128,3 +128,5 @@ The Important date use case supports one enrollment per contact or one per disti
 Profile event campaigns now offer once per contact and for each matching event. The participant list shows the external ID for each enrollment.
 
 Enter segment campaigns support an optional new journey on each return to a manual or dynamic segment. Participants shows the entry number and time.
+
+Enter segment campaigns also support an optional exit when the contact leaves. The participant path shows the end time and early-exit reason.
