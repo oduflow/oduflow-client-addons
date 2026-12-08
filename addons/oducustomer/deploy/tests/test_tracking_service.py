@@ -14,10 +14,26 @@ from aiohttp import web
 from aiohttp.test_utils import TestServer
 
 from spool import Store
-from worker import run, smtp_trace
+from worker import message_for, run, smtp_trace
 
 
 class TrackingServiceTest(unittest.IsolatedAsyncioTestCase):
+    def test_entry_event_fields_in_subject_and_body(self):
+        job = dict(
+            email="qa@example.test",
+            name="Alex",
+            message_ref="qa",
+            preferences="https://example.test/preferences",
+            subject="Order {{event.number}} for {{name}}",
+            body='<p title="{{event.number}}">Order &amp; {{event.number}}: {{event.missing}}</p>',
+            event_values={"number": "Q<1>\n{{name}}"},
+        )
+        message = message_for(job)
+        self.assertEqual(str(message["Subject"]), "Order Q<1> {{name}} for Alex")
+        body = message.get_content()
+        self.assertIn('title="{{event.number}}"', body)
+        self.assertIn("Order &amp; Q&lt;1&gt;\n{{name}}: </p>", body)
+
     def test_smtp_trace_expires_on_claimed_job(self):
         job = {"trace": {"delivery_id": 1}, "trace_until": 1800}
         with patch("worker.time.time", return_value=1799.9) as clock:

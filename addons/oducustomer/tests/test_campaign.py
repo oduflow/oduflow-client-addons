@@ -467,6 +467,67 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual(campaign.journey_ids.entry_event_id.external_id, "qualifies")
         self.assertEqual(len(campaign.journey_ids), 1)
 
+    def test_per_event_orders_and_cycle_protection(self):
+        def emit(name):
+            return dict(kind="send_event", emitted_name=name)
+
+        self.template.subject = "Order {{event.order_number}}"
+        a = self.campaign(
+            [self.email(), emit("handoff")],
+            trigger="event",
+            trigger_event="order",
+            event_frequency="each_event",
+            entry_rule_ids=[
+                Command.create(dict(source="entry", key="status", value="paid"))
+            ],
+        )
+        b = self.campaign(
+            [emit("order")],
+            trigger="event",
+            trigger_event="handoff",
+            event_frequency="each_event",
+        )
+        b.step_ids.event_data_mode = "json"
+        b.step_ids.event_json = '{"status":"paid"}'
+        a.action_schedule()
+        b.action_schedule()
+        events = self.env["oducustomer.event"]
+        for key in ("first", "second", "first", "excluded"):
+            events.track(
+                self.profile.external_id,
+                key,
+                "order",
+                dict(
+                    status="other" if key == "excluded" else "paid",
+                    order_number=key,
+                    private_value="unused",
+                ),
+            )
+        self.assertEqual(
+            set(a.journey_ids.mapped("entry_event_ref")), {"first", "second"}
+        )
+        jobs = self.delivery.claim_batch()
+        self.assertEqual(
+            sorted(
+                (job["event_values"] for job in jobs), key=lambda v: v["order_number"]
+            ),
+            [{"order_number": "first"}, {"order_number": "second"}],
+        )
+        for job in jobs:
+            self.assertTrue(self.delivery.authorize_send(job["id"], job["claim"]))
+            self.delivery.finish(job["id"], job["claim"], "accepted")
+        for _ in range(4):
+            self.delivery.claim_batch()
+        self.assertEqual(len(b.journey_ids), 2)
+        self.assertEqual(len(a.journey_ids), 2)
+        self.assertEqual(len(a.delivery_ids), 2)
+        self.assertEqual(len(b.journey_ids.visit_ids.emitted_event_id), 2)
+        # Replaying admission itself, independently of event intake, stays idempotent.
+        self.assertEqual(
+            a._enroll(self.profile, entry_event_id=a.journey_ids[0].entry_event_id.id),
+            0,
+        )
+
     def test_workflow_event_filter_groups_and_validation(self):
         c = self.campaign(trigger="event", trigger_event="renew", entry_match="any")
         c.entry_rule_ids = [

@@ -193,9 +193,9 @@ class Campaign(models.Model):
             SQL(
                 """
                 WITH added AS (
-                    INSERT INTO oducustomer_journey (campaign_id,profile_id,position,due,state,request_id,entry_event_id,entry_date,create_date)
-                    SELECT %s,id,0,%s,'waiting',%s,%s,%s,statement_timestamp() AT TIME ZONE 'UTC' FROM (%s) members
-                    ON CONFLICT (campaign_id,profile_id,request_id,entry_date) DO NOTHING RETURNING id,profile_id
+                    INSERT INTO oducustomer_journey (campaign_id,profile_id,position,due,state,request_id,entry_event_id,entry_date,repeat_event_id,create_date)
+                    SELECT %s,id,0,%s,'waiting',%s,%s,%s,%s,statement_timestamp() AT TIME ZONE 'UTC' FROM (%s) members
+                    ON CONFLICT (campaign_id,profile_id,request_id,entry_date,repeat_event_id) DO NOTHING RETURNING id,profile_id
                 )
                 SELECT count(*), json_agg(json_build_array(id,profile_id)) FILTER (
                     WHERE %s OR profile_id IN (SELECT id FROM oducustomer_profile WHERE trace_enabled OR trace_until > %s)
@@ -206,6 +206,9 @@ class Campaign(models.Model):
                 request_id,
                 entry_event_id,
                 entry_date,
+                entry_event_id
+                if entry_event_id and self.event_frequency == "each_event"
+                else None,
                 members,
                 active(self),
                 fields.Datetime.now(),

@@ -385,6 +385,9 @@ class Journey(models.Model):
     _inherit = "oducustomer.journey"
     wait_deadline = fields.Datetime(string="Condition deadline", index="btree_not_null")
     entry_event_id = fields.Many2one("oducustomer.event", ondelete="restrict")
+    entry_event_ref = fields.Char(
+        related="entry_event_id.external_id", string="Event ID"
+    )
 
     def _matches_rules(self, step, cutoff=None, *, position=None):
         def evaluate(rule):

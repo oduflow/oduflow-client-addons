@@ -6,6 +6,7 @@ from ast import literal_eval
 import hashlib
 import secrets
 import random
+import re
 import uuid
 from datetime import timedelta
 
@@ -160,6 +161,20 @@ class Event(models.Model):
         self._record_event(profile, event_id, name, payload, received=received)
         return True
 
+    def _source_campaign_ids(self, journey):
+        # Follow stored origins across worker transactions and contact changes.
+        self.env.cr.execute(
+            """WITH RECURSIVE lineage AS (
+                 SELECT id,campaign_id,entry_event_id FROM oducustomer_journey WHERE id=%s
+                 UNION
+                 SELECT j.id,j.campaign_id,j.entry_event_id FROM lineage l
+                   JOIN oducustomer_event e ON e.id=l.entry_event_id
+                   JOIN oducustomer_journey j ON j.id=e.source_journey_id
+               ) SELECT DISTINCT campaign_id FROM lineage""",
+            [journey.id],
+        )
+        return {cid for (cid,) in self.env.cr.fetchall()}
+
     def _record_event(
         self,
         profile,
@@ -198,14 +213,32 @@ class Event(models.Model):
             )
             profile.invalidate_recordset(["event_ids"])
             profile._mark_segment_changes()
-            for campaign in self.env["oducustomer.campaign"].search_fetch(
+            campaigns = self.env["oducustomer.campaign"].search_fetch(
                 [
                     ("state", "=", "running"),
                     ("trigger", "=", "event"),
                     ("trigger_event", "=", name),
                 ],
-                ["published_entry_filter", "trace_enabled", "trace_until"],
-            ):
+                [
+                    "published_entry_filter",
+                    "event_frequency",
+                    "trace_enabled",
+                    "trace_until",
+                ],
+            )
+            ancestors = (
+                self._source_campaign_ids(journey) if journey and campaigns else set()
+            )
+            for campaign in campaigns:
+                if campaign.id in ancestors:
+                    scoped(
+                        "event.not_enrolled",
+                        campaign=campaign,
+                        profile=profile,
+                        event_id=inserted[0],
+                        reason="workflow_cycle",
+                    )
+                    continue
                 eligible = campaign._accepts_event_payload(
                     payload, profile, inserted[0]
                 )
@@ -509,6 +542,12 @@ class Campaign(models.Model):
         required=True,
     )
     trigger_event = fields.Char()
+    event_frequency = fields.Selection(
+        [("once", "Once per contact"), ("each_event", "For each matching event")],
+        string="Entry frequency",
+        default="once",
+        required=True,
+    )
     goal_event = fields.Char(string="Exit on event")
     topic_id = fields.Many2one("oducustomer.topic", ondelete="restrict")
     revision = fields.Json(readonly=True, copy=False)
@@ -795,8 +834,17 @@ class Journey(models.Model):
     )
     request_id = fields.Many2one("oducustomer.send.request", ondelete="restrict")
     entry_date = fields.Date(string="Trigger attribute date", readonly=True, copy=False)
+    # Legacy and one-time journeys keep their original trigger event for conditions.
+    # Only repeatable event entries use that event as part of the uniqueness key.
+    repeat_event_id = fields.Many2one(
+        "oducustomer.event", readonly=True, copy=False, ondelete="restrict"
+    )
+    _repeat_trigger = models.Constraint(
+        "CHECK(repeat_event_id IS NULL OR repeat_event_id IS NOT DISTINCT FROM entry_event_id)",
+        "The enrollment key must match the triggering event.",
+    )
     _member = models.Constraint(
-        "UNIQUE NULLS NOT DISTINCT (campaign_id,profile_id,request_id,entry_date)",
+        "UNIQUE NULLS NOT DISTINCT (campaign_id,profile_id,request_id,entry_date,repeat_event_id)",
         "Already enrolled.",
     )
 
@@ -1065,6 +1113,20 @@ class Delivery(models.Model):
     _rec_name = "subject"
     _order = "due, id"
 
+    def _email_event_fields(self):
+        template = (self.subject or "") + (self.body or "")
+        if "{{event." not in template or not self.journey_id.entry_event_id:
+            return {}
+        payload = self.journey_id.entry_event_id.payload or {}
+        keys = re.findall(r"\{\{event\.([a-zA-Z0-9_-]+)\}\}", template)
+        return {
+            "event_values": {
+                key: value if isinstance(value, str) else json.dumps(value)
+                for key in set(keys)
+                if isinstance(value := payload.get(key), (str, int, float, bool))
+            }
+        }
+
     def _published_step(self):
         self.ensure_one()
         if not self.journey_id or not self.step_sequence:
@@ -1223,6 +1285,7 @@ class Delivery(models.Model):
                 dict(
                     id=record.id,
                     **smtp_context(record),
+                    **record._email_event_fields(),
                     claim=token,
                     email=profile.email,
                     message_ref=record.message_ref,

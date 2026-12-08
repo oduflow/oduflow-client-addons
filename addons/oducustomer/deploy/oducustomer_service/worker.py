@@ -12,6 +12,7 @@ import re
 import sqlite3
 import time
 from email.message import EmailMessage
+from html.parser import HTMLParser
 
 from aiohttp import web
 import aiohttp
@@ -41,6 +42,42 @@ def smtp_trace(job, event, outcome=None):
         LOG.info("OC_TRACE %s", json.dumps(row, separators=(",", ":")))
 
 
+EMAIL_TOKEN = re.compile(r"\{\{(?:name|event\.([a-zA-Z0-9_-]+))\}\}")
+
+
+class EventBody(HTMLParser):
+    """Expand event fields in text nodes while retaining the template markup."""
+
+    def __init__(self, source, values, name):
+        super().__init__(convert_charrefs=False)
+        self.source = source
+        self.values = values
+        self.name = html.escape(name)
+        self.lines = [0] + [m.end() for m in re.finditer("\n", source)]
+        self.parts = []
+        self.end = 0
+
+    def handle_data(self, data):
+        if self.cdata_elem or "{{event." not in data:
+            return
+        line, column = self.getpos()
+        start = self.lines[line - 1] + column
+        self.parts.append(self.source[self.end : start].replace("{{name}}", self.name))
+        self.parts.append(
+            EMAIL_TOKEN.sub(
+                lambda m: html.escape(self.values.get(m[1], "")) if m[1] else self.name,
+                data,
+            )
+        )
+        self.end = start + len(data)
+
+    def render(self):
+        self.feed(self.source)
+        self.close()
+        self.parts.append(self.source[self.end :].replace("{{name}}", self.name))
+        return "".join(self.parts)
+
+
 def message_for(job):
     address = job["email"].strip()
     if not re.fullmatch(r"[a-zA-Z0-9._+-]+@(?:[a-zA-Z0-9-]+\.)*example\.test", address):
@@ -49,8 +86,20 @@ def message_for(job):
     msg["From"] = "campaigns@example.test"
     msg["To"] = address
     msg["Message-ID"] = f"<oducustomer-{job['message_ref']}@example.test>"
-    msg["Subject"] = job["subject"].replace("{{name}}", job["name"])
-    content = job["body"].replace("{{name}}", html.escape(job["name"]))
+    if "event_values" in job:
+        values = job["event_values"]
+        msg["Subject"] = EMAIL_TOKEN.sub(
+            lambda m: (
+                " ".join(values.get(m[1], "").splitlines()) if m[1] else job["name"]
+            ),
+            job["subject"],
+        )
+    else:
+        msg["Subject"] = job["subject"].replace("{{name}}", job["name"])
+    if "event_values" in job and "{{event." in job["body"]:
+        content = EventBody(job["body"], values, job["name"]).render()
+    else:
+        content = job["body"].replace("{{name}}", html.escape(job["name"]))
     url = html.escape(job["preferences"], quote=True)
     msg.set_content(
         content + f'<p><a href="{url}">Email preferences</a></p>', subtype="html"
