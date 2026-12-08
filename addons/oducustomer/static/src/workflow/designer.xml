@@ -4,7 +4,13 @@
             <main class="o_content overflow-auto o_oc_designer">
                 <section class="o_oc_tools">
                     <h2 class="h4 mb-0">Workflow designer</h2>
-                    <div class="d-flex flex-wrap gap-2" t-if="this.state.graph.draft">
+                    <button t-if="this.state.graph.nodes.length > 1 and !this.state.copying" type="button" class="btn btn-secondary" t-on-click="() => this.toggleCopy()">Copy steps</button>
+                    <div class="d-flex align-items-center gap-2" t-if="this.state.copying">
+                        <span>Select the steps to copy.</span>
+                        <button class="btn btn-primary" t-att-disabled="!this.state.selected.length" t-on-click="() => this.copySteps()">Copy to draft (<t t-out="this.state.selected.length"/>)</button>
+                        <button class="btn btn-secondary" t-on-click="() => this.toggleCopy()">Cancel</button>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2" t-elif="this.state.graph.draft">
                         <button t-foreach="['email','wait','until','window','branch','split','cohort','experiment','set_attributes','send_event','segment_update','person','batch']" t-as="kind" t-key="kind" type="button" class="btn btn-secondary" t-on-click="() => this.edit(kind)">
                             <t t-out="this.addLabel(kind)"/>
                         </button>
@@ -19,15 +25,15 @@
                     <span>Choose a later step or Finish.</span>
                     <button class="btn btn-link p-0" t-on-click="() => this.state.linking = null">Cancel</button>
                 </div>
-                <div class="o_oc_hint" t-elif="this.state.graph.draft">Select a step to edit it. Select an outgoing arrow to connect it.</div>
+                <div class="o_oc_hint" t-elif="this.state.graph.draft and !this.state.copying">Select a step to edit it. Select an outgoing arrow to connect it.</div>
                 <div class="o_oc_scroll">
                     <div class="o_oc_canvas" t-att-style="'width:' + this.state.graph.width + 'px;height:' + this.state.graph.height + 'px'">
                         <svg class="o_oc_edges" width="100%" height="100%" aria-hidden="true">
                             <defs><marker id="oc-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#758590"/></marker></defs>
                             <path t-foreach="this.state.graph.edges" t-as="e" t-key="e.key" t-att-d="e.path" t-att-class="'edge-' + e.port" marker-end="url(#oc-arrow)"/>
                         </svg>
-                        <article t-foreach="this.state.graph.nodes" t-as="n" t-key="n.id" t-att-style="n.style" t-att-class="'o_oc_node kind-' + n.kind" t-att-data-id="n.id">
-                            <button type="button" class="o_oc_title" t-att-disabled="this.state.busy || (this.state.linking ? n.index &lt;= this.state.linking.node.index : !n.id)" t-on-click="() => this.select(n)" t-att-title="n.name">
+                        <article t-foreach="this.state.graph.nodes" t-as="n" t-key="n.id" t-att-style="n.style" t-att-class="'o_oc_node kind-' + n.kind + (this.state.selected.includes(n.id) ? ' o_oc_selected' : '')" t-att-data-id="n.id">
+                            <button type="button" class="o_oc_title" t-att-aria-pressed="this.state.copying and n.id ? this.state.selected.includes(n.id).toString() : undefined" t-att-disabled="this.state.busy || (this.state.linking ? n.index &lt;= this.state.linking.node.index : !n.id)" t-on-click="() => this.select(n)" t-att-title="n.name">
                                 <span class="o_oc_type"><t t-if="n.id"><t t-out="n.index+1"/> · </t><t t-out="this.typeName(n.kind)"/></span>
                                 <strong t-if="n.id" t-out="n.name"/>
                             </button>
@@ -62,7 +68,7 @@
                             </div>
                             <div class="o_oc_ports" t-elif="n.id">
                                 <button t-foreach="Object.keys(n.outputs)" t-as="port" t-key="port" type="button"
-                                        t-att-disabled="!this.state.graph.draft || this.state.busy || n.locked_ports?.includes(port)" t-att-data-port="port" t-att-title="this.portName(n,port)"
+                                        t-att-disabled="this.state.copying || !this.state.graph.draft || this.state.busy || n.locked_ports?.includes(port)" t-att-data-port="port" t-att-title="this.portName(n,port)"
                                         t-att-aria-label="n.name + ' · ' + this.portName(n,port)"
                                         t-on-click="() => this.connect(n,port)">
                                     <t t-out="this.portName(n,port)"/> ↓

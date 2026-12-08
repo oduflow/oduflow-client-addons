@@ -153,7 +153,8 @@ class Rule(models.Model):
         "oducustomer.step", string="Earlier email", ondelete="restrict"
     )
     metric = fields.Selection(
-        [("accepted", "SMTP accepted"), ("open", "Opened"), ("click", "Clicked")],
+        [("accepted", "SMTP accepted"), ("open", "Opened"), ("click", "Clicked"),
+         ("skipped", "Skipped"), ("failed", "Failed"), ("unknown", "Unconfirmed")],
         default="click",
         required=True,
     )
@@ -252,7 +253,7 @@ class Rule(models.Model):
                     self.env._("Choose an earlier email in this campaign.")
                 )
             if (
-                self.metric != "accepted"
+                self.metric in ("open", "click")
                 and not self.message_id._email_tracking()[self.metric]
             ):
                 raise ValidationError(
@@ -533,19 +534,25 @@ class Journey(models.Model):
                     ._audience(self.profile_id)
                 )
             elif source == "message":
-                domain = [
+                metric = rule["metric"]
+                domain = fields.Domain([
                     ("journey_id", "=", self.id),
                     ("step_sequence", "=", rule["position"]),
-                    ("state", "=", "accepted"),
-                ]
-                if rule["metric"] != "accepted":
-                    trackers = [("kind", "=", rule["metric"]), ("hits", ">", 0)]
+                ])
+                if metric in ("open", "click"):
+                    trackers = [("kind", "=", metric), ("hits", ">", 0)]
                     if cutoff:
                         trackers.append(("first_at", "<=", cutoff))
-                    domain.append(("tracker_ids", "any", trackers))
-                value = bool(
-                    self.env["oducustomer.delivery"].search_count(domain, limit=1)
-                )
+                    domain &= fields.Domain([("state", "=", "accepted"), ("tracker_ids", "any", trackers)])
+                else:
+                    outcome = fields.Domain("state", "=", metric)
+                    if cutoff:
+                        outcome &= fields.Domain("finished_at", "<=", cutoff)
+                        if metric == "unknown":
+                            # A late definitive receipt can replace an earlier unconfirmed state.
+                            outcome |= fields.Domain([("routed_unknown_at", "<=", cutoff), ("finished_at", ">", cutoff)])
+                    domain &= outcome
+                value = bool(self.env["oducustomer.delivery"].search_count(domain, limit=1))
             else:
                 if source == "profile":
                     attrs = self.profile_id.attributes

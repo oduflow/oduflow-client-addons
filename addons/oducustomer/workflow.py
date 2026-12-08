@@ -30,29 +30,7 @@ class Campaign(models.Model):
                         strict=True,
                     )
                 )
-                for step in source.step_ids:
-                    links = {
-                        f: mapping[step[f].id].id for f in Step.LINK_FIELDS if step[f]
-                    }
-                    copied = mapping[step.id]
-                    if links:
-                        copied.write(links)
-                    for old, new in zip(
-                        step.route_ids.sorted("id"),
-                        copied.route_ids.sorted("id"),
-                        strict=True,
-                    ):
-                        new.write(
-                            dict(
-                                name=old.name,
-                                target_id=mapping[old.target_id.id].id
-                                if old.target_id
-                                else False,
-                            )
-                        )
-                    rules = copied.rule_ids | copied.route_ids.rule_ids
-                    for rule in rules.filtered("message_id"):
-                        rule.message_id = mapping.get(rule.message_id.id, False)
+                source.step_ids._restore_copy_links(mapping)
         return copies
 
     def _publish_workflow(self):
@@ -60,6 +38,8 @@ class Campaign(models.Model):
         positions = {step.id: i for i, step in enumerate(steps)}
         reachable = {0}
         revision = []
+        successors = []
+        status_rules = {}
         traced = bool(
             {
                 "branch",
@@ -138,7 +118,23 @@ class Campaign(models.Model):
                     )
                 spec[port] = dest
                 reachable.add(dest)
+            successors.append([spec[port] for port, _target in edges])
+            if step.kind in ("branch", "until"):
+                status_rules[i] = {
+                    (rule["position"] - 1, rule["metric"])
+                    for group in [spec, *spec.get("wait_paths", [])]
+                    for rule in group.get("rules", [])
+                    if rule["source"] == "message" and rule["metric"] in ("failed", "unknown", "skipped")
+                }
             revision.append(spec)
+        # Only email outcomes explicitly tested on a reachable route can release review.
+        for i in reversed(range(len(steps))):
+            downstream = status_rules.setdefault(i, set())
+            for dest in successors[i]:
+                downstream.update(status_rules.get(dest, ()))
+            handled = sorted(metric for email, metric in downstream if email == i)
+            if handled:
+                revision[i]["handled_outcomes"] = handled
         return revision
 
     def action_designer(self):
@@ -473,6 +469,18 @@ class Step(models.Model):
                         self.env._("Select another step in the same campaign.")
                     )
 
+    def _restore_copy_links(self, mapping):
+        for step in self:
+            copied = mapping[step.id]
+            links = {f: mapping[step[f].id].id for f in self.LINK_FIELDS if step[f].id in mapping}
+            if links:
+                copied.write(links)
+            for original, route in zip(step.route_ids.sorted("id"), copied.route_ids.sorted("id"), strict=True):
+                target = mapping.get(original.target_id.id)
+                route.write(dict(name=original.name, target_id=target.id if target else False))
+            for rule in (copied.rule_ids | copied.route_ids.rule_ids).filtered("message_id"):
+                rule.message_id = mapping.get(rule.message_id.id) or False
+
     def _lock_drafts(self, campaign_ids):
         # A row version serializes graph edits with publication under repeatable read.
         if not campaign_ids:
@@ -513,6 +521,62 @@ class Step(models.Model):
     def unlink(self):
         self._lock_drafts(self.campaign_id.ids)
         return super().unlink()
+
+
+class WorkflowCopy(models.TransientModel):
+    _name = "oducustomer.workflow.copy"
+    _description = "Copy workflow steps"
+
+    source_id = fields.Many2one("oducustomer.campaign", string="From campaign", required=True, readonly=True)
+    target_id = fields.Many2one("oducustomer.campaign", string="To draft", required=True)
+    step_ids = fields.Many2many("oducustomer.step", string="Selected steps", readonly=True)
+    review = fields.Text(string="Connections to review", compute="_compute_review")
+    completed = fields.Boolean(readonly=True)
+
+    def _fragment(self):
+        ordered = self.source_id.step_ids
+        return [(step, step._outputs(ordered[i+1:i+2])) for i, step in enumerate(ordered) if step in self.step_ids]
+
+    @api.depends("source_id", "step_ids")
+    def _compute_review(self):
+        for wizard in self:
+            notes = []
+            for step, edges in wizard._fragment():
+                names = {route._port(): route.name for route in step.route_ids}
+                for port, target in edges:
+                    if target and target not in wizard.step_ids:
+                        notes.append(self.env._("%(step)s · %(port)s → %(target)s will end at Finish.",
+                                                step=step.display_name, port=names.get(port, port), target=target.display_name))
+                for email in (step.rule_ids | step.route_ids.rule_ids).mapped("message_id") - wizard.step_ids:
+                    notes.append(self.env._("%(step)s · Select a replacement for earlier email %(email)s.",
+                                            step=step.display_name, email=email.display_name))
+            wizard.review = "\n".join(notes)
+
+    def action_copy(self):
+        self.ensure_one()
+        self.check_access("write")
+        source, target = self.source_id, self.target_id
+        source.check_access("read")
+        target.check_access("write")
+        self.step_ids.check_access("read")
+        if not self.step_ids or self.step_ids.campaign_id != source or source == target:
+            raise ValidationError(self.env._("Select steps from one campaign and a different destination draft."))
+        self.env["oducustomer.step"]._lock_drafts(target.ids)
+        if self.completed:
+            return target.action_designer()
+        # The target lock serializes appends and publication. Claim this wizard once for retried clicks.
+        self.completed = True
+        sequence = max(target.step_ids.mapped("sequence"), default=0)
+        mapping = {}
+        for step, edges in self._fragment():
+            sequence += 10
+            defaults = dict(campaign_id=target.id, sequence=sequence)
+            for port, destination in edges:
+                if port == "next" and (not destination or destination not in self.step_ids):
+                    defaults["finish_here"] = True
+            mapping[step.id] = step.copy(defaults)
+        self.step_ids._restore_copy_links(mapping)
+        return target.action_designer()
 
 
 class Journey(models.Model):

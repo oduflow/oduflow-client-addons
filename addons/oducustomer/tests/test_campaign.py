@@ -1412,6 +1412,67 @@ class TestEmailCampaign(TransactionCase):
         later.rule_ids.metric = "open"
         campaign.action_schedule()
 
+    def test_email_status_branch_wait_and_late_receipt(self):
+        for metric in ("skipped", "failed", "unknown"):
+            c = self.campaign([dict(self.email(), track_clicks=False, track_opens=False),
+                               dict(kind="branch"), dict(kind="until"), self.email()])
+            email, branch, wait, followup = c.step_ids
+            for gate, target in [(branch, wait), (wait, followup)]:
+                gate.write(dict(yes_id=target.id, rule_ids=[Command.create(
+                    dict(source="message", metric=metric, message_id=email.id))]))
+            c.action_schedule()
+            (job,) = self.delivery.claim_batch()
+            self.delivery.authorize_send(job["id"], job["claim"])
+            self.delivery.finish(job["id"], job["claim"], metric)
+            journey = c.journey_ids
+            self.assertEqual(journey.state, "waiting")
+            record = self.env["oducustomer.delivery"].browse(job["id"])
+            self.assertFalse(journey._matches_rules(c.revision[1], record.finished_at - timedelta(seconds=1)))
+            (next_job,) = self.delivery.claim_batch()
+            self.assertEqual(journey.visit_ids.filtered(lambda v: v.position in (2,3)).mapped("outcome"), ["yes","matched"])
+            if metric == "unknown":
+                first_at = record.routed_unknown_at
+                self.assertTrue(first_at)
+                self.delivery.finish(job["id"], job["claim"], "accepted")
+                self.assertEqual(journey.state, "sending")
+                self.assertFalse(journey._matches_rules(c.revision[1]))
+                record.finished_at = first_at + timedelta(seconds=5)
+                self.assertTrue(journey._matches_rules(c.revision[1], first_at))
+            self.delivery.authorize_send(next_job["id"], next_job["claim"])
+            self.delivery.finish(next_job["id"], next_job["claim"], "accepted")
+            self.assertFalse(self.delivery.claim_batch())
+
+    def test_copy_workflow_fragment_boundaries_and_named_paths(self):
+        source = self.campaign([self.email(), dict(kind="until", wait_mode="paths"),
+                                self.email(), self.email(), self.email()])
+        email, gate, middle, outside, end = source.step_ids
+        gate.write(dict(no_id=outside.id, route_ids=[Command.create(dict(
+            name="Skipped invitation", target_id=middle.id,
+            rule_ids=[Command.create(dict(source="message", metric="skipped", message_id=email.id))]))]))
+        outside.rule_ids = [Command.create(dict(source="message", metric="accepted", message_id=email.id))]
+        source.action_schedule()
+        dest = self.campaign()
+        fragment = self.env["oducustomer.workflow.copy"].create(dict(source_id=source.id, target_id=dest.id,
+            step_ids=[Command.set((email | gate | middle | end).ids)]))
+        self.assertIn("Finish", fragment.review)
+        fragment.action_copy()
+        fragment.action_copy()
+        self.assertEqual(len(dest.step_ids), 5)
+        first, copied_gate, copied_mid, copied_end = dest.step_ids[1:]
+        self.assertEqual(copied_gate.route_ids.target_id, copied_mid)
+        self.assertEqual(copied_gate.route_ids.rule_ids.message_id, first)
+        self.assertEqual(copied_gate.route_ids.name, "Skipped invitation")
+        self.assertFalse(copied_gate.no_id)
+        self.assertTrue(copied_mid.finish_here and copied_end.finish_here)
+        fragment2 = self.env["oducustomer.workflow.copy"].create(dict(source_id=source.id, target_id=dest.id,
+            step_ids=[Command.set(outside.ids)]))
+        self.assertIn("earlier email", fragment2.review)
+        fragment2.action_copy()
+        self.assertFalse(dest.step_ids[-1].rule_ids.message_id)
+        fragment2.target_id = source
+        with self.assertRaises(ValidationError):
+            fragment2.action_copy()
+
     def test_variant_tracking_uses_enabled_metric(self):
         from odoo.exceptions import ValidationError
 

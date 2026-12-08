@@ -147,7 +147,7 @@ class WorkflowDesigner extends Component {
         this.dialog = useService("dialog");
         this.campaign = this.props.resId || this.props.action.params?.campaign_id;
         this.props.updateActionState({ resId: this.campaign });
-        this.state = proxy({ graph: null, linking: null, busy: false });
+        this.state = proxy({ graph: null, linking: null, busy: false, copying: false, selected: [] });
         onWillStart(() => this.reload());
         onMounted(() => {
             if (this.state.graph.draft) {
@@ -304,11 +304,30 @@ class WorkflowDesigner extends Component {
         });
     }
 
+    toggleCopy() {
+        this.state.copying = !this.state.copying;
+        this.state.selected = [];
+        this.state.linking = null;
+    }
+
+    copySteps() {
+        return this.action.doAction({
+            type: "ir.actions.act_window", name: _t("Copy workflow steps"),
+            res_model: "oducustomer.workflow.copy", views: [[false, "form"]], target: "new",
+            context: { default_source_id: this.campaign, default_step_ids: [[6, 0, this.state.selected]] },
+        });
+    }
+
     connect(node, port) {
         this.state.linking = { node, port };
     }
 
     async select(node) {
+        if (this.state.copying) {
+            const ids = this.state.selected;
+            this.state.selected = ids.includes(node.id) ? ids.filter((id) => id !== node.id) : [...ids, node.id];
+            return;
+        }
         const link = this.state.linking;
         if (!link) {
             if (node.id) {

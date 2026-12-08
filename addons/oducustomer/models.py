@@ -1233,6 +1233,7 @@ class Delivery(models.Model):
     claim = fields.Char(copy=False, groups="oducustomer.group_worker")
     claimed_at = fields.Datetime()
     finished_at = fields.Datetime(string="Delivery outcome at", readonly=True)
+    routed_unknown_at = fields.Datetime(readonly=True, copy=False)
     detail = fields.Char()
 
     def _worker(self):
@@ -1303,7 +1304,7 @@ class Delivery(models.Model):
             self.env.cr.execute(
                 """UPDATE oducustomer_delivery SET state='unknown', detail=%s,
                                           finished_at=statement_timestamp() AT TIME ZONE 'UTC'
-                                   WHERE id = ANY(%s) AND state='sending' RETURNING journey_id""",
+                                   WHERE id = ANY(%s) AND state='sending' RETURNING id""",
                 [
                     self.env._(
                         "The service did not confirm the send before its lease expired."
@@ -1311,19 +1312,18 @@ class Delivery(models.Model):
                     stale.ids,
                 ],
             )
-            self.env["oducustomer.journey"].sudo().browse(
-                [r[0] for r in self.env.cr.fetchall() if r[0]]
-            ).filtered(
-                lambda j: j.state != "exit" and not j._stop_for_segment_exit()
-            ).write({"state": "review"})
-            stale.invalidate_recordset(["state", "detail", "finished_at"], flush=False)
+            expired = deliveries.browse([r[0] for r in self.env.cr.fetchall()])
+            expired.invalidate_recordset(["state", "detail", "finished_at"], flush=False)
+            for record in expired:
+                record._advance_after_outcome("unknown")
         self.env.cr.execute(
             """
             SELECT d.id FROM oducustomer_delivery d
             WHERE d.state='pending' AND d.due <= %s
               AND NOT EXISTS (SELECT 1 FROM oducustomer_delivery prior
                                WHERE prior.campaign_id=d.campaign_id AND prior.profile_id=d.profile_id
-                                 AND prior.journey_id IS NOT DISTINCT FROM d.journey_id AND prior.id < d.id AND prior.state IN ('pending','claimed','sending','unknown'))
+                                 AND prior.journey_id IS NOT DISTINCT FROM d.journey_id AND prior.id < d.id
+                                 AND (prior.state IN ('pending','claimed','sending') OR (prior.state='unknown' AND prior.routed_unknown_at IS NULL)))
             ORDER BY d.due, d.id LIMIT 16 FOR UPDATE OF d SKIP LOCKED
         """,
             [now],
@@ -1431,6 +1431,23 @@ class Delivery(models.Model):
             if self.authorize_send(item["id"], item["claim"])
         ]
 
+    def _advance_after_outcome(self, outcome):
+        journey = self.journey_id
+        if not journey or journey.state == "exit" or journey._stop_for_segment_exit(lock=True):
+            return
+        if journey.parked_step not in (0, self.step_sequence) or journey.state not in ("sending", "review"):
+            # A late receipt can wake a wait, but must never rewind a later step.
+            journey._notify_waiters(journey=journey)
+            return
+        handled = outcome in self._published_step().get("handled_outcomes", ())
+        if handled and outcome == "unknown":
+            self.routed_unknown_at = self.finished_at
+        if handled or outcome == "accepted":
+            state = "waiting"
+        else:
+            state = "exit" if outcome == "skipped" else "review"
+        journey.write(dict(state=state, due=fields.Datetime.now(), exit_reason="skipped" if state == "exit" else False))
+
     @api.model
     def finish_batch(self, results):
         self._worker()
@@ -1446,8 +1463,8 @@ class Delivery(models.Model):
             raise ValidationError(self.env._("Unsupported delivery status."))
         self.env.cr.execute(
             """UPDATE oducustomer_delivery SET state=%s, detail=%s, finished_at=statement_timestamp() AT TIME ZONE 'UTC'
-                               WHERE id=%s AND claim=%s AND (state IN ('sending','unknown') OR (state='claimed' AND %s='skipped')) RETURNING journey_id""",
-            [outcome, detail[:200], delivery_id, claim, outcome],
+                               WHERE id=%s AND claim=%s AND (state='sending' OR (state='unknown' AND %s!='unknown') OR (state='claimed' AND %s='skipped')) RETURNING journey_id""",
+            [outcome, detail[:200], delivery_id, claim, outcome, outcome],
         )
         row = self.env.cr.fetchone()
         self.browse(delivery_id).invalidate_recordset(
@@ -1460,20 +1477,6 @@ class Delivery(models.Model):
                 state=outcome,
             )
         if row and row[0]:
-            state = {
-                "accepted": "waiting",
-                "skipped": "exit",
-                "unknown": "review",
-                "failed": "review",
-            }[outcome]
-            journey = self.env["oducustomer.journey"].sudo().browse(row[0])
-            if journey.state != "exit" and not journey._stop_for_segment_exit():
-                journey.write(
-                    dict(
-                        state=state,
-                        due=fields.Datetime.now(),
-                        exit_reason="skipped" if state == "exit" else False,
-                    )
-                )
+            self.sudo().browse(delivery_id)._advance_after_outcome(outcome)
             self._wake()
         return True

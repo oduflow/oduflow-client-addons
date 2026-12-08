@@ -66,3 +66,5 @@
     button:enabled:hover, button:focus-visible { background: #eaf3f3; text-decoration: underline; }
     button:disabled strong { font-weight: normal; color: #657280; }
 }
+
+.o_oc_designer .o_oc_node.o_oc_selected { outline: 3px solid var(--o-brand-primary, #71639e); }
