@@ -547,7 +547,11 @@ class Journey(models.Model):
                 else:
                     outcome = fields.Domain("state", "=", metric)
                     if cutoff:
-                        outcome &= fields.Domain("finished_at", "<=", cutoff)
+                        in_time = fields.Domain("finished_at", "<=", cutoff)
+                        if metric == "accepted":
+                            # Historical accepted deliveries may lack a completion timestamp.
+                            in_time |= fields.Domain("finished_at", "=", False)
+                        outcome &= in_time
                         if metric == "unknown":
                             # A late definitive receipt can replace an earlier unconfirmed state.
                             outcome |= fields.Domain([("routed_unknown_at", "<=", cutoff), ("finished_at", ">", cutoff)])
