@@ -152,3 +152,5 @@ The workflow designer can copy selected steps and their internal connections int
 ## Query Objects delivered
 
 The palette includes Query Objects for profile events, the linked Odoo contact and optional Sales orders. Marketers select the fields, choose the source-specific filter, chronological order or bounded sample and save one value or a list to a journey attribute. Preview displays the rows and stored value for a selected contact. Queries follow the exact profile-to-partner or event relationship. Customer.io’s general object relationship system is outside this implementation.
+
+Attribute-based Branch and Multi-Split rules now support numeric equality, strict and inclusive thresholds, and inclusive ranges. This supports routing by a Sales order total saved by Query Objects.

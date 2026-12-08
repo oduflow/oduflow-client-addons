@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=c8037679e870 lang=pl -->
+<!-- i18n source=user_guide.md sha=33fd62d17d53 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -61,7 +61,7 @@ Dodaj Time Window przed krokiem, który powinien rozpocząć się w określonych
 
 ## Multi-Split i Random Cohort
 
-Dodaj Multi-Split do szkicu, aby kierować uczestników według atrybutu profilu, zdarzenia początkowego, przebiegu lub przynależności do segmentu. Dla atrybutu wpisz klucz najwyższego poziomu. W zakładce Paths nazwij każdy wiersz i wybierz Equals, Contains albo Exists. Przy podziale według przynależności wybierz segment. Ustaw kolejność priorytetów, przeciągając wiersze. Wygrywa pierwszy pasujący wiersz. Wybierz cel All others dla osób, które nie pasują do żadnego wiersza. Na przykład umieść ścieżkę Professional nad ogólniejszą regułą obejmującą każdą osobę z określonym planem.
+Dodaj Multi-Split do szkicu, aby kierować uczestników według atrybutu profilu, zdarzenia początkowego, przebiegu lub przynależności do segmentu. Dla atrybutu wpisz klucz najwyższego poziomu. W zakładce Paths nazwij każdy wiersz i wybierz porównanie tekstowe, liczbowe lub sprawdzenie istnienia wartości. Przy podziale według przynależności wybierz segment. Ustaw kolejność priorytetów, przeciągając wiersze. Wygrywa pierwszy pasujący wiersz. Wybierz cel All others dla osób, które nie pasują do żadnego wiersza. Na przykład umieść ścieżkę Professional nad ogólniejszą regułą obejmującą każdą osobę z określonym planem.
 
 Dodaj Random Cohort, aby rozdzielić uczestników procentowo między nazwane ścieżki. Wpisz dodatnie liczby całkowite o sumie 100 albo wybierz Distribute evenly. Opcja Keep the same path on re-entry jest domyślnie włączona. Wyłącz ją, aby losować ponownie przy każdym nowym zapisie. W małej grupie liczebności mogą się różnić nawet przy równych udziałach.
 
@@ -262,3 +262,11 @@ W Workflow designer wybierz Query Objects. Źródło Profile events wyszukuje zd
 Na karcie Query result wybierz jedno pole z pierwszego rekordu lub listę do 50 rekordów z wybranymi polami. Ustaw kolejność od najnowszych, od najstarszych lub powtarzalną próbę ze 100 najnowszych dopasowań. Podaj nazwę docelowego atrybutu przebiegu. Preview for a contact pokazuje znalezione wiersze i JSON, który krok zapisałby dla tego kontaktu przy Twoich uprawnieniach. Na karcie Conditions ustawiasz warunki wykonania kroku.
 
 Na przykład wybierz Sales orders, Confirmed orders, Newest first i Total amount. Zapisz pojedynczą wartość jako last_order_total. Następny Branch może sprawdzić istnienie tego atrybutu przebiegu. Brak widocznych dopasowań zastępuje wcześniejszą pojedynczą wartość przez null, a wcześniejszą listę przez pustą listę. Do rozgałęzienia według istnienia użyj trybu pojedynczej wartości. Pominięcie kroku ze względu na Conditions zachowuje poprzednią wartość. View path pokazuje, czy zapytanie znalazło rekordy.
+
+## Rozgałęzianie według kwoty zamówienia
+
+W Query Objects zapisz kwotę pierwszego pasującego potwierdzonego zamówienia jako last_order_total. W Branch wybierz Journey attribute, wpisz last_order_total, wybierz Greater than or equal to i podaj 100. Kwota 100 prowadzi do Yes. Kwota 99,99 lub brak zamówienia prowadzi do No.
+
+Aby utworzyć kilka przedziałów, wybierz ten sam atrybut przebiegu w Multi-Split. W regule Between (inclusive) ustaw Value na 100, a Upper bound na 150. Obie granice należą do przedziału. Dodaj Greater than 200 jako drugą ścieżkę. Kwota 150,01 nie spełnia żadnego warunku i trafia do All others. Jeśli przedziały się pokrywają, wygrywa pierwszy pasujący wiersz.
+
+Dostępne są również porównania mniejsze niż, mniejsze lub równe, większe niż oraz równość liczbowa. Numerically equal to traktuje 100 i 100,00 jako równe. Część dziesiętną oddziel kropką lub przecinkiem. Pomiń symbol waluty i separatory tysięcy. Porównuj kwoty w tej samej walucie. Brak wartości, wartość logiczna lub nieliczbowa nie spełnia warunku liczbowego. Negate odwraca wynik.

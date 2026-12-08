@@ -60,7 +60,7 @@ Add Time Window before a step that should begin during specific hours. Select th
 
 ## Multi-Split and Random Cohort
 
-Add Multi-Split to a draft workflow to route people by a profile attribute, trigger event attribute, journey attribute or segment membership. For an attribute, enter its top-level key. In Paths, name each row and choose Equals, Contains or Exists, or pick the segment when splitting by membership. Drag the rows into priority order. The first matching row wins. Choose the All others destination for people who match no row. For example, put the Professional path above a broader rule that matches anyone with a known tier.
+Add Multi-Split to a draft workflow to route people by a profile attribute, trigger event attribute, journey attribute or segment membership. For an attribute, enter its top-level key. In Paths, name each row and choose a text, existence or numeric comparison, or pick the segment when splitting by membership. Drag the rows into priority order. The first matching row wins. Choose the All others destination for people who match no row. For example, put the Professional path above a broader rule that matches anyone with a known tier.
 
 Add Random Cohort to divide participants among named paths by percentage. Enter whole positive shares totaling 100, or select Distribute evenly. Keep the same path on re-entry is enabled by default. Turn it off to draw again for each new enrollment. A small audience can have uneven counts even when the shares are equal.
 
@@ -261,3 +261,11 @@ In Workflow designer choose Query Objects. Select Profile events to look up this
 On Query result choose one field from the first record or a list of up to 50 records with selected fields. Choose newest, oldest, or a repeatable sample from the latest 100 matches. Name the destination journey attribute. Preview for a contact shows the matching rows and the JSON that the step would save for that contact using your access. The Conditions tab controls whether the step runs.
 
 For example, choose Sales orders, Confirmed orders, Newest first and Total amount. Save the single value as last_order_total. A following Branch can check whether this journey attribute exists. A query with no visible matches replaces any prior single value with null or a prior list with an empty list. Use single-value mode when branching on existence. A step skipped by its Conditions leaves the previous value alone. View path shows whether the query found records.
+
+## Branching on an order amount
+
+In Query Objects save the total of the first matching confirmed order to last_order_total. In Branch choose Journey attribute, enter last_order_total, select Greater than or equal to and enter 100. A total of 100 takes Yes. A total of 99.99 or a missing order takes No.
+
+For several bands, choose the same journey attribute in Multi-Split. Use Between (inclusive) with Value 100 and Upper bound 150. Both endpoints take this path. Add Greater than 200 as a second path. An amount of 150.01 qualifies for neither and takes All others. When ranges overlap, the first matching row wins.
+
+The numeric operators also include less than, less than or equal to, greater than and numeric equality. Numerically equal to treats 100 and 100.00 as equal. Use a dot or comma as the decimal separator and omit currency symbols and thousands separators. Compare amounts expressed in the same currency. An absent, boolean or nonnumeric value fails the numeric test. Negate inverts that result.

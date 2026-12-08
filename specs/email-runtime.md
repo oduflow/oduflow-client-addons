@@ -225,3 +225,9 @@ A Specific email condition is scoped to the current enrollment and the published
 ## Query Objects
 
 A published query reads the participant’s events, linked Odoo partner or that partner’s orders from the publishing company using the publisher’s current read rights. An exact event name and order status filters are supported. Filtering, sorting and limits run in the database on the private journey advancement path. A stable sample reads at most 100 candidate IDs. The result is a scalar or a bounded list in the enrollment’s existing attribute overrides. Later conditions use the ordinary journey-attribute evaluator. Publication and preview share the field catalog and validation. Full shapes and access-loss behavior are described in the [module technical specification](../addons/oducustomer/doc/tech_spec.md).
+
+## Numeric attribute comparisons
+
+The shared attribute predicate supports num_eq, lt, lte, gt, gte and between on the same top-level keys as text comparisons. Publication validates finite decimal literals and serializes the thresholds as decimal strings. The inclusive between operator stores its upper bound separately and requires it to be at least the lower bound. Equals, Contains and Exists retain their published semantics. Branch, named Multi-Split paths and other consumers of the shared predicate use the same evaluator.
+
+Input may be a JSON integer or float, or a decimal string with optional sign, surrounding whitespace and optional exponent. A dot or comma separates the fractional part. Parsing uses the string representation and decimal comparison without binary-float conversion of thresholds or currency conversion. Null, missing, boolean, structured and malformed inputs fail a positive numeric rule. Negation applies afterwards. Multi-Split selects the first matching row or All others. Evaluation reads the existing attribute data within the journey transaction.
