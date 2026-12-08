@@ -9,7 +9,7 @@ import random
 import uuid
 from datetime import timedelta
 
-from .deploy.oducustomer_service.personalization import EMAIL_TOKEN, render_email
+from .deploy.oducustomer_service.personalization import EMAIL_TOKEN, ORDER_ITEM_FIELDS, ORDER_LINES_TOKEN, render_email
 from .trace_log import active, scoped, smtp_context
 
 from odoo import Command, api, fields, models
@@ -970,6 +970,7 @@ class Journey(models.Model):
         template = (subject or "") + (body or "")
         if "{{event." not in template and "{{journey." not in template:
             return {}
+        needs_locale = False
         references = {}
         result = {}
         for match in EMAIL_TOKEN.finditer(template):
@@ -979,9 +980,7 @@ class Journey(models.Model):
             keys = references.setdefault(namespace, set())
             keys.add(key)
             if money:
-                profile_attributes = self.profile_id.attributes
-                locale = profile_attributes.get("locale") if isinstance(profile_attributes, dict) else None
-                result["money_locale"] = locale if isinstance(locale, str) else "en_US"
+                needs_locale = True
                 if not currency:
                     keys.add(f"{key}_currency")
         for namespace, keys in references.items():
@@ -992,6 +991,25 @@ class Journey(models.Model):
                 for key in keys
                 if isinstance(value := attributes.get(key), (str, int, float, bool))
             }
+        for key in set(ORDER_LINES_TOKEN.findall(body or "")):
+            attrs = self.attributes or {}
+            items = attrs.get(key)
+            if isinstance(items, list):
+                # Share only the four scalars used in a receipt, including for API-supplied rows.
+                projected = [
+                    {field: row[field] for field in ORDER_ITEM_FIELDS
+                     if isinstance(row.get(field), (str, int, float))}
+                    for row in items if isinstance(row, dict)
+                ]
+                currency = attrs.get(f"{key.removesuffix('_lines')}_currency")
+                result.setdefault("order_tables", {})[key] = {
+                    "items": projected, "currency": currency if isinstance(currency, str) else None,
+                }
+                needs_locale = True
+        if needs_locale:
+            profile_attributes = self.profile_id.attributes
+            locale = profile_attributes.get("locale") if isinstance(profile_attributes, dict) else None
+            result["money_locale"] = locale if isinstance(locale, str) else "en_US"
         return result
 
     def _email_values(self, step):

@@ -73,6 +73,7 @@ class Step(models.Model):
     query_limit = fields.Integer(default=10, string="Maximum records")
     query_key = fields.Char(string="Journey attribute")
     query_include_currency = fields.Boolean(string="Save order currency with the total")
+    query_include_lines = fields.Boolean(string="Save order items for email")
     query_available = fields.Boolean(compute="_compute_query_available")
     query_can_include_currency = fields.Boolean(compute="_compute_query_can_include_currency")
 
@@ -135,8 +136,11 @@ class Step(models.Model):
             company=self.env.company.id,
             seed=self.id,
         )
-        if self.query_can_include_currency and self.query_include_currency:
-            config["include_currency"] = True
+        if self.query_can_include_currency:
+            if self.query_include_currency or self.query_include_lines:
+                config["include_currency"] = True
+            if self.query_include_lines:
+                config["include_lines"] = True
         self._query_records(config)
         return config
 
@@ -216,6 +220,8 @@ class Step(models.Model):
                 row = {key: record[key] for key in config["fields"]}
                 if config.get("include_currency"):
                     row["currency_code"] = found.currency_id.name
+                if config.get("include_lines"):
+                    row["order_lines"] = self._order_items(found)
                 rows.append(
                     {
                         key: fields.Datetime.to_string(value)
@@ -231,11 +237,29 @@ class Step(models.Model):
         return rows, value
 
     @api.model
+    def _order_items(self, order):
+        # Use the same composition visibility as the customer-facing Sales report.
+        items = []
+        for line in order._get_order_lines_to_report():
+            if line.display_type or line.is_downpayment:
+                continue
+            hide_prices = line.parent_id.collapse_prices or line.parent_id.parent_id.collapse_prices
+            items.append({
+                "product": line.name,
+                "quantity": line.product_uom_qty,
+                "unit_price": None if hide_prices else line.price_unit,
+                "line_total": None if hide_prices else line.price_total,
+            })
+        return items
+
+    @api.model
     def _query_attributes(self, config, rows, value):
         key = config["key"]
         attributes = {key: value}
         if config.get("include_currency"):
             attributes[f"{key}_currency"] = rows[0]["currency_code"] if rows else None
+        if config.get("include_lines"):
+            attributes[f"{key}_lines"] = rows[0]["order_lines"] if rows else []
         return attributes
 
     def _publish(self, position):

@@ -6,13 +6,26 @@ from decimal import Decimal, DecimalException
 from html.parser import HTMLParser
 
 from babel import Locale, UnknownLocaleError
-from babel.numbers import format_currency, list_currencies
+from babel.numbers import format_currency, format_decimal, list_currencies
 
 
 EMAIL_TOKEN = re.compile(
     r"\{\{(?:name|(event|journey)\.([a-zA-Z0-9_-]+)(?:\|(money)(?::([A-Za-z]{3}))?)?)\}\}"
 )
+ORDER_LINES_TOKEN = re.compile(r"\{\{journey\.([a-zA-Z0-9_-]+)\|order_lines\}\}")
+ORDER_ITEM_FIELDS = ("product", "quantity", "unit_price", "line_total")
 CURRENCY_CODES = list_currencies() - {"XXX", "XTS"}
+
+
+def email_locale(locale):
+    if isinstance(locale, Locale):
+        return locale
+    try:
+        if isinstance(locale, str) and locale:
+            return Locale.parse(locale.replace("-", "_"))
+    except (ValueError, UnknownLocaleError):
+        pass
+    return Locale.parse("en_US")
 
 
 def money_text(amount, currency, locale):
@@ -24,22 +37,57 @@ def money_text(amount, currency, locale):
         number = Decimal(amount)
         if not number.is_finite() or abs(number.adjusted()) > 100:
             return ""
-        try:
-            language = Locale.parse(locale.replace("-", "_")) if locale and isinstance(locale, str) else None
-        except (ValueError, UnknownLocaleError):
-            language = None
-        return format_currency(number, currency.upper(), locale=language or "en_US")
+        return format_currency(number, currency.upper(), locale=email_locale(locale))
     except DecimalException:
         return ""
+
+
+def order_items_table(items, currency, locale):
+    if not items:
+        return ""
+    language = email_locale(locale)
+    headings = {
+        "ru": ("Товар", "Количество", "Цена за единицу", "Сумма строки"),
+        "pl": ("Produkt", "Ilość", "Cena jednostkowa", "Wartość pozycji"),
+    }.get(language.language, ("Product", "Quantity", "Unit price", "Line total"))
+    cells = []
+    for item in items:
+        product = item.get("product")
+        if not isinstance(product, str) or not product.strip():
+            continue
+        qty = item.get("quantity")
+        quantity = ""
+        if isinstance(qty, (float, int)) and not isinstance(qty, bool):
+            try:
+                number = Decimal(str(qty))
+                if number.is_finite():
+                    quantity = format_decimal(number, locale=language, decimal_quantization=False)
+            except DecimalException:
+                pass
+        values = (product, quantity, money_text(str(item.get("unit_price")), currency, language),
+                  money_text(str(item.get("line_total")), currency, language))
+        cells.append("<tr>" + "".join(
+            f'<td align="{align}" style="padding:6px;border-bottom:1px solid #ddd">{html.escape(value)}</td>'
+            for align, value in zip(("left", "right", "right", "right"), values)
+        ) + "</tr>")
+    if not cells:
+        return ""
+    headers = "".join(
+        f'<th scope="col" align="{align}" style="padding:6px">{label}</th>'
+        for align, label in zip(("left", "right", "right", "right"), headings)
+    )
+    return ('<table width="100%" style="border-collapse:collapse"><thead><tr>' + headers
+            + "</tr></thead><tbody>" + "".join(cells) + "</tbody></table>")
 
 
 class PersonalizedBody(HTMLParser):
     """Expand scoped values in text nodes while retaining the template markup."""
 
-    def __init__(self, source, resolve, name):
+    def __init__(self, source, resolve, name, values):
         super().__init__(convert_charrefs=False)
         self.source = source
         self.resolve = resolve
+        self.values = values
         self.name = html.escape(name)
         self.lines = [0] + [m.end() for m in re.finditer("\n", source)]
         self.parts = []
@@ -50,14 +98,23 @@ class PersonalizedBody(HTMLParser):
             return
         line, column = self.getpos()
         start = self.lines[line - 1] + column
+        end = start + len(data)
+        marker = ORDER_LINES_TOKEN.fullmatch(data.strip())
+        if marker:
+            # The HTML editor normally wraps a standalone line in a paragraph.
+            # Replace its wrapper too: a table cannot be nested inside a paragraph.
+            opening = self.get_starttag_text() or ""
+            closing = re.match(r"</p\s*>", self.source[end:], re.I) if self.lasttag == "p" else None
+            if closing and self.source.startswith(opening, start - len(opening)):
+                start -= len(opening)
+                end += closing.end()
+            table = self.values.get("order_tables", {}).get(marker[1], {})
+            replacement = order_items_table(table.get("items"), table.get("currency"), self.values.get("money_locale"))
+        else:
+            replacement = EMAIL_TOKEN.sub(lambda match: html.escape(self.resolve(match)), data)
         self.parts.append(self.source[self.end : start].replace("{{name}}", self.name))
-        self.parts.append(
-            EMAIL_TOKEN.sub(
-                lambda match: html.escape(self.resolve(match)),
-                data,
-            )
-        )
-        self.end = start + len(data)
+        self.parts.append(replacement)
+        self.end = end
 
     def render(self):
         self.feed(self.source)
@@ -85,7 +142,7 @@ def render_email(subject, body, name, values):
         lambda match: " ".join(resolve(match).splitlines()), subject
     )
     if "{{journey." in body or ("event_values" in values and "{{event." in body):
-        content = PersonalizedBody(body, resolve, name).render()
+        content = PersonalizedBody(body, resolve, name, values).render()
     else:
         content = body.replace("{{name}}", html.escape(name))
     return rendered_subject, content

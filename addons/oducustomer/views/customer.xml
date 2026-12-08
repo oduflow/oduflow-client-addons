@@ -342,7 +342,8 @@
                     </group><group string="Save to journey">
                         <field name="query_key" required="kind == 'query'" placeholder="e.g. latest_order_total"/>
                         <field name="query_can_include_currency" invisible="1"/>
-                        <field name="query_include_currency" invisible="not query_can_include_currency"/>
+                        <field name="query_include_lines" invisible="not query_can_include_currency"/>
+                        <field name="query_include_currency" invisible="not query_can_include_currency or query_include_lines"/>
                         <button type="object" name="action_preview_query" string="Preview for a contact" class="btn btn-secondary" invisible="not query_available"/>
                     </group></group>
                 </page><page string="Wait paths" invisible="kind != 'until' or wait_mode != 'paths'">
@@ -747,6 +748,7 @@
                     <notebook>
                         <page string="Message">
                             <p class="text-muted">Use <code>{{journey.last_order_total}}</code> in the subject or message text to insert a journey attribute. Use <code>{{journey.last_order_total|money}}</code> to format the total with its saved order currency, or <code>{{journey.last_order_total|money:EUR}}</code> for a known euro amount.</p>
+                            <p class="text-muted">For an order confirmation, place <code>{{journey.last_order_total_lines|order_lines}}</code> on its own line to insert the item table.</p>
                             <field name="body" widget="html" />
                         </page>
                         <page string="Design blocks">

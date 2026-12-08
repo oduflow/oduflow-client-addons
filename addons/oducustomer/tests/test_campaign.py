@@ -1967,6 +1967,22 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual(job["money_locale"], "fr-FR")
         self.assertEqual(job["journey_values"], {"amount": "1234.5", "amount_currency": "EUR"})
 
+    def test_order_items_test_send_captures_visible_columns(self):
+        source = self.campaign([dict(kind="wait", min_minutes=30, max_minutes=30), self.email()])
+        source.action_schedule()
+        sample = source.journey_ids
+        sample.attribute_overrides = {"bill_currency": "EUR", "bill_lines": [
+            {"product": "Pen & ink", "quantity": 2, "unit_price": 5, "line_total": 9, "cost": 1}]}
+        self.template.write(dict(preview_profile_id=self.profile.id, preview_journey_id=sample.id,
+                                 body="<p>{{journey.bill_lines|order_lines}}</p>"))
+        self.assertIn("Pen &amp; ink", self.template.preview_body)
+        self.template.action_test()
+        sample.attribute_overrides = {}
+        self.assertNotIn("<table", self.template.preview_body or "")
+        job, = self.delivery.claim_batch()
+        self.assertEqual(job["order_tables"], {"bill_lines": {"currency": "EUR", "items": [
+            {"product": "Pen & ink", "quantity": 2, "unit_price": 5, "line_total": 9}]}})
+
     def test_design_blocks_preview_and_publication(self):
         blocks = self.env["oducustomer.design.block"]
         header, footer = blocks.create(

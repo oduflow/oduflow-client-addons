@@ -69,6 +69,24 @@ class TrackingServiceTest(unittest.IsolatedAsyncioTestCase):
             job["journey_values"] = {"total": value, "total_currency": code}
             self.assertEqual(str(message_for(job)["Subject"]), "")
 
+    def test_order_table_uses_the_captured_rows_only_in_body_text(self):
+        token = "{{journey.order_lines|order_lines}}"
+        job = dict(email="receipt@example.test", name="Buyer", message_ref="receipt",
+                   preferences="https://example.test/preferences", subject="Receipt",
+                   body=f'<p>Before</p><p>{token}</p><p title="{token}">After</p>',
+                   money_locale="ru_RU", order_tables={"order_lines": {"currency": "EUR", "items": [
+                       {"product": "A < B & {{name}}", "quantity": 1.5, "unit_price": 10, "line_total": 12},
+                       {"product": "Free sample", "quantity": 1, "unit_price": 0, "line_total": 0},
+                   ]}})
+        body = message_for(job).get_content()
+        self.assertIn("<p>Before</p><table", body)
+        self.assertIn("A &lt; B &amp; {{name}}</td>", body)
+        for value in ("1,5", "10,00 €", "12,00 €", "0,00 €"):
+            self.assertIn(value + "</td>", body)
+        self.assertIn(f'</table><p title="{token}">After', body)
+        del job["order_tables"]
+        self.assertNotIn("<table", message_for(job).get_content())
+
     def test_smtp_trace_expires_on_claimed_job(self):
         job = {"trace": {"delivery_id": 1}, "trace_until": 1800}
         with patch("worker.time.time", return_value=1799.9) as clock:
