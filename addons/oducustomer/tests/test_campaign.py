@@ -133,7 +133,10 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual((j.state, j.exit_reason), ("exit", "query_access"))
 
     def test_query_branches_route_and_count_only_executed_results(self):
-        publisher = self.env.ref("base.user_admin")
+        publisher = self.env["res.users"].with_context(no_reset_password=True).create(dict(
+            login="query-path-publisher", name="Query path publisher", group_ids=[Command.set([
+                self.env.ref("base.group_user").id, self.env.ref("oducustomer.group_marketer").id,
+            ])]))
         field = self.env.ref("oducustomer.query_event_name")
         query = dict(kind="query", query_key="matched", query_branch=True, query_event="receipt",
                      condition_event="eligible", query_field_ids=[Command.set(field.ids)])
