@@ -207,3 +207,9 @@ Entry frequency defaults to Once per contact. For recurring renewals, choose Onc
 For a Profile event trigger, set Entry frequency to For each matching event before scheduling. Two paid orders with different event IDs can start two journeys for the same contact while both are active. Once per contact is the default. Participants shows the triggering event ID. Entry filters apply to each event.
 
 Use a distinct event ID per business occurrence and reuse it when retrying the same payload. For example, put {{event.order_number}} in the email subject or visible message text. At send time it reads the top-level scalar order_number from that journey’s entry event. Absent or structured values render as empty text. The profile-only template preview has no entry event.
+
+## Start a journey when a contact returns to a segment
+
+For an Enter segment campaign, choose On every segment entry under Entry frequency before scheduling. Current members qualify at publication. If a member leaves and later returns, a new journey can start even while their previous journey is active. Keeping the same membership through repeated updates starts only one journey. Once per contact is the default.
+
+Open Participants to see the entry number and time for each journey. For example, a customer may appear twice after qualifying for a manual or dynamic segment on two separate occasions. Leaving the segment lets an active journey continue. An entry without the required consent can leave a gap in the numbers.

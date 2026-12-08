@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=a401e0169464 lang=pl -->
+<!-- i18n source=user_guide.md sha=6c5382cfec6d lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -208,3 +208,9 @@ Domyślną częstotliwością jest Once per contact. Aby wysyłać przypomnienia
 Dla wyzwalacza Profile event przed zaplanowaniem wybierz Entry frequency → For each matching event. Dwa opłacone zamówienia z różnymi identyfikatorami zdarzeń mogą rozpocząć dwa równoczesne przebiegi dla tego samego kontaktu. Domyślne ustawienie to Once per contact. Na karcie Participants widać identyfikator zdarzenia rozpoczynającego przebieg. Filtry wejścia dotyczą każdego zdarzenia.
 
 Nadaj osobny identyfikator każdemu zdarzeniu biznesowemu i użyj go ponownie tylko przy ponowieniu tych samych danych. Na przykład w temacie lub widocznym tekście wiadomości wpisz {{event.order_number}}. Przy wysyłce usługa pobiera prostą wartość pola order_number ze zdarzenia rozpoczynającego dany przebieg. Brakujące lub złożone wartości są wyświetlane jako pusty tekst. Podgląd dla profilu nie zawiera zdarzenia wejściowego.
+
+## Rozpoczynanie przebiegu po powrocie kontaktu do segmentu
+
+W kampanii z wyzwalaczem Enter segment przed publikacją wybierz On every segment entry w polu Entry frequency. Osoby należące już do segmentu kwalifikują się w chwili publikacji. Kontakt, który opuści segment i wróci, może rozpocząć kolejny przebieg, nawet jeśli poprzedni jeszcze trwa. Wielokrotne aktualizacje bez opuszczenia segmentu dają jeden przebieg. Domyślne ustawienie to Once per contact.
+
+Na karcie Participants sprawdzisz numer i czas wejścia dla każdego przebiegu. Ta sama osoba może pojawić się dwukrotnie, jeśli w dwóch różnych momentach weszła do segmentu ręcznego lub dynamicznego. Po opuszczeniu segmentu rozpoczęty przebieg trwa nadal. Wejście bez wymaganej zgody może pozostawić lukę w numeracji.

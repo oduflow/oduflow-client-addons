@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=49df40c273fd lang=pl -->
+<!-- i18n source=admin_guide.md sha=ed54bc471aa3 lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw publiczny adres HTTPS usługi w Email service. Wszystkie odnośniki modułu przeznaczone dla odbiorców korzystają z tego adresu. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -80,3 +80,7 @@ Jeśli po autoryzacji minie czas na potwierdzenie wysyłki przez usługę, w jej
 Od chwili Starts at kampania przyjmuje kwalifikujący się kontakt domyślnie jeden raz lub raz na każdą odrębną datę atrybutu, zależnie od wybranej częstotliwości. Przy każdej nowej dacie sprawdzane są zgoda, subskrypcja tematu i przynależność do segmentu. Wcześniej zaplanowane kampanie zachowują dotychczasową częstotliwość. Usługa sprawdza lokalny dzień kalendarzowy i okresowo uwzględnia zmiany daty, segmentu lub zgody w ciągu tego dnia. Zapisuj datę w formacie YYYY-MM-DD. Znaczniki czasu, brak daty i błędne wartości nie spełniają warunku. Jeśli usługa nie działa przez cały właściwy dzień, przypomnienie wygasa.
 
 Nadaj osobny identyfikator każdemu zdarzeniu biznesowemu i użyj go ponownie tylko przy ponowieniu tych samych danych. Na przykład w temacie lub widocznym tekście wiadomości wpisz {{event.order_number}}. Przy wysyłce usługa pobiera prostą wartość pola order_number ze zdarzenia rozpoczynającego dany przebieg. Brakujące lub złożone wartości są wyświetlane jako pusty tekst. Podgląd dla profilu nie zawiera zdarzenia wejściowego. Zdarzenie utworzone przez schemat jest zapisywane, jednak nie może ponownie uruchomić kampanii już obecnej w łańcuchu przebiegów, z którego pochodzi.
+
+W kampaniach z ponownym wejściem Odoo zapisuje zmiany członkostwa podczas edycji profili i segmentów. Usługa pobiera oczekujące wejścia partiami zgodnie z ustawionym limitem połączeń z Odoo. Przerwa w działaniu usługi między opuszczeniem segmentu a powrotem zachowuje obie zmiany. Zmiana reguły segmentu dynamicznego może ponownie zakwalifikować kontakty. Sprawdź skład segmentu przed zmianą reguł działającej kampanii.
+
+Kontakt musi mieć zgodę ogólną i subskrypcję wymaganego tematu przy wejściu, przy tworzeniu przebiegu oraz przed wysyłką wiadomości. Wznowienie subskrypcji podczas członkostwa samo w sobie nie uruchamia przebiegu, chyba że zgoda jest warunkiem reguły segmentu. Akcja przepływu nie może uruchomić ponownie kampanii należącej już do łańcucha wejść przez zdarzenia i segmenty, z którego pochodzi.
