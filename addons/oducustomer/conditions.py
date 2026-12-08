@@ -8,6 +8,7 @@ from itertools import groupby
 from zoneinfo import ZoneInfo, available_timezones
 
 from .trace_log import scoped
+from .tracking import _email_parts
 
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
@@ -228,6 +229,20 @@ class Rule(models.Model):
         default="click",
         required=True,
     )
+    click_destination = fields.Char(string="Clicked link")
+    click_options = fields.Json(compute="_compute_click_options")
+
+    @api.depends("message_id.template_id.body", "message_id.template_id.block_ids.block_id.body",
+                 "message_id.alternate_id.body", "message_id.alternate_id.block_ids.block_id.body")
+    def _compute_click_options(self):
+        for rule in self:
+            templates = rule.message_id.template_id | rule.message_id.alternate_id
+            rule.click_options = list(dict.fromkeys(
+                part[1] for template in templates
+                for part in _email_parts(template._composed_body(), {"open": False, "click": True})
+                if isinstance(part, tuple)
+            ))
+
     negate = fields.Boolean(string="Negate")
     description = fields.Char(compute="_describe")
 
@@ -240,6 +255,7 @@ class Rule(models.Model):
         "value",
         "upper_value",
         "metric",
+        "click_destination",
         "negate",
     )
     def _describe(self):
@@ -251,6 +267,8 @@ class Rule(models.Model):
                         r.metric, ""
                     ),
                 )
+                if r.metric == "click" and r.click_destination:
+                    label = f"{label} · {r.click_destination}"
             elif r.source == "segment":
                 label = r.segment_id.name or ""
             elif r.source == "event":
@@ -334,6 +352,10 @@ class Rule(models.Model):
                     )
                 )
             r.update(position=index + 1, metric=self.metric)
+            if self.metric == "click" and self.click_destination:
+                if self.click_destination not in self.click_options:
+                    raise ValidationError(self.env._("Choose a tracked link from the selected email."))
+                r["destination"] = self.click_destination
         return r
 
 
@@ -612,6 +634,8 @@ class Journey(models.Model):
                 ])
                 if metric in ("open", "click"):
                     trackers = [("kind", "=", metric), ("hits", ">", 0)]
+                    if rule.get("destination"):
+                        trackers.append(("destination", "=", rule["destination"]))
                     if cutoff:
                         trackers.append(("first_at", "<=", cutoff))
                     domain &= fields.Domain([("state", "=", "accepted"), ("tracker_ids", "any", trackers)])

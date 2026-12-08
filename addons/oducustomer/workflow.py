@@ -55,6 +55,7 @@ class Campaign(models.Model):
                 "person",
                 "batch",
                 "query",
+                "collection",
             }
             & set(steps.mapped("kind"))
         )

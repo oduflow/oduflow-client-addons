@@ -1,0 +1,22 @@
+<odoo>
+    <record id="view_collection_list" model="ir.ui.view">
+        <field name="name">Marketing collections</field><field name="model">oducustomer.collection</field>
+        <field name="arch" type="xml"><list><field name="name"/><field name="company_id" groups="base.group_multi_company"/></list></field>
+    </record>
+    <record id="view_collection_form" model="ir.ui.view">
+        <field name="name">Marketing collection</field><field name="model">oducustomer.collection</field>
+        <field name="arch" type="xml"><form><sheet>
+            <div class="oe_title"><h1><field name="name" placeholder="Collection name"/></h1></div>
+            <group><field name="company_id" groups="base.group_multi_company"/></group>
+            <notebook><page string="Items"><field name="item_ids" nolabel="1"><list editable="bottom">
+                <field name="sequence" widget="handle"/><field name="name"/><field name="category"/>
+                <field name="description" optional="show"/><field name="url" optional="show"/>
+            </list></field></page></notebook>
+        </sheet></form></field>
+    </record>
+    <record id="action_collection" model="ir.actions.act_window">
+        <field name="name">Collections</field><field name="res_model">oducustomer.collection</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_collection" name="Collections" parent="menu_customer" action="action_collection" sequence="9"/>
+</odoo>

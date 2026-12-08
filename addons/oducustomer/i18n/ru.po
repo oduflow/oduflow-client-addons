@@ -154,3 +154,167 @@ msgstr "Время входа на шаг"
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_send_time_preview__profile_id
 msgid "Contact"
 msgstr "Контакт"
+
+#. module: oducustomer
+#. odoo-javascript
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_step__kind__collection
+#: code:addons/oducustomer/static/src/workflow/designer.js:0
+msgid "Query Collection"
+msgstr "Запрос к коллекции"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_condition__click_destination
+msgid "Clicked link"
+msgstr "Ссылка в письме"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/click_destination.xml:0
+msgid "Any tracked link"
+msgstr "Любая отслеживаемая ссылка"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/conditions.py:0
+msgid "Choose a tracked link from the selected email."
+msgstr "Выберите отслеживаемую ссылку из указанного письма."
+
+#. module: oducustomer
+#: model:ir.ui.menu,name:oducustomer.menu_collection
+#: model:ir.actions.act_window,name:oducustomer.action_collection
+msgid "Collections"
+msgstr "Коллекции"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_step__collection_id
+msgid "Collection"
+msgstr "Коллекция"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_collection_form
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_collection__item_ids
+msgid "Items"
+msgstr "Позиции"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_collection_form
+msgid "Collection name"
+msgstr "Название коллекции"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_step__collection_filter
+msgid "Filter items"
+msgstr "Отбор позиций"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_step__collection_match
+msgid "Category or attribute key"
+msgstr "Категория или ключ атрибута"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_step__collection_column
+msgid "Field to save"
+msgstr "Сохраняемое поле"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_step__collection_filter__all
+msgid "All items"
+msgstr "Все позиции"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_step__collection_filter__fixed
+msgid "Fixed category"
+msgstr "Заданная категория"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_step__collection_filter__profile
+msgid "Category from contact attribute"
+msgstr "Категория из атрибута контакта"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_step__collection_filter__entry
+msgid "Category from trigger event"
+msgstr "Категория из события-триггера"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_step__collection_column__name
+msgid "Item name"
+msgstr "Название позиции"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_step__collection_column__category
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_collection_item__category
+msgid "Category"
+msgstr "Категория"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_step__collection_column__description
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_collection_item__description
+msgid "Description"
+msgstr "Описание"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_step__collection_column__url
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_collection_item__url
+msgid "URL"
+msgstr "URL"
+
+#. module: oducustomer
+#. odoo-python
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_step_form
+#: code:addons/oducustomer/query_objects.py:0
+msgid "Preview collection"
+msgstr "Предпросмотр коллекции"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_step_form
+msgid "Lookup"
+msgstr "Поиск в коллекции"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_step_form
+msgid "Collection result"
+msgstr "Результат запроса"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_step_form
+msgid "Matching items"
+msgstr "Подходящие позиции"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_step_form
+msgid "Save to contact and journey"
+msgstr "Сохранить у контакта и в прохождении"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_step_form
+msgid "Attribute key"
+msgstr "Ключ атрибута"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_query_preview
+msgid "Sample trigger event"
+msgstr "Пример события-триггера"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_step_form
+msgid "Append _names to the attribute key to insert the matching item names in an email."
+msgstr "Добавьте _names к ключу атрибута, чтобы подставить названия найденных позиций в письмо."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/collection.py:0
+msgid "Collection unavailable."
+msgstr "Коллекция недоступна."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/collection.py:0
+msgid "Choose an active collection in the current company."
+msgstr "Выберите активную коллекцию текущей компании."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/collection.py:0
+msgid "Enter the destination attribute and the selected lookup value or key."
+msgstr "Укажите атрибут для результата, а для фильтра — значение или ключ."

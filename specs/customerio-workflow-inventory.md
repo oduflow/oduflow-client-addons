@@ -42,7 +42,7 @@ The Add palette contained **26 entries in five groups**. Trigger and the termina
 | Send Event | Target the current person or another person. Pick an event name, add attributes and preview the event. The composer offers field-based and JSON modes. | Incoming profile events can trigger campaigns. A workflow cannot emit a configured event. |
 | Batch Update | Select a set of existing profiles, then update their attributes or associate an event with them. | Missing as a workflow action. |
 | Manual Segment Update | Add or remove a person, choose a manual segment, and apply conditions. | Manual segment membership can be changed in Odoo. There is no workflow action to change it. |
-| Query Collection | Marked Premium. The workspace showed the prerequisite to add a first collection. The panel described selecting relevant records and storing results in a customer attribute. | Missing. Query configuration beyond that prerequisite was not verified. |
+| Query Collection | Marked Premium. The workspace showed the prerequisite to add a first collection. The panel described selecting relevant records and storing results in a customer attribute. | Implemented with company catalogs, ordered item lookup, fixed/contact/event category and contact preview. Customer.io configuration beyond its prerequisite was not inspected. |
 | Query Objects | Pick object type and relationship; filter, sort or randomize, limit the results, select object attributes and store results in a journey attribute. Table and stored-value previews are available. | Missing. |
 
 ## Entry, exit and editor controls
@@ -154,3 +154,7 @@ The workflow designer can copy selected steps and their internal connections int
 The palette includes Query Objects for profile events, the linked Odoo contact and optional Sales orders. Marketers select the fields, choose the source-specific filter, chronological order or bounded sample and save one value or a list to a journey attribute. Preview displays the rows and stored value for a selected contact. Queries follow the exact profile-to-partner or event relationship. Customer.io’s general object relationship system is outside this implementation.
 
 Attribute-based Branch and Multi-Split rules now support numeric equality, strict and inclusive thresholds, and inclusive ranges. This supports routing by a Sales order total saved by Query Objects.
+
+## Click destinations and Query Collection delivered
+
+Specific-email rules can match an exact destination from the message and its variants. Branch and Wait Until share the picker and its published rule. Query Collection reads marketer-maintained company catalogs, saves a scalar or list on the contact and journey, and lets email templates display the selected names.

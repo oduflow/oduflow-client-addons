@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=bd2c4d6259f4 lang=pl -->
+<!-- i18n source=user_guide.md sha=c03b423ada6e lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -318,3 +318,17 @@ Otwórz automatyczny krok Email, na karcie **Wysyłka** włącz **Użyj zalecane
 Po kliknięciu przez kontakt linków w trzech różnych wiadomościach preferowaną godziną staje się lokalna godzina, o której kontakt klikał najczęściej. Każda wiadomość wnosi jedno pierwsze kliknięcie. Obliczenie obejmuje maksymalnie 32 ostatnio kliknięte wiadomości. W razie remisu decyduje najnowsze pierwsze kliknięcie. Strefa czasowa pochodzi z atrybutu timezone kontaktu, a zapasową strefą jest UTC.
 
 Kontakt, który dotrze do kroku w wybranej godzinie, może otrzymać wiadomość od razu. W pozostałych przypadkach wysyłka czeka na tę godzinę. Jeśli kontakt przeszedł bezpośrednio przez Time Window, a okno jest zamknięte w chwili planowanej wysyłki, wiadomość czeka na kolejne otwarcie. W podglądzie wybierz poprzedzające okno dla sprawdzanej ścieżki lub wyczyść je dla ścieżki omijającej okno. Dziennik dostaw pokazuje termin i dane użyte do jego ustalenia w chwili dotarcia kontaktu do kroku.
+
+## Kierowanie kontaktu według klikniętego odnośnika
+
+W Branch → Conditions lub na ścieżce warunkowej Wait Until wybierz **Specific email**, wcześniejszy krok Email i **Clicked**. W polu **Kliknięty odnośnik** wybierz adres z wiadomości lub pozostaw **Dowolny śledzony odnośnik**. Lista obejmuje śledzone odnośniki ze wspólnych bloków i obu szablonów A/B. Liczy się cały adres wraz z parametrami zapytania. Po usunięciu odnośnika z szablonów wybierz nowy przed publikacją.
+
+Branch sprawdza zarejestrowane kliknięcia, kiedy kontakt dociera do kroku. Wybierz Wait Until, aby dać kontaktowi czas na reakcję. Możesz przypisać osobne ścieżki do instrukcji i akcesoriów, a po upływie limitu wysłać przypomnienie. Kliknięcie musi dotyczyć wybranej wiadomości w bieżącym przebiegu. Jeśli przy sprawdzaniu pasują obie ścieżki, decyduje ich kolejność.
+
+## Wyszukiwanie rekomendacji w kolekcji
+
+W menu **Kolekcje** utwórz katalog i dodaj pozycje z nazwą, kategorią, opisem i adresem URL. Przeciągnij je w kolejności rekomendacji. Dodaj do workflow **Zapytanie do kolekcji** i wybierz katalog. Możesz pobrać wszystkie pozycje albo filtrować według dokładnej kategorii podanej jako tekst, atrybut kontaktu lub właściwość zdarzenia wyzwalającego dany przebieg.
+
+Na karcie **Wynik zapytania** wybierz jedno pole pierwszej pasującej pozycji lub listę do 50 pozycji. Nadaj wynikowi klucz atrybutu. **Podgląd kolekcji** pokazuje dopasowane wiersze i wartości dla kontaktu testowego. Gdy kategoria pochodzi ze zdarzenia, wybierz przykładowe zdarzenie tego kontaktu. Krok zapisuje wynik w kontakcie i w bieżącym przebiegu. Późniejsze zmiany katalogu wpływają na przyszłe zapytania.
+
+Przykładowo zapisz listę pod kluczem **accessories** i wpisz `{{journey.accessories_names}}` w temacie lub treści wiadomości. Dwie pasujące pozycje wyświetlą się jako „Travel tripod, Spare battery”. Pełna lista pozostaje pod pierwotnym kluczem. Brak dopasowania czyści wcześniejszą rekomendację, a w treści wiadomości pojawi się pusta wartość.

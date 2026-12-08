@@ -82,6 +82,200 @@ class TestEmailCampaign(TransactionCase):
             graph = campaign.workflow_graph()
         return graph
 
+    def test_exact_click_rules_freeze_and_deadline(self):
+        good = "https://shop.example.test/p?sku=A"
+        other = "https://shop.example.test/p?sku=B"
+        self.template.body = (
+            '<p><a href="%s">See</a><a href="mailto:test@example.test">Email</a></p>'
+            % good
+        )
+        variant = self.template.copy(
+            dict(name="Variant", body='<p><a href="%s">Compare</a></p>' % other)
+        )
+        c = self.campaign(
+            [
+                dict(self.email(), alternate_id=variant.id),
+                dict(kind="branch"),
+                self.email(),
+            ]
+        )
+        invite, branch, follow = c.step_ids
+        branch.yes_id = follow
+        branch.rule_ids = [
+            Command.create(
+                dict(
+                    source="message",
+                    message_id=invite.id,
+                    metric="click",
+                    click_destination=good,
+                )
+            )
+        ]
+        rule = branch.rule_ids
+        self.assertEqual(set(rule.click_options), {good, other})
+        rule.click_destination = "https://shop.example.test/missing"
+        with self.assertRaises(ValidationError):
+            c.action_schedule()
+        rule.click_destination = good
+        c.action_schedule()
+        j = c.journey_ids
+        frozen = c.revision[1]
+        stamp = fields.Datetime.to_datetime("2026-01-02 09:00:00")
+
+        def hit(journey, destination, first):
+            delivery = self.env["oducustomer.delivery"].create(
+                dict(
+                    campaign_id=c.id,
+                    profile_id=self.profile.id,
+                    journey_id=journey.id,
+                    step_sequence=1,
+                    due=stamp,
+                    state="accepted",
+                    subject="QA",
+                    body="<p>QA</p>",
+                )
+            )
+            self.env["oducustomer.tracker"].create(
+                dict(
+                    delivery_id=delivery.id,
+                    kind="click",
+                    destination=destination,
+                    hits=1,
+                    first_at=first,
+                )
+            )
+
+        hit(j, other, stamp)
+        hit(self.env["oducustomer.journey"], good, stamp)
+        self.assertFalse(j._matches_rules(frozen))
+        hit(j, good, stamp + timedelta(seconds=1))
+        self.assertFalse(j._matches_rules(frozen, stamp))
+        self.assertTrue(j._matches_rules(frozen, stamp + timedelta(seconds=1)))
+        copy = c.copy()
+        self.assertEqual(copy.step_ids[1].rule_ids.click_destination, good)
+        self.assertEqual(copy.step_ids[1].rule_ids.message_id, copy.step_ids[0])
+
+    def test_collection_scope_preview_snapshot_and_bounds(self):
+        marketer = (
+            self.env["res.users"]
+            .with_context(no_reset_password=True)
+            .create(
+                dict(
+                    login="catalog-marketer",
+                    name="Catalog publisher",
+                    group_ids=[
+                        Command.set(
+                            [
+                                self.env.ref("base.group_user").id,
+                                self.env.ref("oducustomer.group_marketer").id,
+                            ]
+                        )
+                    ],
+                )
+            )
+        )
+        catalog = (
+            self.env["oducustomer.collection"]
+            .with_user(marketer)
+            .create(
+                dict(
+                    name="Accessories",
+                    item_ids=[
+                        Command.create(dict(name=n, category=k, sequence=i))
+                        for i, k, n in [
+                            (20, "camera", "Battery"),
+                            (1, "audio", "Cable"),
+                            (10, "camera", "Tripod"),
+                        ]
+                    ],
+                )
+            )
+        )
+        c = self.campaign(
+            [
+                dict(
+                    kind="collection",
+                    collection_id=catalog.id,
+                    collection_filter="entry",
+                    collection_match="family",
+                    query_key="suggestion",
+                    query_mode="rows",
+                    query_limit=1,
+                )
+            ]
+        )
+        step = c.step_ids.with_user(marketer)
+        self.env["oducustomer.event"].track(
+            self.profile.external_id, "catalog-test", "purchase", {"family": "camera"}
+        )
+        ev = self.profile.event_ids[:1]
+        cfg = step._query_config()
+        rows, result = step._query_result(cfg, self.profile, ev)
+        self.assertEqual([r["name"] for r in result], ["Tripod"])
+        self.assertEqual(rows, result)
+        self.assertEqual(
+            step._query_attributes(cfg, rows, result)["suggestion_names"], "Tripod"
+        )
+        other_company = self.env["res.company"].create(
+            {"name": "Private catalog company"}
+        )
+        private = self.env["oducustomer.collection"].create(
+            dict(
+                name="Private",
+                company_id=other_company.id,
+                item_ids=[Command.create(dict(name="Private item"))],
+            )
+        )
+        with self.assertRaises(AccessError):
+            step._query_result(dict(cfg, collection=private.id), self.profile, ev)
+        self.assertFalse(
+            self.env["oducustomer.collection.item"]
+            .with_user(marketer)
+            .search([("collection_id", "=", private.id)])
+        )
+        self.assertEqual(step._query_result(cfg, self.profile)[1], [])
+        foreign = self.profile.copy(
+            dict(
+                email="other@example.test",
+                external_id="catalog-other",
+                segment_ids=[Command.clear()],
+            )
+        )
+        self.assertEqual(step._query_result(cfg, foreign, ev)[1], [])
+        step.query_limit = 51
+        with self.assertRaises(ValidationError):
+            step._query_config()
+        step.write(
+            dict(
+                query_mode="first",
+                collection_filter="profile",
+                collection_match="family",
+            )
+        )
+        self.profile.attributes = {"family": "camera"}
+        preview = (
+            self.env["oducustomer.query.preview"]
+            .with_user(marketer)
+            .new(dict(step_id=step.id, profile_id=self.profile.id))
+        )
+        self.assertIn("Tripod", preview.result)
+        self.assertNotIn("suggestion", self.profile.attributes)
+        c.with_user(marketer).action_schedule()
+        self.delivery.claim_batch()
+        self.assertEqual(c.journey_ids.attributes["suggestion"], "Tripod")
+        self.assertEqual(
+            self.profile.attributes, {"family": "camera", "suggestion": "Tripod"}
+        )
+        catalog.item_ids.filtered(lambda r: r.name == "Tripod").name = "Updated"
+        self.assertEqual(c.journey_ids.attributes["suggestion"], "Tripod")
+        catalog.active = False
+        self.assertEqual(
+            step._query_result(c.revision[0]["query"], self.profile), ([], None)
+        )
+        marketer.active = False
+        with self.assertRaises(AccessError):
+            c.step_ids._query_result(c.revision[0]["query"], self.profile)
+
     def test_send_time_history_and_replay(self):
         campaign = self.campaign()
         self.profile.attributes = {"timezone": "Asia/Kolkata"}

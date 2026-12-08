@@ -256,7 +256,7 @@
                 <field name="step_id" invisible="1"/>
                 <group string="Preview data">
                     <field name="profile_id" options="{'no_create':True}"/>
-                    <field name="entry_event_id" invisible="not context.get('use_order_event')" readonly="not profile_id"
+                    <field name="entry_event_id" string="Sample trigger event" invisible="not context.get('use_order_event')" readonly="not profile_id"
                            domain="[('profile_id','=',profile_id)]" context="{'query_order_event':True}"
                            options="{'no_create':True,'no_open':True}"/>
                 </group>
@@ -276,6 +276,11 @@
                 <group><group string="Step"><field name="kind"/><field name="sequence" string="Sort order"/></group>
                     <group string="Email" invisible="kind != 'email'">
                         <field name="template_id" required="kind == 'email'"/><field name="alternate_id"/><field name="b_share" invisible="not alternate_id"/>
+                    </group>
+                    <group string="Lookup" invisible="kind != 'collection'">
+                        <field name="collection_id" required="kind == 'collection'" options="{'no_quick_create':True}"/>
+                        <field name="collection_filter"/>
+                        <field name="collection_match" invisible="collection_filter == 'all'" required="kind == 'collection' and collection_filter != 'all'"/>
                     </group>
                     <group string="Related objects" invisible="kind != 'query'">
                         <field name="query_source" required="kind == 'query'"/>
@@ -340,7 +345,14 @@
                     <group invisible="winner_mode != 'auto'"><field name="enrollment_end"/><field name="minimum_profiles"/></group>
                 </group>
                 <group string="Cohort assignment" invisible="kind != 'cohort'"><field name="sticky_cohort"/></group>
-                <notebook><page string="Query result" invisible="kind != 'query'">
+                <notebook><page string="Collection result" invisible="kind != 'collection'">
+                    <group><group string="Matching items"><field name="query_mode"/>
+                        <field name="collection_column" invisible="query_mode != 'first'"/>
+                        <field name="query_limit" invisible="query_mode != 'rows'"/></group>
+                        <group string="Save to contact and journey"><field name="query_key" string="Attribute key" required="kind == 'collection'" placeholder="e.g. accessory"/>
+                        <div colspan="2" class="text-muted" invisible="query_mode != 'rows'">Append _names to the attribute key to insert the matching item names in an email.</div>
+                        <div colspan="2"><button type="object" name="action_preview_query" string="Preview collection" class="btn btn-secondary"/></div></group></group>
+                </page><page string="Query result" invisible="kind != 'query'">
                     <group><group string="Fields and records">
                         <field name="query_mode" required="kind == 'query'"/>
                         <field name="query_field_ids" widget="many2many_tags" domain="[('source','=',query_source)]" options="{'no_create':True}"/>
@@ -381,6 +393,8 @@
                             <field name="segment_id" options="{'no_create':True}" invisible="source != 'segment'" required="source == 'segment'"/>
                             <field name="message_id" domain="[('id','in',context.get('wait_earlier_ids', []))]" options="{'no_create':True}" invisible="source != 'message'" required="source == 'message'"/>
                             <field name="metric" invisible="source != 'message'"/>
+                            <field name="click_options" invisible="1"/>
+                            <field name="click_destination" widget="oc_click_destination" invisible="source != 'message' or metric != 'click'"/>
                         </group></group></sheet></form></field>
                         </sheet></form>
                     </field>
@@ -457,6 +471,8 @@
                             <field name="segment_id" options="{'no_create':True}" invisible="source != 'segment'" required="source == 'segment'"/>
                             <field name="message_id" domain="[('id','in',parent.earlier_email_ids)]" options="{'no_create':True}" invisible="source != 'message'" required="source == 'message'"/>
                             <field name="metric" invisible="source != 'message'"/>
+                            <field name="click_options" invisible="1"/>
+                            <field name="click_destination" widget="oc_click_destination" invisible="source != 'message' or metric != 'click'"/>
                         </group></group></sheet></form></field>
                 </page></notebook>
                 <group string="Transitions" invisible="kind in ['split','cohort','experiment'] or (kind == 'until' and wait_mode == 'paths')">

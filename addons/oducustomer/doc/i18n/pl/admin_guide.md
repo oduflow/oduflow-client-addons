@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=88417ac94ab8 lang=pl -->
+<!-- i18n source=admin_guide.md sha=6fbf012b53cd lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw publiczny adres HTTPS usługi w Email service. Wszystkie odnośniki modułu przeznaczone dla odbiorców korzystają z tego adresu. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -122,3 +122,5 @@ Przed użyciem znaczników atrybutów przebiegu w szablonach zaktualizuj proces 
 Przed publikacją szablonów z filtrem money wdróż odpowiednią wersję obrazu workera. Preview w Odoo i worker formatują waluty zgodnie z regułami Babel. Podczas importu kontaktów podaj ustawienia regionalne, na przykład ru_RU lub en_US, w atrybucie locale. Przy braku lub nierozpoznanej wartości używane jest en_US.
 
 Usługa asynchroniczna odświeża zalecane godziny wysyłki przez istniejące prywatne wywołanie podsumowania workflow. Po instalacji lub aktualizacji stopniowo uwzględnia zarejestrowane kliknięcia, również z wcześniejszych wiadomości. Liczbę wiadomości w próbce sprawdzisz dla kontaktu testowego w Email → Wysyłka → Podgląd czasu wysyłki. Przy opóźnieniu usługi lub eksportu kliknięć planowanie korzysta z ostatniej przetworzonej próbki i stosuje godzinę zapasową do chwili zebrania trzech wiadomości.
+
+Marketerzy utrzymują kolekcje w firmach, do których mają dostęp. Publikuj zapytanie w firmie będącej właścicielem katalogu. Podczas wykonania odczyt pozycji odbywa się z aktualnymi uprawnieniami publikującego. Utrata dostępu kończy przebieg na kroku zapytania. Archiwizacja kolekcji daje pusty wynik w istniejących krokach. Warunki kliknięć korzystają z istniejącego prywatnego eksportu śledzenia i zarejestrowanych czasów zdarzeń.

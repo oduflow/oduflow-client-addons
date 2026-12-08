@@ -269,11 +269,11 @@ class WorkflowDesigner extends Component {
     }
 
     typeName(kind) {
-        return { email: _t("Email"), wait: _t("Wait"), branch: _t("Branch"), until: _t("Wait Until"), window: _t("Time Window"), split: _t("Multi-Split"), cohort: _t("Random Cohort"), experiment: _t("Path experiment"), person: _t("Create or Update Person"), batch: _t("Batch Update"), query: _t("Query Objects"), segment_update: _t("Manual Segment Update"), send_event: _t("Send Event"), set_attributes: _t("Set Journey Attributes"), finish: _t("Finish") }[kind];
+        return { email: _t("Email"), wait: _t("Wait"), branch: _t("Branch"), until: _t("Wait Until"), window: _t("Time Window"), split: _t("Multi-Split"), cohort: _t("Random Cohort"), experiment: _t("Path experiment"), person: _t("Create or Update Person"), batch: _t("Batch Update"), query: _t("Query Objects"), collection: _t("Query Collection"), segment_update: _t("Manual Segment Update"), send_event: _t("Send Event"), set_attributes: _t("Set Journey Attributes"), finish: _t("Finish") }[kind];
     }
 
     addLabel(kind) {
-        return { email: _t("Add email"), wait: _t("Add wait"), branch: _t("Add branch"), until: _t("Add Wait Until"), window: _t("Add Time Window"), split: _t("Add Multi-Split"), cohort: _t("Add Random Cohort"), experiment: _t("Add experiment"), person: _t("Create or Update Person"), batch: _t("Batch Update"), query: _t("Query Objects"), segment_update: _t("Manual Segment Update"), send_event: _t("Send Event"), set_attributes: _t("Set Journey Attributes") }[kind];
+        return { email: _t("Add email"), wait: _t("Add wait"), branch: _t("Add branch"), until: _t("Add Wait Until"), window: _t("Add Time Window"), split: _t("Add Multi-Split"), cohort: _t("Add Random Cohort"), experiment: _t("Add experiment"), person: _t("Create or Update Person"), batch: _t("Batch Update"), query: _t("Query Objects"), collection: _t("Query Collection"), segment_update: _t("Manual Segment Update"), send_event: _t("Send Event"), set_attributes: _t("Set Journey Attributes") }[kind];
     }
 
     portName(node, port) {

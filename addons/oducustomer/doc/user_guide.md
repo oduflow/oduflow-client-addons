@@ -317,3 +317,17 @@ Open an automatic Email step, select **Sending → Use recommended send time** a
 After the contact clicks links in three distinct emails, their most frequent local click hour becomes the preferred hour. Each message contributes its first click. The calculation uses up to 32 recently clicked messages and breaks ties with the most recent first click. The contact’s timezone attribute sets the local clock, with UTC as the fallback.
 
 A contact who arrives during the selected hour can receive the email immediately. Otherwise the email waits for that hour. When the contact comes directly from a Time Window, a closed window moves the delivery to its next opening. In Preview, select the incoming window for the path you want to test, or clear it for a path that bypasses the window. Open the delivery log to see the scheduled time and the evidence used when the contact reached the step.
+
+## Route a contact by the link they clicked
+
+In Branch → Conditions or on a Wait Until condition path, choose **Specific email**, an earlier Email step and **Clicked**. Under **Clicked link**, select a destination from the email or leave **Any tracked link**. The selector includes eligible links in shared blocks and both A/B templates. The full address matters, including query parameters. If a link is removed from the templates, choose a replacement before publishing.
+
+Branch evaluates recorded clicks when the contact reaches it. Use Wait Until to give the contact time to respond. For example, give the guide and supplies links separate paths and connect the timeout to a reminder. A click belongs to the selected email in the current journey. If both paths match on the same evaluation, their displayed order sets priority.
+
+## Look up recommendations in a collection
+
+In **Collections**, create a catalog and add items with a name, category, description and URL. Drag the items into the order in which you want to recommend them. Add **Query Collection** to the workflow and choose the catalog. Use all items or filter by an exact category supplied as text, a contact attribute or a property of the original trigger event.
+
+On **Collection result**, choose one field of the first matching item or a list of up to 50 items. Give the result an attribute key. **Preview collection** shows the matched rows and the values for a test contact. For an event-based category, choose a sample event from that contact. On execution the step saves the result on the contact and in the current journey. Later edits to the catalog affect future lookups.
+
+For example, save a list under **accessories** and put `{{journey.accessories_names}}` in the email subject or body. Two matching items appear as “Travel tripod, Spare battery”. The structured list stays under the original key. An empty match clears a previous recommendation and the email placeholder renders empty.

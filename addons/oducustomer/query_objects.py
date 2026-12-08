@@ -8,9 +8,10 @@ from odoo import SUPERUSER_ID, api, fields, models
 from odoo.exceptions import AccessError, ValidationError
 
 
-# Each source has exactly one participant relationship and a deterministic date order.
+# Model, lookup relation and ordering field for each supported source.
 SOURCES = {
     "event": ("oducustomer.event", "profile_id", "create_date"),
+    "collection": ("oducustomer.collection.item", "collection_id", "sequence"),
     "partner": ("res.partner", "id", "create_date"),
     "sale": ("sale.order", "partner_id", "date_order"),
 }
@@ -286,23 +287,23 @@ class Step(models.Model):
 
     def _publish(self, position):
         spec = super()._publish(position)
-        if self.kind == "query":
+        if self.kind in ("query", "collection"):
             spec["query"] = self._query_config()
         return spec
 
     def action_preview_query(self):
         self.ensure_one()
         self.check_access("read")
-        if self.kind != "query":
+        if self.kind not in ("query", "collection"):
             raise ValidationError(self.env._("Choose a Query Objects step."))
         config = self._query_config()
         return dict(
             type="ir.actions.act_window",
-            name=self.env._("Preview object query"),
+            name=self.env._("Preview collection") if self.kind == "collection" else self.env._("Preview object query"),
             res_model="oducustomer.query.preview",
             views=[(False, "form")],
             target="new",
-            context={"default_step_id": self.id, "use_order_event": bool(config.get("sale_number_key"))},
+            context={"default_step_id": self.id, "use_order_event": bool(config.get("sale_number_key") or config.get("filter_source") == "entry")},
         )
 
 
@@ -312,7 +313,7 @@ class Journey(models.Model):
     def _run_query(self, query, position):
         try:
             rows, value = self.env["oducustomer.step"]._query_result(
-                query, self.profile_id, self.entry_event_id if query.get("sale_number_key") else None
+                query, self.profile_id, self.entry_event_id
             )
         except AccessError:
             self.write(
@@ -325,6 +326,10 @@ class Journey(models.Model):
             )
             return "query_denied"
         updates = self.env["oducustomer.step"]._query_attributes(query, rows, value)
+        if query["source"] == "collection":
+            profile = self.profile_id._at_workflow_step(self.campaign_id, self.campaign_id.revision[position - 1], position)
+            if self._apply_profile_changes(profile, {}, updates) == "invalid_attributes":
+                return "invalid_attributes"
         self.attribute_overrides = (self.attribute_overrides or {}) | updates
         return "query_found" if rows else "query_empty"
 

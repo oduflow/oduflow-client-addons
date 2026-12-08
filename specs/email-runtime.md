@@ -265,3 +265,9 @@ The existing minute summary aggregates the recorded ports by campaign, step and 
 ### Recommended send time
 
 On automatic Email steps, publish an optional fallback local hour, default 9. Use the most frequent local hour of first clicks across the contact’s 32 most recently clicked emails once at least three distinct messages qualify. The most recent vote resolves ties. The worker periodically folds tracking exports into per-contact caches through its existing private summary call. Scheduling reads the cache, applies the directly traversed Time Window and writes the UTC due once. The Email preview and delivery log expose the source, contact time zone, preferred hour and sample size.
+
+## Exact link conditions and Query Collection
+
+A click condition may pin the exact tracked destination from either variant of a specific email. Apply the URL, first timestamp and hit count to the same matching tracker. Journeys and steps isolate otherwise identical links. Branch evaluates on arrival and Wait Until evaluates its ordered conditions until timeout.
+
+The Query Collection action looks up shared, company-scoped marketing items in catalog order. It reads a fixed category, a top-level profile or triggering-event attribute, or all items. It projects one scalar or up to 50 rows, records a snapshot on the contact and journey, and supplies a names string for a list. A contact preview shows the same bounded query. Current publisher visibility applies even on the worker connection.
