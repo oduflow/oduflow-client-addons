@@ -1,0 +1,305 @@
+import hashlib
+import json
+from datetime import datetime
+
+from markupsafe import Markup
+
+from odoo import SUPERUSER_ID, api, fields, models
+from odoo.exceptions import AccessError, ValidationError
+
+
+# Each source has exactly one participant relationship and a deterministic date order.
+SOURCES = {
+    "event": ("oducustomer.event", "profile_id", "create_date"),
+    "partner": ("res.partner", "id", "create_date"),
+    "sale": ("sale.order", "partner_id", "date_order"),
+}
+SOURCE_LABELS = [
+    ("event", "Profile events"),
+    ("partner", "Linked Odoo contact"),
+    ("sale", "Sales orders"),
+]
+
+
+class QueryField(models.Model):
+    _name = "oducustomer.query.field"
+    _description = "Workflow query field"
+    _order = "id"
+
+    name = fields.Char(required=True, translate=True)
+    source = fields.Selection(SOURCE_LABELS, required=True)
+    field_name = fields.Char(required=True)
+    _unique_field = models.Constraint(
+        "UNIQUE(source, field_name)", "The field is already listed."
+    )
+
+
+class Step(models.Model):
+    _inherit = "oducustomer.step"
+
+    query_source = fields.Selection(
+        SOURCE_LABELS, default="event", required=True, string="Object type"
+    )
+    query_event = fields.Char(string="Event name filter")
+    query_sale_state = fields.Selection(
+        [
+            ("sale", "Confirmed orders"),
+            ("draft", "Quotations"),
+            ("all", "All statuses"),
+        ],
+        default="sale",
+        required=True,
+        string="Order filter",
+    )
+    query_order = fields.Selection(
+        [
+            ("newest", "Newest first"),
+            ("oldest", "Oldest first"),
+            ("sample", "Sample from latest 100 matches"),
+        ],
+        default="newest",
+        required=True,
+        string="Record order",
+    )
+    query_mode = fields.Selection(
+        [("first", "One field from the first record"), ("rows", "List of records")],
+        default="first",
+        required=True,
+        string="Save as",
+    )
+    query_field_ids = fields.Many2many(
+        "oducustomer.query.field", string="Fields to return"
+    )
+    query_limit = fields.Integer(default=10, string="Maximum records")
+    query_key = fields.Char(string="Journey attribute")
+    query_available = fields.Boolean(compute="_compute_query_available")
+
+    @api.depends("query_source")
+    def _compute_query_available(self):
+        for step in self:
+            model = SOURCES.get(step.query_source, (None,))[0]
+            step.query_available = bool(model and model in self.env)
+
+    @api.onchange("query_source")
+    def _onchange_query_source(self):
+        self.query_field_ids = self.query_field_ids.filtered(
+            lambda f: f.source == self.query_source
+        )
+
+    def _query_config(self):
+        self.ensure_one()
+        key = (self.query_key or "").strip()
+        if not key or not self.query_available:
+            raise ValidationError(
+                self.env._(
+                    "Choose an installed object type and a destination journey attribute."
+                )
+            )
+        selected = self.query_field_ids
+        if not selected or any(f.source != self.query_source for f in selected):
+            raise ValidationError(
+                self.env._("Choose fields belonging to the selected object type.")
+            )
+        if self.query_mode == "first" and len(selected) != 1:
+            raise ValidationError(
+                self.env._("Choose exactly one field for a single value.")
+            )
+        if self.query_mode == "rows" and not 1 <= self.query_limit <= 50:
+            raise ValidationError(self.env._("Choose a record limit between 1 and 50."))
+        if self.env.uid == SUPERUSER_ID:
+            raise ValidationError(
+                self.env._(
+                    "Use a named internal user to publish or preview an object query."
+                )
+            )
+        config = dict(
+            source=self.query_source,
+            fields=selected.mapped("field_name"),
+            key=key,
+            mode=self.query_mode,
+            order=self.query_order,
+            limit=1 if self.query_mode == "first" else self.query_limit,
+            event=(self.query_event or "").strip(),
+            sale_state=self.query_sale_state,
+            user=self.env.uid,
+            company=self.env.company.id,
+            seed=self.id,
+        )
+        self._query_records(config)
+        return config
+
+    @api.model
+    def _query_records(self, config):
+        model = SOURCES[config["source"]][0]
+        user = self.env["res.users"].sudo().browse(config["user"]).exists()
+        if (
+            model not in self.env
+            or not user
+            or not user.active
+            or user.share
+            or config["company"] not in user.company_ids.ids
+        ):
+            raise AccessError(
+                self.env._("The object query's model, user or company is unavailable.")
+            )
+        records = (
+            self.env[model]
+            .with_user(user)
+            .sudo(False)
+            .with_context(
+                {},
+                allowed_company_ids=[config["company"]],
+                lang=user.lang,
+                active_test=True,
+            )
+        )
+        records.check_access("read")
+        if (
+            set(config["fields"])
+            - records.fields_get(config["fields"], attributes=["type"]).keys()
+        ):
+            raise AccessError(
+                self.env._("One or more selected object fields are unavailable.")
+            )
+        return records
+
+    @api.model
+    def _query_result(self, config, profile):
+        records = self._query_records(config)
+        source = config["source"]
+        _, relation, date = SOURCES[source]
+        scope = profile.id if source == "event" else profile.partner_id.id
+        rows = []
+        if scope:
+            domain = [(relation, "=", scope)]
+            if source == "event" and config["event"]:
+                domain.append(("name", "=", config["event"]))
+            elif source == "sale":
+                domain.append(("company_id", "=", config["company"]))
+                if config["sale_state"] != "all":
+                    states = (
+                        ["sale"]
+                        if config["sale_state"] == "sale"
+                        else ["draft", "sent"]
+                    )
+                    domain.append(("state", "in", states))
+            elif source == "partner":
+                domain.append(("company_id", "in", [False, config["company"]]))
+            direction = "asc" if config["order"] == "oldest" else "desc"
+            sample = config["order"] == "sample"
+            found = records.search(
+                domain,
+                order=f"{date} {direction}, id {direction}",
+                limit=100 if sample else config["limit"],
+            )
+            if sample:
+
+                def rank(record):
+                    return hashlib.sha256(
+                        f"{config['seed']}/{profile.id}/{record.id}".encode()
+                    ).digest()
+
+                found = found.sorted(key=rank)[: config["limit"]]
+            for record in found.read(config["fields"], load=None):
+                row = {key: record[key] for key in config["fields"]}
+                rows.append(
+                    {
+                        key: fields.Datetime.to_string(value)
+                        if isinstance(value, datetime)
+                        else value
+                        for key, value in row.items()
+                    }
+                )
+        if config["mode"] == "first":
+            value = rows[0][config["fields"][0]] if rows else None
+        else:
+            value = rows
+        return rows, value
+
+    def _publish(self, position):
+        spec = super()._publish(position)
+        if self.kind == "query":
+            spec["query"] = self._query_config()
+        return spec
+
+    def action_preview_query(self):
+        self.ensure_one()
+        self.check_access("read")
+        if self.kind != "query":
+            raise ValidationError(self.env._("Choose a Query Objects step."))
+        self._query_config()
+        return dict(
+            type="ir.actions.act_window",
+            name=self.env._("Preview object query"),
+            res_model="oducustomer.query.preview",
+            views=[(False, "form")],
+            target="new",
+            context={"default_step_id": self.id},
+        )
+
+
+class Journey(models.Model):
+    _inherit = "oducustomer.journey"
+
+    def _run_query(self, query, position):
+        try:
+            rows, value = self.env["oducustomer.step"]._query_result(
+                query, self.profile_id
+            )
+        except AccessError:
+            self.write(
+                dict(
+                    state="exit",
+                    exit_reason="query_access",
+                    exit_step=position,
+                    parked_step=0,
+                )
+            )
+            return "query_denied"
+        self.attribute_overrides = (self.attribute_overrides or {}) | {
+            query["key"]: value
+        }
+        return "query_found" if rows else "query_empty"
+
+
+class QueryPreview(models.TransientModel):
+    _name = "oducustomer.query.preview"
+    _description = "Workflow object query preview"
+
+    step_id = fields.Many2one("oducustomer.step", required=True, readonly=True)
+    profile_id = fields.Many2one("oducustomer.profile", string="Test contact")
+    table = fields.Html(string="Matching records", compute="_preview")
+    result = fields.Text(string="Journey attribute value", compute="_preview")
+
+    @api.depends("profile_id", "step_id")
+    def _preview(self):
+        for preview in self:
+            preview.table = preview.result = False
+            if not preview.profile_id or not preview.step_id:
+                continue
+            step = preview.step_id
+            config = step._query_config()
+            rows, value = step._query_result(config, preview.profile_id)
+            header = Markup("").join(
+                Markup("<th>%s</th>") % name for name in config["fields"]
+            )
+            body = Markup("").join(
+                Markup("<tr>%s</tr>")
+                % Markup("").join(
+                    Markup("<td>%s</td>") % row[name] for name in config["fields"]
+                )
+                for row in rows
+            )
+            preview.table = (
+                (
+                    Markup(
+                        '<table class="table table-sm"><thead><tr>%s</tr></thead><tbody>%s</tbody></table>'
+                    )
+                    % (header, body)
+                )
+                if rows
+                else self.env._("No matching records.")
+            )
+            preview.result = json.dumps(
+                {config["key"]: value}, ensure_ascii=False, indent=2
+            )

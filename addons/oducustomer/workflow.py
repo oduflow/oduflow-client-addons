@@ -17,7 +17,8 @@ class Campaign(models.Model):
             for v in vals_list
         ):
             raise ValidationError(self.env._("Use Schedule to publish a revision."))
-        return super().create(vals_list)
+        return super().create([dict(values, revision=False, published_entry_filter=False, state="draft")
+                               for values in vals_list])
 
     def copy(self, default=None):
         copies = super().copy(default)
@@ -53,6 +54,7 @@ class Campaign(models.Model):
                 "segment_update",
                 "person",
                 "batch",
+                "query",
             }
             & set(steps.mapped("kind"))
         )
@@ -675,6 +677,9 @@ class Visit(models.Model):
             ("visited", "Visited"),
             ("updated", "Attributes set"),
             ("batch_done", "Batch completed"),
+            ("query_empty", "No matching objects"),
+            ("query_found", "Query result saved"),
+            ("query_denied", "Object query access unavailable"),
             ("person_created", "Profile created"),
             ("person_updated", "Profile updated"),
             ("person_unchanged", "Profile unchanged"),

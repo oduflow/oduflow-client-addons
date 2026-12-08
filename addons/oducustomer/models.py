@@ -613,7 +613,7 @@ class Campaign(models.Model):
         if self.state != "draft":
             return
         if not self.step_ids or not any(
-            step.kind in ("email", "send_event", "segment_update", "person", "batch")
+            step.kind in ("email", "send_event", "segment_update", "person", "batch", "query")
             for step in self.step_ids
         ):
             raise UserError(
@@ -665,6 +665,7 @@ class Step(models.Model):
             ("segment_update", "Manual Segment Update"),
             ("person", "Create or Update Person"),
             ("batch", "Batch Update"),
+            ("query", "Query Objects"),
         ],
         required=True,
         default="email",
@@ -769,6 +770,7 @@ class Step(models.Model):
                 "segment_update",
                 "person",
                 "batch",
+                "query",
             ):
                 step.summary = (
                     step.label
@@ -885,6 +887,7 @@ class Journey(models.Model):
             ("goal", "Campaign exit event received"),
             ("consent", "Campaign consent withdrawn"),
             ("recipient", "Recipient address changed"),
+            ("query_access", "Object query access unavailable"),
             ("skipped", "Email skipped by service"),
         ],
         string="Exit reason",
@@ -1053,6 +1056,8 @@ class Journey(models.Model):
                     )
                 )
                 return
+            elif kind == "query":
+                outcome = self._run_query(step["query"], offset + 1)
             elif kind == "person":
                 outcome = self._update_person(step, offset + 1)
             elif kind == "segment_update":

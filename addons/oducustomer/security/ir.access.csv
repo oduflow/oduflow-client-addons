@@ -34,3 +34,5 @@ access_signup_form,Signup forms,oducustomer.signup.form,oducustomer.group_market
 access_signup_field,Signup fields,oducustomer.signup.field,oducustomer.group_marketer,crud,
 access_signup_stat,Signup statistics,oducustomer.signup.stat,oducustomer.group_marketer,r,
 access_workflow_copy,Copy workflow steps,oducustomer.workflow.copy,oducustomer.group_marketer,crud,
+access_query_field,Workflow query fields,oducustomer.query.field,oducustomer.group_marketer,r,
+access_query_preview,Workflow query preview,oducustomer.query.preview,oducustomer.group_marketer,crud,

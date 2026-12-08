@@ -80,6 +80,77 @@ class TestEmailCampaign(TransactionCase):
             graph = campaign.workflow_graph()
         return graph
 
+    def test_query_objects_records_preview_scope_and_missing(self):
+        marketer = self.env["res.users"].with_context(no_reset_password=True).create(dict(
+            login="object-query-marketer", name="Objects QA",
+            group_ids=[Command.set([self.env.ref("base.group_user").id,
+                                    self.env.ref("oducustomer.group_marketer").id])]))
+        name = self.env.ref("oducustomer.query_event_name")
+        date = self.env.ref("oducustomer.query_event_date")
+        event_id = self.env.ref("oducustomer.query_event_external_id")
+        campaign = self.campaign([dict(kind="query", query_key="matches", query_mode="rows",
+                                      query_field_ids=[Command.set((name | date | event_id).ids)],
+                                      query_event="order", query_limit=2)])
+        step = campaign.step_ids.with_user(marketer)
+        events = self.env["oducustomer.event"]
+        for n in range(3):
+            events.track(self.profile.external_id, f"query-event-{n}", "order")
+        other = self.profile.copy(dict(external_id="other-query", email="other@example.test"))
+        events.track(other.external_id, "foreign-query-event", "order")
+        events.track(self.profile.external_id, "ignored-query-event", "different")
+        def result():
+            return step._query_result(step._query_config(), self.profile)[1]
+        rows = result()
+        self.assertEqual([r["external_id"] for r in rows], ["query-event-2", "query-event-1"])
+        self.assertIsInstance(rows[0]["create_date"], str)
+        step.query_order = "oldest"
+        self.assertEqual(result()[0]["external_id"], "query-event-0")
+        step.query_order = "sample"
+        self.assertEqual(result(), result())
+        self.assertEqual(len(result()), 2)
+        step.query_mode = "first"
+        with self.assertRaises(ValidationError):
+            step._query_config()
+        step.query_field_ids = [Command.set(event_id.ids)]
+        step.query_order = "newest"
+        campaign.with_user(marketer).action_schedule()
+        self.assertFalse(self.delivery.claim_batch())
+        j = campaign.journey_ids
+        self.assertEqual(j.attributes["matches"], "query-event-2")
+        self.assertEqual(j.visit_ids.outcome, "query_found")
+        preview = self.env["oducustomer.query.preview"].with_user(marketer).new(
+            dict(profile_id=other.id, step_id=step.id))
+        self.assertIn("foreign-query-event", preview.result)
+        self.assertNotIn("foreign-query-event", str(j.attributes))
+        missing = dict(campaign.revision[0]["query"], event="absent")
+        self.assertEqual(j._run_query(missing, 1), "query_empty")
+        self.assertIsNone(j.attributes["matches"])
+        self.assertEqual(step._query_result(dict(missing, mode="rows"), self.profile)[1], [])
+        marketer.active = False
+        self.assertEqual(j._run_query(missing, 1), "query_denied")
+        self.assertEqual((j.state, j.exit_reason), ("exit", "query_access"))
+
+    def test_query_objects_relationship_and_publication_guards(self):
+        marketer = self.env.ref("base.user_admin")
+        step = self.campaign([dict(kind="query", query_source="partner", query_key="city",
+                                   query_field_ids=[Command.set(self.env.ref("oducustomer.query_partner_city").ids)])]).step_ids.with_user(marketer)
+        config = step._query_config()
+        self.assertIsNone(step._query_result(config, self.profile)[1])
+        self.profile.partner_id = self.env["res.partner"].create(dict(name="Query customer", city="Warsaw"))
+        self.assertEqual(step._query_result(config, self.profile)[1], "Warsaw")
+        step.query_field_ids = [Command.set(self.env.ref("oducustomer.query_event_name").ids)]
+        with self.assertRaises(ValidationError):
+            step._query_config()
+        step.query_field_ids = [Command.set(self.env.ref("oducustomer.query_partner_city").ids)]
+        step.write(dict(query_mode="rows", query_limit=51))
+        with self.assertRaises(ValidationError):
+            step._query_config()
+        campaign = self.env["oducustomer.campaign"].with_context(
+            default_state="running", default_revision=[{"kind": "query"}]).create(
+                dict(name="New draft", segment_id=self.segment.id))
+        self.assertEqual(campaign.state, "draft")
+        self.assertFalse(campaign.revision)
+
     def test_workflow_summary_reads_saved_email_statistics(self):
         campaign = self.campaign()
         campaign.action_schedule()

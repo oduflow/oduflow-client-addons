@@ -20,3 +20,4 @@ from . import people
 from . import workflow_summary
 from . import segment_entry
 from . import signup
+from . import query_objects

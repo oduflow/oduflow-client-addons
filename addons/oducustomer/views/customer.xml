@@ -247,6 +247,19 @@
             </form>
         </field>
     </record>
+    <record id="view_query_preview" model="ir.ui.view">
+        <field name="name">Workflow object query preview</field>
+        <field name="model">oducustomer.query.preview</field>
+        <field name="arch" type="xml">
+            <form>
+                <field name="step_id" invisible="1"/>
+                <group><field name="profile_id" options="{'no_create':True}"/></group>
+                <group string="Matching records" invisible="not profile_id"><field name="table" nolabel="1" colspan="2"/></group>
+                <group string="Saved value" invisible="not profile_id"><field name="result" nolabel="1" colspan="2"/></group>
+                <footer><button string="Close" special="cancel" class="btn-secondary"/></footer>
+            </form>
+        </field>
+    </record>
     <record id="view_workflow_step_form" model="ir.ui.view">
         <field name="name">Workflow step</field><field name="model">oducustomer.step</field>
         <field name="arch" type="xml">
@@ -257,6 +270,14 @@
                 <group><group string="Step"><field name="kind"/><field name="sequence" string="Sort order"/></group>
                     <group string="Email" invisible="kind != 'email'">
                         <field name="template_id" required="kind == 'email'"/><field name="alternate_id"/><field name="b_share" invisible="not alternate_id"/>
+                    </group>
+                    <group string="Related objects" invisible="kind != 'query'">
+                        <field name="query_source" required="kind == 'query'"/>
+                        <field name="query_available" invisible="1"/>
+                        <p colspan="2" class="text-warning" invisible="query_available">Install the Odoo Sales app to query sales orders.</p>
+                        <field name="query_event" invisible="query_source != 'event'" placeholder="All event names"/>
+                        <field name="query_sale_state" invisible="query_source != 'sale'"/>
+                        <field name="query_order" invisible="query_source == 'partner'"/>
                     </group>
                     <group string="Batch Update" invisible="kind != 'batch'">
                         <field name="batch_segment_id" required="kind == 'batch'" options="{'no_create':True}"/>
@@ -312,7 +333,16 @@
                     <group invisible="winner_mode != 'auto'"><field name="enrollment_end"/><field name="minimum_profiles"/></group>
                 </group>
                 <group string="Cohort assignment" invisible="kind != 'cohort'"><field name="sticky_cohort"/></group>
-                <notebook><page string="Wait paths" invisible="kind != 'until' or wait_mode != 'paths'">
+                <notebook><page string="Query result" invisible="kind != 'query'">
+                    <group><group string="Fields and records">
+                        <field name="query_mode" required="kind == 'query'"/>
+                        <field name="query_field_ids" widget="many2many_tags" domain="[('source','=',query_source)]" options="{'no_create':True}"/>
+                        <field name="query_limit" invisible="query_mode != 'rows'"/>
+                    </group><group string="Save to journey">
+                        <field name="query_key" required="kind == 'query'" placeholder="e.g. latest_order_total"/>
+                        <button type="object" name="action_preview_query" string="Preview for a contact" class="btn btn-secondary" invisible="not query_available"/>
+                    </group></group>
+                </page><page string="Wait paths" invisible="kind != 'until' or wait_mode != 'paths'">
                     <p class="text-muted">When several paths match, the first one in this list wins. Drag paths to change their priority.</p>
                     <field name="route_ids" nolabel="1" context="{'wait_earlier_ids': earlier_email_ids, 'wait_campaign_id': campaign_id, 'wait_step_id': id}">
                         <list><field name="sequence" widget="handle"/><field name="name" string="Path"/>
