@@ -20,9 +20,12 @@ class TestEmailCampaign(TransactionCase):
         cls.env["ir.model.data"].search(
             [("module", "=", "oducustomer"), ("name", "=", "tracking_queue")]
         ).res_id = snapshot.id
-        cls.env.ref(
-            "oducustomer.service_config"
-        ).public_url = "https://tracking.example.test"
+        config = cls.env["oducustomer.service.config"].create(
+            {"public_url": "https://tracking.example.test"}
+        )
+        cls.env["ir.model.data"].search(
+            [("module", "=", "oducustomer"), ("name", "=", "service_config")]
+        ).res_id = config.id
         cls.user = (
             cls.env["res.users"]
             .with_context(no_reset_password=True)
