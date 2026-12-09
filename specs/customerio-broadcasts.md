@@ -1,0 +1,46 @@
+# Broadcasts and one-time email sends
+
+Research recorded on 2026-12-09 from the signed-in Customer.io workspace in Chrome. The findings below describe the new navigation. The OduCustomer plan is a proposal for a future release.
+
+## What the marketer opens
+
+**Broadcasts → Create broadcast → One-time send** starts a single audience message. “Announcement” appeared in the name of a sent newsletter. The creation form asks for a name, type and optional tags. Choosing **API-triggered** instead shows a migration notice and opens **Automations → Workflow** with an API-triggered draft. The API continues to call a one-time send a newsletter. [Broadcasts list](https://fly.customer.io/workspaces/199496/broadcasts) · [One-time send API](https://docs.customer.io/integrations/api/app/tag/newsletters/createnewsletter/)
+
+The list has search by name or description, filters for channel, status, date, tag and topic, sorting, pagination and CSV export. Each row shows state, send/edit time and delivery, failure, open, click and conversion metrics. The sent row menu offered duplication, copying to a workspace and deletion. The separate Send volume screen has a date range, send type, individual broadcast or automation selector and chart refresh.
+
+## Five screens in the email draft
+
+| Screen | Inspected in the workspace |
+| --- | --- |
+| Content | Select Email. Create from blank, an existing message or template, or open the classic editors or agent entry point. Blank opens Design Studio with visual/code modes, envelope editing, review, test and mobile/dark previews. The content step has a combined open/click tracking switch, a test-group send control and an A/B test entry point advertising up to eight variants and a sample percentage. |
+| Recipients | Choose conditions, everyone or CSV upload. The condition picker offered profile attribute, segment, message and previous one-time send. Delivery settings include subscription preference and a frequency limit. CSV identifies existing people using email, ID or phone. The upload screen explains that unmatched rows are skipped and extra columns ignored. |
+| Schedule | Immediate or future send, date, time and time zone, with an option for the recipient’s time zone. Fixed rate has a volume, period and send mode. Daily ramp has starting volume, target volume and number of days. Recommend send time was disabled in this workspace. |
+| Goal | Explicit goal or no goal. The event rule has optional property filters and a conversion window. Its starting action can be sending, opening or clicking a tracked link. |
+| Review | Summarizes audience, goal, tracking, message, test group and schedule. An incomplete draft links directly to the settings that need attention, including missing recipients, subject/body and timing. |
+
+The retained [email draft](https://fly.customer.io/workspaces/199496/broadcasts/newsletter/8/setup/content) and [API automation draft](https://fly.customer.io/workspaces/199496/journeys/automations/7/workflow) were created solely to inspect authoring. No test group, CSV import, trigger, schedule or send was executed.
+
+## Reading an already sent announcement
+
+| Screen | Inspected on the sent email |
+| --- | --- |
+| Overview | All-time counts and percentages, variation selector, CSV export, delivery and engagement details, spam, bounces, suppression and global/topic unsubscribes. The top-links table distinguishes unique and total clicks. The click heatmap overlays link counts on the email. There is also a send-volume chart. |
+| Content | View the sent message in recipient context. A separate action can send a copy to an individual. |
+| Sent | Per-recipient deliveries with date, action and status. Status and date filters, expandable rows, refresh and export. |
+| Recipients | Read back the audience definition, tracking and send options of this send. |
+
+The inspected [historical announcement](https://fly.customer.io/workspaces/199496/broadcasts/newsletter/7/overview/reports) was opened read-only. Reporting for an active send and the winner screen were outside the states present in this example.
+
+## Runtime details from the official documentation
+
+- A condition-based UI audience is estimated during setup and evaluated when sending starts. CSV uses existing contacts. Some workspace configurations also support skipping repeated email addresses among matched profiles. [One-time sends, recipients and scheduling](https://docs.customer.io/messaging/send/broadcasts/one-time-sends/)
+- A marketer can pause a scheduled or sending broadcast. After a partial send, resuming continues with outstanding recipients. A sample test can deliver a winner to the remaining audience. Goals can also track segment entry or exit. These lifecycle operations were reviewed in the documentation. [One-time send lifecycle](https://docs.customer.io/messaging/send/broadcasts/one-time-sends/)
+- API-triggered automation supports trigger data, audience overrides, scheduling by API, rate limits and expiry per invocation. Use the existing API campaign as the starting point for any future work here. [API-triggered broadcasts](https://docs.customer.io/messaging/send/broadcasts/api-triggered-broadcasts/)
+
+## Proposed OduCustomer implementation order
+
+1. **One-time email from the Broadcasts menu.** Give marketers a list and a form with Content, Recipients, Schedule, Goal and Review. Start with one template or editable email, contact preview, Mailpit test, a segment with topic and frequency settings, send now or at a fixed time, and an optional event conversion goal. Review should show the audience estimate, time zone and missing settings. One explicit confirmation publishes the send. Reuse the published email, tracking and delivery models under the hood.
+2. **Execution and results.** Ship the first usable release with a due-time audience snapshot and basic results. Today campaign publication calls _freeze_audience immediately. For a future-dated broadcast, store its definition at confirmation and resolve the audience once when due. Page enrollment through the existing service and recheck consent before SMTP. Guard against duplicate enrollment on repeated worker claims. Show pending, SMTP accepted, skipped, failed, opened, clicked and converted, with a recipient drill-down. SMTP acceptance has its own label; a provider delivery event would be required to report confirmed delivery.
+3. **Additional controls.** Add CSV selection by email or external ID, pause/resume, recipient-local schedules and pacing. Then add ranked links and a click heatmap using the existing tracking stream and minute summaries. Consider daily ramp and richer broadcast experiments separately. Email-only scope and the existing public service boundary apply throughout.
+
+The first Mailpit acceptance case should schedule a message to a synthetic segment, change membership before the due time, then unsubscribe an eligible contact before dispatch. Compare captured recipients and MIME with the published content, exercise a repeated worker claim, and reconcile each outcome with the Sent list. Schedule, dispatch and reporting should share a single broadcast identifier.
