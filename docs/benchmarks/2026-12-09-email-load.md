@@ -60,3 +60,5 @@ After all original journeys finished, the same service and 100k database receive
 All five observed refresh intervals were 60–61 seconds. A final independent count confirmed exactly 20,000 open tokens and 4,000 click tokens, each with one hit, and all 100,000 journeys still completed. A remaining optimization is to gate expired waits by the kind of evidence the condition needs, while preserving deadlines and the priority of competing paths.
 
 A subsequent isolated regression run on 20.0.1.39.0 held 1,000 opens and one click pending. The purchase-only journey chose its purchase path 1.16 seconds after its deadline. The mixed journey waited for tracking and chose its higher-priority click. These measurements used three contacts. See the [deployment journal](../../log/2026-12-09-oducustomer-20-email.md).
+
+The [full 100,000-contact repeat](2026-12-09-wait-until-100k.md) measures the deadline change on the original workload.
