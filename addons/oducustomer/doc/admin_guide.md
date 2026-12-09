@@ -127,3 +127,5 @@ Marketers maintain collections within their allowed companies. Publish the looku
 Send the goal event with the contact identifier and a stable event ID. A retry should reuse that ID. Attribution uses the recorded event time, including the original intake time for events buffered by the service. Goals apply to deliveries made with a published goal. Each campaign attributes its own eligible events independently.
 
 For a Wait Until based on a profile event or email conversion, check the incoming profile event receipts if a decision is late. An older queued profile event for another contact can also hold the step. If any path tests an open or click, check the tracking queue as well. Compare the event time in contact activity with the decision time in the journey path.
+
+In Email service, the connection limit applies to tracking exports and queued profile events. With a limit of two, the service can send two batches of up to 32 events each when they belong to different contacts. Requests for the same contact keep their queue order. For prefork Odoo, use ODOO_BUS_URL for the internal evented origin and ODOO_URL for HTTP RPC.

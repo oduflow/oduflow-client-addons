@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=680193122d1b lang=pl -->
+<!-- i18n source=admin_guide.md sha=950e47bb87df lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw publiczny adres HTTPS usługi w Email service. Wszystkie odnośniki modułu przeznaczone dla odbiorców korzystają z tego adresu. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -128,3 +128,5 @@ Marketerzy utrzymują kolekcje w firmach, do których mają dostęp. Publikuj za
 Przesyłaj zdarzenie celu z identyfikatorem kontaktu i stałym identyfikatorem zdarzenia. Przy ponowieniu użyj tego samego identyfikatora zdarzenia. Do przypisania konwersji służy czas zarejestrowania zdarzenia. Dla zdarzeń w kolejce usługi jest to pierwotny czas przyjęcia. Cele dotyczą wysyłek z opublikowanym celem. Każda kampania przypisuje pasujące zdarzenia niezależnie.
 
 Jeśli Wait Until czeka na zdarzenie profilu lub konwersję wiadomości i po upływie terminu nadal nie wybiera ścieżki, sprawdź potwierdzenia przyjęcia zdarzeń. Wcześniejsze zdarzenie innego kontaktu również może opóźnić decyzję. Jeśli którakolwiek ścieżka sprawdza otwarcie lub kliknięcie, sprawdź też kolejkę śledzenia. Porównaj czas zdarzenia w aktywności kontaktu z czasem decyzji w historii przebiegu.
+
+W ustawieniach Email service limit połączeń dotyczy eksportu reakcji i przychodzących zdarzeń profilu. Przy limicie dwóch połączeń usługa może wysłać dwie partie po 32 zdarzenia, jeśli dotyczą różnych kontaktów. Zdarzenia jednego kontaktu zachowują kolejność w kolejce. W trybie wieloprocesowym Odoo ustaw wewnętrzny adres magistrali w ODOO_BUS_URL, a adres dla HTTP RPC w ODOO_URL.

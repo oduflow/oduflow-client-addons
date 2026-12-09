@@ -26,6 +26,21 @@ class PublicLayoutTest(unittest.TestCase):
 
 
 class DurableIngressTest(unittest.TestCase):
+    def test_parallel_events_preserve_contact_order_across_retries(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = Store(os.path.join(tmp, "queue.sqlite"))
+            profiles = list(range(64)) + [33, 65]
+            for i, profile in enumerate(profiles):
+                store.admit("source", "events", str(i), {"profile_external_id": str(profile)})
+            first, second = store.ingress_batches(3)
+            self.assertEqual([len(first[2]), len(second[2])], [32, 32])
+            # The second RPC succeeds while the first must retry.
+            store.finish_ingress([dict(id=r["id"], status="applied", result=True) for r in second[2]])
+            retry, later = store.ingress_batches(2)
+            self.assertEqual(retry, first)
+            self.assertEqual([r["body"]["profile_external_id"] for r in later[2]], ["33", "65"])
+            store.db.close()
+
     def test_restart_replay_scope_and_conflict(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "queue.sqlite")
@@ -42,13 +57,13 @@ class DurableIngressTest(unittest.TestCase):
             self.assertEqual(
                 store.admit("source", "events", "1", dict(body, name="changed"))[0], 409
             )
-            _, _, rows = store.ingress_batch()
+            [(_, _, rows)] = store.ingress_batches(1)
             self.assertEqual(store.pending_times(), (None, rows[0]["received"]))
             store.finish_ingress(
                 [dict(id=accepted["id"], status="applied", result=True)]
             )
             self.assertEqual(store.pending_times(), (None, None))
-            self.assertIsNone(store.ingress_batch())
+            self.assertEqual(store.ingress_batches(1), [])
             self.assertTrue(store.receipt("source", accepted["id"])["result"])
             store.db.close()
 

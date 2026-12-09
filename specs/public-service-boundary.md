@@ -36,3 +36,5 @@ Odoo owns form design settings. The service renders the shared header and footer
 Logo downloads use the existing public /forms route. Visitors fetch the cached image from the service. Only configured query parameters enter its confirmation outbox, using the same private confirmation RPC as visible answers.
 
 A signup POST records submission statistics alongside the local grant. The existing private settings sync exports only the grant digest, form key and configured source tags. Opening the public form or resending the same active request creates no additional reporting record.
+
+Queued event ingress reads a FIFO page bounded by 32 rows per connection. Each concurrent request uses the same integration identity and scope, and owns a disjoint set of contact identifiers. A conflicting contact or a change of identity or scope ends the wave. Send requests use one batch. The service acknowledges successful batches individually and retries failed requests from durable storage. The next wave starts after all requests in the current wave have returned.

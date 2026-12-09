@@ -88,16 +88,35 @@ class Store(SignupStore):
                 result["result"] = json.loads(row[1])
             return result
 
-    def ingress_batch(self):
+    def ingress_batches(self, connections):
         rows = self.db.execute(
-            "SELECT receipt,actor,scope,body,received FROM ingress WHERE status='queued' ORDER BY rowid LIMIT 32"
+            "SELECT receipt,actor,scope,body,received FROM ingress "
+            "WHERE status='queued' ORDER BY rowid LIMIT ?", (32 * connections,)
         ).fetchall()
-        group = []
-        for receipt, actor, scope, body, received in rows:
-            if (actor, scope) != rows[0][1:3]:
+        if not rows:
+            return []
+        actor, scope = rows[0][1:3]
+        batches = []
+        prior_profiles = set()
+        for start in range(0, len(rows), 32):
+            batch = []
+            profiles = set()
+            for receipt, owner, kind, payload, received in rows[start:start + 32]:
+                if (owner, kind) != (actor, scope):
+                    break
+                body = json.loads(payload)
+                profile = body.get("profile_external_id")
+                if profile in prior_profiles:
+                    break
+                profiles.add(profile)
+                batch.append(dict(id=receipt, body=body, received=received))
+            if batch:
+                batches.append((actor, scope, batch))
+            # Only independent contact events may overtake another RPC.
+            if len(batch) < 32 or scope != "events":
                 break
-            group.append(dict(id=receipt, body=json.loads(body), received=received))
-        return (rows[0][1], rows[0][2], group) if group else None
+            prior_profiles.update(profiles)
+        return batches
 
     def finish_ingress(self, results):
         with self.db:

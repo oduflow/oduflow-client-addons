@@ -139,6 +139,25 @@ async def run():
                 response.raise_for_status()
                 return await response.json()
 
+        async def apply_ingress(actor, scope, rows):
+            credential = gateway.credentials.get(actor)
+            if credential and scope in credential["scopes"]:
+                try:
+                    results = await rpc(
+                        "apply_requests", {"scope": scope, "rows": rows},
+                        model="oducustomer.external.ingress",
+                        integration_key=credential["odoo_key"],
+                    )
+                except (aiohttp.ClientError, OSError, TimeoutError):
+                    return False
+            else:
+                results = [
+                    dict(id=row["id"], status="rejected", result="Integration disabled.")
+                    for row in rows
+                ]
+            await spool.call("finish_ingress", results)
+            return True
+
         async def export(key, rows):
             if await rpc("apply_tracking_batch", dict(batch_key=key, rows=rows)):
                 await spool.call("ack", key)
@@ -227,36 +246,12 @@ async def run():
                     await gateway.pump(rpc, sending)
                     more_ingress = False
                     if loop.time() >= retry_ingress_at and (
-                        batch := await spool.call("ingress_batch")
+                        batches := await spool.call("ingress_batches", config["connections"])
                     ):
-                        actor, scope, rows = batch
-                        credential = gateway.credentials.get(actor)
-                        if credential and scope in credential["scopes"]:
-                            try:
-                                results = await rpc(
-                                    "apply_requests",
-                                    {"scope": scope, "rows": rows},
-                                    model="oducustomer.external.ingress",
-                                    integration_key=credential["odoo_key"],
-                                )
-                            except (aiohttp.ClientError, OSError, TimeoutError):
-                                retry_ingress_at = loop.time() + 5
-                            else:
-                                await spool.call("finish_ingress", results)
-                                more_ingress = True
-                        else:
-                            await spool.call(
-                                "finish_ingress",
-                                [
-                                    dict(
-                                        id=r["id"],
-                                        status="rejected",
-                                        result="Integration disabled.",
-                                    )
-                                    for r in rows
-                                ],
-                            )
-                            more_ingress = True
+                        applied = await asyncio.gather(*(apply_ingress(*b) for b in batches))
+                        more_ingress = all(applied)
+                        if not more_ingress:
+                            retry_ingress_at = loop.time() + 5
                     if loop.time() >= settings_at:
                         report = await spool.call("queue_report")
                         report["include_signup_forms"] = loop.time() >= signup_at
