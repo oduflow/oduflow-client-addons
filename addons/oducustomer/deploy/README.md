@@ -8,6 +8,8 @@ In OduCustomer → Email service set the public HTTPS service origin before send
 
 For the team 1 development stack the gateway uses the [legacy path router](oducustomer-20-legacy-tracking.yml) in its watched Traefik dynamic configuration directory. It matches the historical hostname and only the tracking, preference and two integration paths. The Docker provider’s worker tracking service handles the request directly. For other environments substitute the actual hostname, entry point and service name. An Odoo 307 redirect supports installations that have not installed the ingress rule. The service renders the public preferences form and submits changes to a private worker-only method.
 
+On the oducustomer-20 environment, Oduflow persists ODOO_WORKERS=3 on Odoo and the Email service connection limit is 2. The [browser WebSocket route](oducustomer-20-websocket.yml) forwards the exact /websocket path to port 8072. The service connects directly over the team network. Check the HTTP login, a WebSocket subscription and service /livez after changing worker mode.
+
 The [deployment journal](../../../log/README.md) records the active settings and image. The isolated [burst and recovery test](tests/test_tracking_service.py) uses the worker image and a local stand-in for the Odoo API. Run from the repository root with the worker image tag in WORKER_IMAGE.
 
 ```sh
