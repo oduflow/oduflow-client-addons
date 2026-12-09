@@ -21,6 +21,60 @@ from odoo.tools import SQL
 BRANCH_REPORT_KINDS = {"branch", "split", "until", "cohort", "experiment"}
 
 
+class _WaitPage:
+    """Shared reads and ordered visit inserts for a locked page of overdue waits."""
+
+    def __init__(self, journeys):
+        self.journeys = journeys
+        self.visits = []
+        self.conversion_candidates = {}
+        self.first_events = {}
+
+    def may_have_conversion(self, journey, position):
+        # Only rule out impossible matches. For candidates, the normal attribution
+        # view checks the window, newer deliveries and the individual deadline.
+        if position not in self.conversion_candidates:
+            env = self.journeys.env
+            env["oducustomer.delivery"].flush_model(
+                ["journey_id", "step_sequence", "profile_id", "conversion_event", "state"]
+            )
+            env["oducustomer.event"].flush_model(["profile_id", "name"])
+            env.cr.execute("""
+                SELECT DISTINCT d.journey_id FROM oducustomer_delivery d
+                 WHERE d.journey_id = ANY(%s) AND d.step_sequence = %s AND d.state = 'accepted'
+                   AND EXISTS (SELECT FROM oducustomer_event e
+                                WHERE e.profile_id = d.profile_id AND e.name = d.conversion_event)
+            """, [self.journeys.ids, position])
+            self.conversion_candidates[position] = {row[0] for row in env.cr.fetchall()}
+        return journey.id in self.conversion_candidates[position]
+
+    def has_event(self, profile_id, name, cutoff):
+        if name not in self.first_events:
+            env = self.journeys.env
+            env["oducustomer.event"].flush_model(["profile_id", "name", "create_date"])
+            # One indexed first-row lookup per distinct profile, even for long histories.
+            env.cr.execute("""
+                SELECT p.id, first.create_date FROM unnest(%s::integer[]) p(id)
+                CROSS JOIN LATERAL (
+                    SELECT e.create_date FROM oducustomer_event e
+                     WHERE e.profile_id = p.id AND e.name = %s
+                     ORDER BY e.create_date, e.id LIMIT 1
+                ) first
+            """, [self.journeys.profile_id.ids, name])
+            self.first_events[name] = dict(env.cr.fetchall())
+        dates = self.first_events[name]
+        if profile_id not in dates:
+            return False
+        return cutoff is None or bool(dates[profile_id] and dates[profile_id] <= cutoff)
+
+    def flush(self):
+        if self.visits:
+            self.journeys.env["oducustomer.visit"].create(self.visits)
+            self.visits.clear()
+        self.conversion_candidates.clear()
+        self.first_events.clear()
+
+
 class ProfileAttributes(fields.Json):
     """Expose top-level text properties to ordinary Odoo search domains."""
 
@@ -1029,7 +1083,7 @@ class Journey(models.Model):
                 values["arm_id"] = experiment["a"]
         return values
 
-    def _advance(self, now):
+    def _advance(self, now, *, wait_page=None):
         if self.state != "waiting" or self._stop_for_segment_exit(lock=True):
             return
         self = self.with_context(oducustomer_source_journey=self)
@@ -1075,6 +1129,11 @@ class Journey(models.Model):
         while offset < len(revision):
             step = revision[offset]
             kind = step["kind"]
+            if wait_page is not None and kind not in ("until", "branch"):
+                # The next action may inspect visits or change evidence for another
+                # contact in this claim. Materialize the prefix before executing it.
+                wait_page.flush()
+                wait_page = None
             scoped(
                 "node.enter",
                 journey=self,
@@ -1095,7 +1154,7 @@ class Journey(models.Model):
                 outcome = "routed"
                 following = step[port]
             elif kind == "until":
-                selected = self._wait_route(step, offset, now)
+                selected = self._wait_route(step, offset, now, wait_page=wait_page)
                 if selected is None:
                     scoped(
                         "node.wait",
@@ -1112,7 +1171,7 @@ class Journey(models.Model):
                 due = now
             elif kind == "branch":
                 matched = (
-                    self._matches_rules(step, position=offset + 1)
+                    self._matches_rules(step, position=offset + 1, wait_page=wait_page)
                     if step.get("rules")
                     else self._branch_matches(step, events)
                 )
@@ -1196,20 +1255,22 @@ class Journey(models.Model):
             if kind in ("person", "segment_update", "send_event"):
                 self._stop_for_segment_exit(step_number=offset + 1)
             if "label" in step:
-                self.env["oducustomer.visit"].create(
-                    dict(
-                        journey_id=self.id,
-                        position=offset + 1,
-                        label=step["label"],
-                        outcome=outcome,
-                        route_name=route_name,
-                        branch_port=port if kind in BRANCH_REPORT_KINDS or query_branch else False,
-                        **visit_values,
-                        destination=following + 1
-                        if self.state != "exit" and following < len(revision)
-                        else 0,
-                    )
+                visit = dict(
+                    journey_id=self.id,
+                    position=offset + 1,
+                    label=step["label"],
+                    outcome=outcome,
+                    route_name=route_name,
+                    branch_port=port if kind in BRANCH_REPORT_KINDS or query_branch else False,
+                    **visit_values,
+                    destination=following + 1
+                    if self.state != "exit" and following < len(revision)
+                    else 0,
                 )
+                if wait_page is None:
+                    self.env["oducustomer.visit"].create(visit)
+                else:
+                    wait_page.visits.append(visit)
             if self.state == "exit":
                 return
             if outcome == "visited" and kind == "wait":
@@ -1366,8 +1427,17 @@ class Delivery(models.Model):
             [now, now, events_safe_before, tracking_pending_since],
         )
         journey_ids = [row[0] for row in self.env.cr.fetchall()]
-        for journey in self.env["oducustomer.journey"].sudo().browse(journey_ids):
-            journey._advance(now)
+        journeys = self.env["oducustomer.journey"].sudo().browse(journey_ids)
+        page = _WaitPage(journeys) if len(journeys) > 1 else None
+        for journey in journeys:
+            if page is not None and journey.wait_deadline and journey.wait_deadline <= now:
+                journey._advance(now, wait_page=page)
+            else:
+                if page is not None:
+                    page.flush()
+                journey._advance(now)
+        if page is not None:
+            page.flush()
         batch_work = self.env["oducustomer.journey"].sudo()._process_batch_page()
         deliveries.flush_model()
         self.env.cr.execute(

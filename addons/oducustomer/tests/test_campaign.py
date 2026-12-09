@@ -2214,6 +2214,97 @@ class TestEmailCampaign(TransactionCase):
         self.delivery.claim_batch(tracking_pending_since=tracking, events_safe_before=fields.Datetime.now().isoformat())
         self.assertEqual(journey.visit_ids.filtered(lambda v: v.position == 1).outcome, "timeout")
 
+    def test_overdue_wait_page_event_cutoffs_and_branch(self):
+        profiles = self.env["oducustomer.profile"].create([
+            dict(name=key, email=key + "@example.test", external_id=key, subscribed=True)
+            for key in ("at-cutoff", "after-cutoff", "no-purchase")
+        ])
+        self.segment.profile_ids = [Command.set(profiles.ids)]
+        campaign = self.campaign([dict(kind="until", wait_mode="paths"), dict(kind="branch"), self.email()])
+        gate, branch, reply = campaign.step_ids
+        gate.write(dict(no_id=branch.id, route_ids=[Command.create(dict(
+            name="Purchase", target_id=branch.id,
+            rule_ids=[Command.create(dict(source="event", key="purchase"))],
+        ))]))
+        branch.write(dict(yes_id=reply.id, rule_ids=[
+            Command.create(dict(source="event", key="purchase", negate=True)),
+        ]))
+        campaign.action_schedule()
+        self.delivery.claim_batch()
+        deadline = fields.Datetime.now() - timedelta(seconds=3)
+        for profile, delta in [(profiles[0], 0), (profiles[1], 1)]:
+            self.env["oducustomer.event"]._track_received(
+                profile.external_id, profile.external_id, "purchase", {}, deadline + timedelta(seconds=delta)
+            )
+        campaign.journey_ids.write(dict(wait_deadline=deadline, due=deadline))
+        self.delivery.claim_batch()
+        expected = {
+            "at-cutoff": ["matched", "no"],
+            "after-cutoff": ["timeout", "no"],
+            "no-purchase": ["timeout", "yes", "visited"],
+        }
+        for journey in campaign.journey_ids:
+            self.assertEqual(journey.visit_ids.mapped("outcome"), expected[journey.profile_id.external_id])
+
+    def test_overdue_page_keeps_conversion_window_and_deadline(self):
+        second = self.profile.copy(dict(name="Second", email="second@example.test", external_id="second"))
+        self.segment.profile_ids = [Command.link(second.id)]
+        c = self.campaign([dict(self.email(), conversion_event="purchase"),
+                           dict(kind="until", timeout_minutes=1), self.email()])
+        invite, gate, follow = c.step_ids
+        gate.write(dict(yes_id=follow.id, rule_ids=[Command.create(dict(
+            source="message", metric="converted", message_id=invite.id,
+        ))]))
+        c.action_schedule()
+        for job in self.delivery.claim_batch():
+            self.delivery.authorize_send(job["id"], job["claim"])
+            self.delivery.finish(job["id"], job["claim"], "accepted")
+        self.delivery.claim_batch()
+        deadline = fields.Datetime.now() - timedelta(seconds=5)
+        self.assertTrue(all(c.journey_ids.mapped("wait_deadline")))
+        c.delivery_ids.write(dict(finished_at=deadline - timedelta(minutes=5)))
+        for profile, delta in [(self.profile, 0), (second, 1)]:
+            self.env["oducustomer.event"]._track_received(
+                profile.external_id, "purchase-" + profile.external_id, "purchase", {},
+                deadline + timedelta(seconds=delta),
+            )
+        c.journey_ids.write(dict(due=deadline, wait_deadline=deadline))
+        jobs = self.delivery.claim_batch()
+        self.assertEqual([job["email"] for job in jobs], [self.profile.email])
+        self.assertEqual(
+            {v.journey_id.profile_id.id: v.outcome for v in c.journey_ids.visit_ids if v.position == 2},
+            {self.profile.id: "matched", second.id: "timeout"},
+        )
+        self.assertFalse(self.delivery.claim_batch())
+
+    def test_overdue_page_sees_an_event_emitted_inside_the_claim(self):
+        # The same contact is parked in two campaigns. Finishing the first
+        # wait emits an event that the following claim-row's Branch must see.
+        def campaign_with_tail(tail):
+            c = self.campaign([dict(kind="until"), *tail])
+            gate, following = c.step_ids[:2]
+            gate.write(dict(no_id=following.id, rule_ids=[
+                Command.create(dict(source="event", key="in-page")),
+            ]))
+            return c
+
+        producer = campaign_with_tail([dict(kind="send_event", emitted_name="in-page")])
+        consumer = campaign_with_tail([dict(kind="branch"), self.email()])
+        branch, reply = consumer.step_ids[1:]
+        branch.write(dict(yes_id=reply.id, rule_ids=[
+            Command.create(dict(source="event", key="in-page")),
+        ]))
+        producer.action_schedule()
+        consumer.action_schedule()
+        self.delivery.claim_batch()
+        deadline = fields.Datetime.now() - timedelta(seconds=3)
+        # Lock order is due, id. Both waits expire before the emission.
+        producer.journey_ids.write(dict(wait_deadline=deadline, due=deadline))
+        consumer.journey_ids.write(dict(wait_deadline=deadline, due=deadline + timedelta(seconds=1)))
+        self.delivery.claim_batch()
+        self.assertEqual(producer.journey_ids.visit_ids.mapped("outcome"), ["timeout", "emitted"])
+        self.assertEqual(consumer.journey_ids.visit_ids.mapped("outcome"), ["timeout", "yes", "visited"])
+
     def test_wait_queue_dependencies_across_paths(self):
         from odoo.addons.oducustomer.conditions import event_queue_only
 

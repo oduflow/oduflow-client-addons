@@ -619,13 +619,15 @@ class Journey(models.Model):
         related="entry_event_id.external_id", string="Event ID"
     )
 
-    def _matches_rules(self, step, cutoff=None, *, position=None):
+    def _matches_rules(self, step, cutoff=None, *, position=None, wait_page=None):
         def evaluate(rule):
             source = rule["source"]
             if cutoff and source in ("profile", "segment"):
                 # Mutable profile/segment data has no historical snapshot at the deadline.
                 return False
             if source == "event":
+                if wait_page is not None:
+                    return wait_page.has_event(self.profile_id.id, rule["key"], cutoff) != rule["negate"]
                 domain = [
                     ("profile_id", "=", self.profile_id.id),
                     ("name", "=", rule["key"]),
@@ -651,6 +653,8 @@ class Journey(models.Model):
                     ("step_sequence", "=", rule["position"]),
                 ])
                 if metric == "converted":
+                    if wait_page is not None and not wait_page.may_have_conversion(self, rule["position"]):
+                        return rule["negate"]
                     evidence = [("converted_at", "<=", cutoff)] if cutoff else []
                     domain &= fields.Domain("conversion_ids", "any", evidence)
                 elif metric in ("open", "click"):
@@ -703,7 +707,7 @@ class Journey(models.Model):
 
         return matches_groups(step, match)
 
-    def _wait_route(self, step, offset, now):
+    def _wait_route(self, step, offset, now, *, wait_page=None):
         deadline = self.wait_deadline or now + timedelta(
             minutes=step["timeout_minutes"]
         )
@@ -713,7 +717,7 @@ class Journey(models.Model):
             for path in step["wait_paths"]:
                 if "rules" in path:
                     next_check = min(next_check, now + timedelta(seconds=30))
-                    if not self._matches_rules(path, cutoff, position=offset + 1):
+                    if not self._matches_rules(path, cutoff, position=offset + 1, wait_page=wait_page):
                         continue
                 else:
                     if "elapsed_minutes" in path:
@@ -734,7 +738,7 @@ class Journey(models.Model):
                 self.wait_deadline = False
                 return path["port"], path["name"]
         else:
-            if self._matches_rules(step, cutoff, position=offset + 1):
+            if self._matches_rules(step, cutoff, position=offset + 1, wait_page=wait_page):
                 self.wait_deadline = False
                 return "matched", False
             next_check = min(deadline, now + timedelta(seconds=30))
