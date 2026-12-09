@@ -10,7 +10,7 @@ Publishing freezes the ordered content and delay rules in a JSON revision. A sin
 
 ## Command and result channel
 
-After a successful scheduling transaction the Odoo bus sends a wake signal on a database-specific channel. The worker reads its channel and websocket version through an authenticated JSON-2 call and subscribes using the matching Origin. Notifications carry no email content. The ten-second fallback poll also handles due timers; membership refresh runs roughly once a minute. A delivery batch has at most 16 entries. Authorization and completion use batched JSON-2 requests. SMTP connections run concurrently with a 30-second per-message deadline. A unique database claim and row locks coordinate simultaneous instances.
+After a successful scheduling transaction the Odoo bus sends a wake signal on a database-specific channel. The private WebSocket origin can be configured independently with ODOO_BUS_URL for prefork deployments. The worker reads its channel and websocket version through an authenticated JSON-2 call and subscribes using the matching Origin. Notifications carry no email content. The ten-second fallback poll also handles due timers; membership refresh runs roughly once a minute. A delivery batch has at most 16 entries. Authorization and completion use batched JSON-2 requests. SMTP connections run concurrently with a 30-second per-message deadline. A unique database claim and row locks coordinate simultaneous instances.
 
 ## Recovery
 

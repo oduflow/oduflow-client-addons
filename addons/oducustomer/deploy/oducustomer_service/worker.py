@@ -60,6 +60,7 @@ def message_for(job):
 
 async def run():
     base = os.environ["ODOO_URL"].rstrip("/")
+    bus_base = os.getenv("ODOO_BUS_URL", base).rstrip("/")
     headers = {
         "Authorization": "Bearer " + os.environ["ODOO_API_KEY"],
         "X-Odoo-Database": os.environ["ODOO_DATABASE"],
@@ -180,9 +181,9 @@ async def run():
                 while True:
                     try:
                         async with socket_client.ws_connect(
-                            base + "/websocket",
+                            bus_base + "/websocket",
                             params={"version": bus["version"]},
-                            origin=base,
+                            origin=bus_base,
                             heartbeat=30,
                         ) as ws:
                             await ws.send_json(
