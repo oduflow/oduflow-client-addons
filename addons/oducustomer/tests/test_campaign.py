@@ -2124,6 +2124,31 @@ class TestEmailCampaign(TransactionCase):
         self.delivery.service_settings(pending_events=7)
         self.assertFalse(snapshot.has_processing_metrics)
 
+    def test_ingress_queue_report_and_legacy_worker(self):
+        snapshot = self.env.ref("oducustomer.tracking_queue")
+        metrics = {
+            "events": dict(pending=5, age=23, confirmed=8),
+            "purchases": dict(pending=1, age=6, confirmed=2),
+        }
+        self.assertTrue(self.delivery.service_settings()["report_ingress_metrics"])
+        self.delivery.service_settings(pending_events=0, ingress_metrics=metrics)
+        self.delivery.service_settings()
+        self.assertEqual(snapshot.ingress_metrics, metrics)
+        for changes in [dict(confirmed=9), dict(pending=True), dict(age=-1),
+                        dict(pending=0, age=0), dict(age=24)]:
+            malformed = dict(metrics, purchases=dict(metrics["purchases"], **changes))
+            with self.assertRaises(ValidationError):
+                self.delivery.service_settings(pending_events=0, ingress_metrics=malformed)
+        with self.assertRaises(ValidationError):
+            self.delivery.service_settings(ingress_metrics=metrics)
+        with self.assertRaises(AccessError):
+            self.delivery.with_user(self.env.ref("base.public_user")).service_settings(
+                pending_events=0, ingress_metrics=metrics
+            )
+        self.assertEqual(snapshot.ingress_metrics, metrics)
+        self.delivery.service_settings(pending_events=0)
+        self.assertFalse(snapshot.ingress_metrics)
+
     def test_queued_click_can_release_expired_wait(self):
         from uuid import uuid4
 

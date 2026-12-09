@@ -34,6 +34,12 @@ class Store(SignupStore):
                 result TEXT, completed INTEGER, UNIQUE(actor,scope,request_key));
             CREATE INDEX IF NOT EXISTS ingress_queued_event_time ON ingress(received)
                 WHERE status='queued' AND scope='events';
+            CREATE INDEX IF NOT EXISTS ingress_waiting_metrics
+                ON ingress(json_extract(body, '$.name'), received)
+                WHERE scope='events' AND status='queued';
+            CREATE INDEX IF NOT EXISTS ingress_applied_metrics
+                ON ingress(completed, json_extract(body, '$.name'))
+                WHERE scope='events' AND status='applied';
             CREATE INDEX IF NOT EXISTS ingress_status ON ingress(status);
             CREATE INDEX IF NOT EXISTS ingress_completed ON ingress(completed) WHERE completed IS NOT NULL;
             CREATE TABLE IF NOT EXISTS target(token TEXT PRIMARY KEY, kind TEXT NOT NULL, destination TEXT);
@@ -189,7 +195,7 @@ class Store(SignupStore):
                 result.append((key, payload))
         return result
 
-    def queue_report(self):
+    def queue_report(self, include_ingress=False):
         now = time.time()
         second = int(now)
         hits, oldest, confirmed = self.db.execute(
@@ -206,13 +212,39 @@ class Store(SignupStore):
         """,
             (second - 60, second),
         ).fetchone()
-        age = None
-        if oldest:
-            captured = datetime.fromisoformat(oldest).replace(tzinfo=timezone.utc)
-            age = max(0, int(now - captured.timestamp()))
-        return dict(
-            pending_events=hits, oldest_age_seconds=age, confirmed_per_minute=confirmed
+        def age(stamp):
+            if stamp is None:
+                return None
+            captured = datetime.fromisoformat(stamp).replace(tzinfo=timezone.utc)
+            return max(0, int(now - captured.timestamp()))
+
+        report = dict(
+            pending_events=hits, oldest_age_seconds=age(oldest), confirmed_per_minute=confirmed
         )
+        if include_ingress:
+            # One local read on the serialized spool executor. Both indexes cover
+            # the report so sampling never needs to load queued event payloads.
+            waiting, first, purchases, first_purchase, applied, bought = self.db.execute(
+                """
+                WITH waiting AS (
+                    SELECT count(*), min(received),
+                           count(*) FILTER (WHERE json_extract(body, '$.name')='purchase'),
+                           min(received) FILTER (WHERE json_extract(body, '$.name')='purchase')
+                      FROM ingress INDEXED BY ingress_waiting_metrics
+                     WHERE scope='events' AND status='queued'
+                ), applied AS (
+                    SELECT count(*), count(*) FILTER (WHERE json_extract(body, '$.name')='purchase')
+                      FROM ingress INDEXED BY ingress_applied_metrics
+                     WHERE scope='events' AND status='applied' AND completed > ? AND completed <= ?
+                )
+                SELECT * FROM waiting CROSS JOIN applied
+                """, (second - 60, second),
+            ).fetchone()
+            report["ingress_metrics"] = {
+                "events": dict(pending=waiting, age=age(first), confirmed=applied),
+                "purchases": dict(pending=purchases, age=age(first_purchase), confirmed=bought),
+            }
+        return report
 
     def pending_times(self):
         # Pending and unacknowledged exports are two parts of the tracking queue.

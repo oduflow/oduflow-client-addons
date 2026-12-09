@@ -450,3 +450,117 @@ msgstr "Unikalni odbiorcy"
 #: code:addons/oducustomer/static/src/performance/performance.xml:0
 msgid "Conversion rate"
 msgstr "Współczynnik konwersji"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/tracking_queue/monitor.js:0
+msgid "Opens and clicks"
+msgstr "Otwarcia i kliknięcia"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/tracking_queue/monitor.js:0
+msgid "Incoming events"
+msgstr "Zdarzenia przychodzące"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/tracking_queue/monitor.js:0
+msgid "Purchases"
+msgstr "Zakupy"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/tracking_queue/monitor.js:0
+msgid "Included in incoming events"
+msgstr "Część zdarzeń przychodzących"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/tracking_queue/monitor.js:0
+msgid "Unavailable"
+msgstr "Brak danych"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/tracking_queue/monitor.js:0
+msgid "Queue empty"
+msgstr "Kolejka pusta"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/tracking_queue/monitor.js:0
+msgid "%s s"
+msgstr "%s s"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/tracking_queue/monitor.js:0
+msgid "%s min %s s"
+msgstr "%s min %s s"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/tracking_queue/monitor.js:0
+msgid "%s h %s min"
+msgstr "%s godz. %s min"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/tracking_queue/monitor.xml:0
+msgid "Service queues"
+msgstr "Kolejki usługi"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/tracking_queue/monitor.xml:0
+msgid "Queue"
+msgstr "Kolejka"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/tracking_queue/monitor.xml:0
+msgid "Waiting"
+msgstr "Oczekujące"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/tracking_queue/monitor.xml:0
+msgid "Oldest waiting"
+msgstr "Najdłuższe oczekiwanie"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/tracking_queue/monitor.xml:0
+msgid "Confirmed in last minute"
+msgstr "Potwierdzone w ostatniej minucie"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/tracking_queue/monitor.xml:0
+msgid "Last service report"
+msgstr "Ostatni raport usługi"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/tracking_queue/monitor.xml:0
+msgid "Queue status could not be refreshed."
+msgstr "Nie udało się odświeżyć stanu kolejek."
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/tracking_queue/monitor.xml:0
+msgid "Service report is overdue. Showing the last known values."
+msgstr "Raport usługi jest nieaktualny. Wyświetlono ostatnie znane wartości."
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/tracking_queue/monitor.xml:0
+msgid "Waiting for the first service report."
+msgstr "Oczekiwanie na pierwszy raport usługi."
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/tracking_queue/monitor.xml:0
+msgid "Loading queue status…"
+msgstr "Wczytywanie stanu kolejek…"

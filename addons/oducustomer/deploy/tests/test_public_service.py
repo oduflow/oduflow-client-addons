@@ -1,7 +1,7 @@
 import asyncio
 import base64
 import hashlib
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 import os
 import re
 import tempfile
@@ -26,6 +26,44 @@ class PublicLayoutTest(unittest.TestCase):
 
 
 class DurableIngressTest(unittest.TestCase):
+    def test_ingress_monitor_counts_waiting_and_confirmed_receipts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "queue.sqlite")
+            store = Store(path)
+            names = ["browse", "purchase", "Purchase", "purchase", "purchase"]
+            for i, name in enumerate(names):
+                store.admit("source", "events", str(i), {"name": name})
+            store.admit("source", "sends", "send", {"name": "purchase"})
+            store.admit("source", "events", "1", {"name": "purchase"})
+            store.db.execute("UPDATE ingress SET received='1970-01-01T02:46:30'")
+            store.db.execute("UPDATE ingress SET received='1970-01-01T02:46:20' WHERE request_key='0'")
+            store.db.commit()
+            store.db.close()
+            store = Store(path)
+            with patch("spool.time.time", return_value=10000):
+                self.assertNotIn("ingress_metrics", store.queue_report())
+                def metrics():
+                    return store.queue_report(include_ingress=True)["ingress_metrics"]
+                store.ingress_batches(2)
+                self.assertEqual(metrics(), {
+                    "events": dict(pending=5, age=20, confirmed=0),
+                    "purchases": dict(pending=3, age=10, confirmed=0),
+                })
+                receipts = store.db.execute("SELECT receipt,request_key FROM ingress").fetchall()
+                store.finish_ingress([
+                    dict(id=receipt, status="rejected" if key == "3" else "applied", result=True)
+                    for receipt, key in receipts
+                ])
+                # At second 10000, 9941 is included and 9940 is expired.
+                with store.db:
+                    store.db.execute("UPDATE ingress SET completed=9941")
+                    store.db.execute("UPDATE ingress SET completed=9940 WHERE request_key='4'")
+                self.assertEqual(metrics(), {
+                    "events": dict(pending=0, age=None, confirmed=3),
+                    "purchases": dict(pending=0, age=None, confirmed=1),
+                })
+            store.db.close()
+
     def test_parallel_events_preserve_contact_order_across_retries(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = Store(os.path.join(tmp, "queue.sqlite"))

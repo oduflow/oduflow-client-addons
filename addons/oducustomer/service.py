@@ -96,8 +96,29 @@ class TrackingQueue(models.Model):
     oldest_age_seconds = fields.Integer(readonly=True)
     confirmed_per_minute = fields.Float(digits=(20, 0), readonly=True)
     has_processing_metrics = fields.Boolean(readonly=True)
+    ingress_metrics = fields.Json(readonly=True)
     reported_at = fields.Datetime(readonly=True)
     stale = fields.Boolean(compute="_compute_stale")
+
+    @api.model
+    def _validate_ingress_metrics(self, metrics):
+        if not isinstance(metrics, dict) or set(metrics) != {"events", "purchases"}:
+            raise ValidationError(self.env._("Invalid incoming event queue report."))
+        for row in metrics.values():
+            if not isinstance(row, dict) or set(row) != {"pending", "age", "confirmed"}:
+                raise ValidationError(self.env._("Invalid incoming event queue report."))
+            for key in ("pending", "confirmed"):
+                if type(row[key]) is not int or not 0 <= row[key] < 2**53:
+                    raise ValidationError(self.env._("Invalid incoming event queue count."))
+            age = row["age"]
+            if row["pending"]:
+                if type(age) is not int or not 0 <= age < 2**53:
+                    raise ValidationError(self.env._("Invalid incoming event queue age."))
+            elif age is not None:
+                raise ValidationError(self.env._("An empty queue cannot have an oldest event."))
+        for key in ("pending", "age", "confirmed"):
+            if (metrics["purchases"][key] or 0) > (metrics["events"][key] or 0):
+                raise ValidationError(self.env._("Purchase metrics exceed incoming event metrics."))
 
     @api.depends("reported_at")
     def _compute_stale(self):
@@ -190,8 +211,13 @@ class Delivery(models.Model):
         include_signup_forms=False,
         known_logo=None,
         signup_submissions=None,
+        ingress_metrics=None,
     ):
         self._worker()
+        if ingress_metrics is not None:
+            self.env["oducustomer.tracking.queue"]._validate_ingress_metrics(ingress_metrics)
+            if pending_events is None:
+                raise ValidationError(self.env._("Incoming event metrics require a service report."))
         if pending_events is not None:
             if type(pending_events) is not int or not 0 <= pending_events < 2**53:
                 raise ValidationError(self.env._("Invalid tracking event count."))
@@ -216,6 +242,7 @@ class Delivery(models.Model):
                     "oldest_age_seconds": oldest_age_seconds or 0,
                     "confirmed_per_minute": confirmed_per_minute or 0,
                     "has_processing_metrics": extended,
+                    "ingress_metrics": ingress_metrics or False,
                     "reported_at": fields.Datetime.now(),
                 }
             )
@@ -232,6 +259,7 @@ class Delivery(models.Model):
                 else {}
             ),
             split_wait_queues=True,
+            report_ingress_metrics=True,
             connections=config.connections,
             batch_size=config.batch_size,
             interval=config.interval,

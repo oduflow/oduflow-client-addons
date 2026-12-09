@@ -19,7 +19,7 @@ class TrackingQueue extends Component {
             try {
                 const [snapshot] = await this.orm.searchRead("oducustomer.tracking.queue", [],
                     ["reported_at", "pending_events", "stale", "has_processing_metrics",
-                        "oldest_age_seconds", "confirmed_per_minute"], { limit: 1 });
+                        "oldest_age_seconds", "confirmed_per_minute", "ingress_metrics"], { limit: 1 });
                 this.state.snapshot = snapshot;
                 this.state.failed = false;
             } catch {
@@ -37,16 +37,30 @@ class TrackingQueue extends Component {
         });
     }
 
-    get count() {
-        return formatInteger(this.state.snapshot.pending_events);
+    get rows() {
+        const s = this.state.snapshot;
+        const tracking = {
+            pending: s.pending_events,
+            age: s.has_processing_metrics ? s.oldest_age_seconds : null,
+            confirmed: s.has_processing_metrics ? s.confirmed_per_minute : null,
+        };
+        return [
+            { key: "tracking", label: _t("Opens and clicks"), metrics: tracking },
+            { key: "events", label: _t("Incoming events"), metrics: s.ingress_metrics?.events },
+            { key: "purchases", label: _t("Purchases"), detail: _t("Included in incoming events"), metrics: s.ingress_metrics?.purchases },
+        ];
     }
 
-    get oldestAge() {
-        const { has_processing_metrics, pending_events, oldest_age_seconds: seconds } = this.state.snapshot;
-        if (!pending_events) {
+    number(value) {
+        return value == null ? _t("Unavailable") : formatInteger(value);
+    }
+
+    oldestAge(metrics) {
+        if (metrics?.pending === 0) {
             return _t("Queue empty");
         }
-        if (!has_processing_metrics) {
+        const seconds = metrics?.age;
+        if (seconds == null) {
             return _t("Unavailable");
         }
         if (seconds < 60) {
@@ -57,11 +71,6 @@ class TrackingQueue extends Component {
             return _t("%s min %s s", formatInteger(minutes), seconds % 60);
         }
         return _t("%s h %s min", formatInteger(Math.floor(minutes / 60)), minutes % 60);
-    }
-
-    get rate() {
-        return this.state.snapshot.has_processing_metrics
-            ? formatInteger(this.state.snapshot.confirmed_per_minute) : _t("Unavailable");
     }
 
     get timestamp() {

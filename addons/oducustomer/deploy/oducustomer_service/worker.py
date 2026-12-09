@@ -253,7 +253,7 @@ async def run():
                         if not more_ingress:
                             retry_ingress_at = loop.time() + 5
                     if loop.time() >= settings_at:
-                        report = await spool.call("queue_report")
+                        report = await spool.call("queue_report", config.get("report_ingress_metrics", False))
                         report["include_signup_forms"] = loop.time() >= signup_at
                         if report["include_signup_forms"] and gateway.frame.get("logo"):
                             report["known_logo"] = gateway.frame["logo"]

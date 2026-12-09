@@ -1,21 +1,26 @@
 <templates>
     <t t-name="oducustomer.TrackingQueue">
-        <section class="border rounded p-3 my-3" aria-label="Tracking queue">
-            <h2 class="h4 mb-2">Tracking queue</h2>
-            <dl t-if="this.state.snapshot?.reported_at" class="row gy-2 mb-0">
-                <div class="col-12 col-sm-4">
-                    <dt class="text-muted fw-normal">Events awaiting confirmation</dt>
-                    <dd class="fs-3 fw-bold mb-0" t-out="this.count"/>
-                </div>
-                <div class="col-12 col-sm-4">
-                    <dt class="text-muted fw-normal">Oldest waiting event</dt>
-                    <dd class="fs-3 fw-bold mb-0" t-out="this.oldestAge"/>
-                </div>
-                <div class="col-12 col-sm-4">
-                    <dt class="text-muted fw-normal">Events confirmed in the last minute</dt>
-                    <dd class="fs-3 fw-bold mb-0" t-out="this.rate"/>
-                </div>
-            </dl>
+        <section class="o_oc_queue_monitor border rounded p-3 my-3" aria-label="Service queues">
+            <h2 class="h4 mb-2">Service queues</h2>
+            <table t-if="this.state.snapshot?.reported_at" class="table table-sm align-middle mb-0">
+                <thead><tr class="text-muted">
+                    <th scope="col">Queue</th>
+                    <th scope="col" class="text-end">Waiting</th>
+                    <th scope="col" class="text-end">Oldest waiting</th>
+                    <th scope="col" class="text-end">Confirmed in last minute</th>
+                </tr></thead>
+                <tbody>
+                    <tr t-foreach="this.rows" t-as="row" t-key="row.key">
+                        <th scope="row">
+                            <span t-out="row.label"/>
+                            <small t-if="row.detail" class="d-block fw-normal text-muted" t-out="row.detail"/>
+                        </th>
+                        <td class="text-end" t-out="this.number(row.metrics?.pending)"/>
+                        <td class="text-end" t-out="this.oldestAge(row.metrics)"/>
+                        <td class="text-end" t-out="this.number(row.metrics?.confirmed)"/>
+                    </tr>
+                </tbody>
+            </table>
             <div t-if="this.state.snapshot?.reported_at" class="text-muted mt-2">
                 Last service report <span t-out="this.timestamp"/>
             </div>
