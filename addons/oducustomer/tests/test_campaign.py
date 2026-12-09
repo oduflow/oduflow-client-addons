@@ -2284,6 +2284,69 @@ class TestEmailCampaign(TransactionCase):
             )
         self.assertFalse(report.performance("2024-02-01", "2024-02-01")["campaigns"])
 
+    def test_email_step_performance_send_cohort(self):
+        campaign = self.campaign(
+            [dict(self.email(), conversion_event="purchase"), self.email()]
+        )
+        campaign.action_schedule()
+        report = self.env["oducustomer.delivery"].with_context(tz="UTC")
+        at = fields.Datetime.to_datetime("2024-03-10 23:30:00")
+        base = dict(
+            campaign_id=campaign.id,
+            profile_id=self.profile.id,
+            journey_id=campaign.journey_ids.id,
+            step_sequence=1,
+            subject="Offer",
+            body="<p>QA</p>",
+            state="accepted",
+            due=at,
+            claimed_at=at,
+            finished_at=at,
+            conversion_event="purchase",
+            conversion_minutes=180,
+        )
+        report.create(
+            [
+                base,
+                base,
+                dict(base, step_sequence=2, conversion_event=False),
+                dict(base, state="failed"),
+                dict(base, journey_id=False),
+            ]
+        )
+        self.env["oducustomer.event"]._track_received(
+            self.profile.external_id,
+            "late-order",
+            "purchase",
+            {},
+            at + timedelta(hours=1),
+        )
+
+        def results(day):
+            return report.email_step_performance(day, day, campaign.id)
+
+        first, second = results("2024-03-10")
+        self.assertEqual(
+            (
+                first["position"],
+                first["event"],
+                first["recipients"],
+                first["converted"],
+            ),
+            (1, "purchase", 1, 1),
+        )
+        self.assertEqual(
+            (second["position"], second["event"], second["recipients"]), (2, None, 1)
+        )
+        self.assertEqual(
+            [(r["recipients"], r["converted"]) for r in results("2024-03-11")],
+            [(0, 0), (0, 0)],
+        )
+        with self.assertRaises(AccessError):
+            report.with_user(self.env.ref("base.public_user")).email_step_performance(
+                "2024-03-10", "2024-03-10", campaign.id
+            )
+
     def test_performance_permissions_and_dates(self):
         from odoo.exceptions import ValidationError
 

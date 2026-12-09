@@ -36,6 +36,8 @@ Select an Accepted, Opened or Clicked count to open its matching emails. Each em
 
 To revisit a period, apply the dates, click Save period, enter a name and click Save report. Select the name under My saved reports to recalculate results for the same dates. Each marketer has a private list and can reuse a name chosen by a colleague. Delete saved report removes the selected entry after you confirm.
 
+In **Reports → Conversion by email**, apply the send dates, then choose a campaign. Each published Email step shows how many distinct contacts had an SMTP-accepted email during that period. A contact who receives the same step twice counts once. The conversion rate divides contacts with an attributed goal event by these recipients. A purchase after the last report date still counts if the email was sent during the period and the purchase falls within its conversion window. A dash indicates a step without a goal or a rate without recipients.
+
 ## Reusable design blocks
 
 Open Design blocks and create a named piece of email content, such as a greeting or signature. You can use {{name}} in a block. In Email templates, open the Design blocks tab, add a row and select the block and its position before or after the message. Drag rows to set the order within each position.

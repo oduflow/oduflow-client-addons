@@ -179,3 +179,7 @@ For branching Query Collection, admit one synthetic buyer twice with a matching 
 ## Verify conversion for a specific email
 
 Use two Email steps with a purchase goal and a one-minute window. Send the first offer to three synthetic Mailpit contacts and also send the second offer to one of them. Submit a purchase for a first-offer-only contact and for the two-offer contact, replaying each event ID. Let the third contact time out and submit its purchase after the window. Verify two distinct Wait Until paths, the Branch result for the second offer and the timeout email. The first card should show one of three contacts and the second one of one. Click both counts and check the corresponding contact names.
+
+For the period report, open Reports, apply the send dates and select the conversion test campaign under Conversion by email. Compare both offer rows with the Mailpit recipients and diagram. Open the following day alone and confirm that a later purchase stays with its original email’s send date.
+
+The [December 9 load measurements](benchmarks/2026-12-09-email-load.md) cover 10,000 and 100,000 synthetic contacts, tracking export, conversion routing, diagram response times and late event application.

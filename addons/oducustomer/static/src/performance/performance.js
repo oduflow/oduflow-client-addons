@@ -15,10 +15,11 @@ class EmailPerformance extends Component {
 
     setup() {
         this.orm = useService("orm");
+        this.emailRequest = 0;
         this.actions = useService("action");
         this.dialog = useService("dialog");
         this.state = proxy({ report: null, start: "", end: "", loading: false,
-            presets: [], selected: 0, naming: false, name: "", saving: false });
+            emailCampaign: 0, emailRows: null, presets: [], selected: 0, naming: false, name: "", saving: false });
         const applied = () => ({start: this.state.report?.start, end: this.state.report?.end, selected: this.state.selected});
         useSetupAction({getLocalState: applied, getGlobalState: applied});
         const restored = this.props.state?.start ? this.props.state : this.props.globalState;
@@ -33,6 +34,9 @@ class EmailPerformance extends Component {
 
     async load(start, end) {
         this.state.loading = true;
+        this.emailRequest++;
+        this.state.emailCampaign = 0;
+        this.state.emailRows = null;
         try {
             const report = await this.orm.call("oducustomer.delivery", "performance", [], {
                 start: start || null, end: end || null,
@@ -40,6 +44,30 @@ class EmailPerformance extends Component {
             Object.assign(this.state, { report, start: report.start, end: report.end });
         } finally {
             this.state.loading = false;
+        }
+    }
+
+    async compareEmails(ev) {
+        const campaign = Number(ev.target.value);
+        const report = this.state.report;
+        const request = ++this.emailRequest;
+        this.state.emailCampaign = campaign;
+        this.state.emailRows = null;
+        if (!campaign) {
+            return;
+        }
+        try {
+            const rows = await this.orm.call("oducustomer.delivery", "email_step_performance", [], {
+                start: report.start, end: report.end, campaign_id: campaign,
+            });
+            if (request === this.emailRequest) {
+                this.state.emailRows = rows;
+            }
+        } catch (error) {
+            if (request === this.emailRequest) {
+                this.state.emailCampaign = 0;
+            }
+            throw error;
         }
     }
 

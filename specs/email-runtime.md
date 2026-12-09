@@ -277,3 +277,5 @@ Query Collection shares the optional found/empty transition contract of Query Ob
 ## Per-email conversion
 
 A published Email can own an exact event goal and an attribution window. An event credits the last eligible accepted email with that goal within the campaign for the same contact. Matching includes both window endpoints. Branch and Wait Until support the Converted metric for a specified preceding email in the same journey. The per-step summary uses distinct converted contacts over distinct accepted contacts.
+
+Campaign performance can compare published Email steps for one campaign and send period on demand. The step-level denominator is unique recipients of accepted journey deliveries. The numerator is unique recipients with conversion evidence on one of those deliveries, including a qualifying event after the selected send dates.

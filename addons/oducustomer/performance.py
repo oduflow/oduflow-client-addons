@@ -83,6 +83,62 @@ class Delivery(models.Model):
         )
 
     @api.model
+    def email_step_performance(self, start, end, campaign_id):
+        self.check_access("read")
+        _, _, period = self._report_period(start, end)
+        if type(campaign_id) is not int:
+            raise ValidationError(self.env._("Select a campaign"))
+        campaign = self.env["oducustomer.campaign"].browse(campaign_id).exists()
+        if not campaign:
+            return []
+        campaign.check_access("read")
+        emails = {
+            position: step
+            for position, step in enumerate(campaign.revision or [], start=1)
+            if step["kind"] == "email"
+        }
+        if not emails:
+            return []
+        deliveries = period & fields.Domain(
+            [
+                ("campaign_id", "=", campaign.id),
+                ("journey_id", "!=", False),
+                ("step_sequence", "in", list(emails)),
+            ]
+        )
+
+        def recipients(domain):
+            return dict(
+                self._read_group(
+                    domain, ["step_sequence"], ["profile_id:count_distinct"]
+                )
+            )
+
+        accepted = recipients(deliveries)
+        goals = [pos for pos, step in emails.items() if step.get("conversion")]
+        converted = {}
+        if goals:
+            attributed = fields.Domain(
+                [
+                    ("step_sequence", "in", goals),
+                    ("conversion_ids", "any", []),
+                ]
+            )
+            converted = recipients(deliveries & attributed)
+        return [
+            dict(
+                position=pos,
+                name=step.get("label")
+                or step.get("display_label")
+                or self.env._("Email"),
+                event=(step.get("conversion") or {}).get("event"),
+                recipients=accepted.get(pos, 0),
+                converted=converted.get(pos, 0),
+            )
+            for pos, step in emails.items()
+        ]
+
+    @api.model
     def performance_deliveries(self, start, end, metric, campaign_id=None):
         self.check_access("read")
         _, _, period = self._report_period(start, end)

@@ -77,25 +77,32 @@ class WorkflowSummary(models.Model):
         self.env["oducustomer.tracker"].flush_model(
             ["campaign_id", "delivery_id", "kind", "hits"]
         )
+        # Immediately after a send, PostgreSQL can still estimate one positive
+        # tracker. The engagement aggregate can start from matching trackers
+        # while the outcomes aggregate counts every qualifying delivery.
         self.env.cr.execute(
             """
-            SELECT d.step_sequence, d.state, count(DISTINCT d.profile_id),
-                   count(DISTINCT d.profile_id) FILTER (WHERE t.kind='open'),
-                   count(DISTINCT d.profile_id) FILTER (WHERE t.kind='click')
-              FROM oducustomer_delivery d
-              LEFT JOIN oducustomer_tracker t ON d.state='accepted' AND t.delivery_id=d.id
-                     AND t.campaign_id=d.campaign_id AND t.hits>0
-             WHERE d.campaign_id=%s AND d.state IN ('accepted','skipped','failed','unknown')
+            SELECT step_sequence, state, count(DISTINCT profile_id)
+              FROM oducustomer_delivery
+             WHERE campaign_id=%s AND state IN ('accepted','skipped','failed','unknown')
+               AND journey_id IS NOT NULL AND step_sequence>0
+             GROUP BY step_sequence, state
+             UNION ALL
+            SELECT d.step_sequence, t.kind, count(DISTINCT d.profile_id)
+              FROM oducustomer_tracker t
+              JOIN oducustomer_delivery d ON d.id=t.delivery_id AND d.campaign_id=t.campaign_id
+             WHERE t.campaign_id=%s AND t.hits>0 AND d.state='accepted'
                AND d.journey_id IS NOT NULL AND d.step_sequence>0
-             GROUP BY d.step_sequence, d.state""",
-            [campaign.id],
+             GROUP BY d.step_sequence, t.kind""",
+            [campaign.id, campaign.id],
         )
         emails = {}
-        for step, state, contacts, opened, clicked in self.env.cr.fetchall():
+        for step, metric, contacts in self.env.cr.fetchall():
             metrics = emails.setdefault(str(step), {})
-            metrics[state] = contacts
-            if state == "accepted":
-                metrics.update(open=opened, click=clicked)
+            metrics[metric] = contacts
+            if metric == "accepted":
+                metrics.setdefault("open", 0)
+                metrics.setdefault("click", 0)
         if any(step.get("conversion") for step in campaign.revision or []):
             for position, count in self.env["oducustomer.email.conversion"]._read_group(
                 domain, ["step_sequence"], ["profile_id:count_distinct"]

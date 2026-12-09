@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=be8bdad7c670 lang=pl -->
+<!-- i18n source=user_guide.md sha=d036191a1b9a lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -36,6 +36,8 @@ Otwórz Reports, wybierz pierwszą i ostatnią datę wysyłki i kliknij Apply da
 Kliknij liczbę w kolumnie Accepted, Opened lub Clicked, aby otworzyć odpowiednie wiadomości. Wiele kliknięć w jednej wiadomości liczy się raz. Odsetki w wierszu sumy są obliczane względem wszystkich przyjętych wiadomości w okresie. Export CSV pobiera widoczną tabelę z identyfikatorami kampanii i wierszem podsumowania.
 
 Aby wrócić do danego okresu, zastosuj daty, kliknij Save period, wpisz nazwę i kliknij Save report. Wybierz nazwę w My saved reports, aby przeliczyć wyniki dla tych samych dat. Każdy marketer ma prywatną listę i może używać tej samej nazwy co inna osoba. Przycisk Delete saved report usuwa wybraną pozycję po potwierdzeniu.
+
+W **Raporty → Konwersja według wiadomości** ustaw i zastosuj daty wysyłki, a następnie wybierz kampanię. Dla każdego opublikowanego kroku Email zobaczysz, dla ilu różnych kontaktów serwer SMTP przyjął wiadomość w tym okresie. Kontakt, który otrzymał wiadomość z tego samego kroku dwukrotnie, liczy się raz. Współczynnik konwersji to odsetek tych odbiorców, którym przypisano zdarzenie celu. Zakup po ostatnim dniu raportu również się liczy, jeśli wiadomość wysłano w wybranym okresie, a zakup nastąpił w jej oknie konwersji. Kreska oznacza krok bez celu lub brak odbiorców do wyliczenia odsetka.
 
 ## Bloki wielokrotnego użytku
 
