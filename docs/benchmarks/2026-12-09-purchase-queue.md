@@ -49,3 +49,5 @@ WHERE e.name = 'purchase' AND v.position = 2 AND v.outcome = 'matched';
 ```
 
 [Environment configuration and verification](../../log/2026-12-09-oducustomer-20-email.md#purchase-queue-latency-and-odoo-worker-configuration)
+
+A [paired timeout benchmark](2026-12-09-mass-timeouts.md) measures the subsequent decision batching change at the same concurrency.
