@@ -14,6 +14,8 @@ The [deployment journal](../../../log/README.md) records the active settings and
 docker run --rm --network none -e PYTHONPATH=/app -e TRACKING_TEST_HITS=100000 -i "$WORKER_IMAGE" python -u - < addons/oducustomer/deploy/tests/test_tracking_service.py
 ```
 
+For split Wait Until cutoffs, upgrade the Odoo addon to 20.0.1.39.0 before replacing the worker image. Check the existing tracking volume and /livez after replacement. During rollback, restore the previous worker image before reverting Odoo. The old worker sends the combined cutoff.
+
 ## Integration credentials
 
 Mount a read-only JSON object at `/run/worker/integrations.json` or set `INTEGRATION_CONFIG` to its path. Each key is a stable integration identity. Its value has `scopes` (an array containing `events` or `sends`), `sha256` (lowercase SHA-256 of a separately generated random public bearer), and `odoo_key` (a private expiring RPC key). The private principal needs Customer Service Ingress and the matching Customer Marketing or Customer Email API Sender group. Use separate identities for separate clients. Give clients only their public bearer. Create the file with mode 0600 for the worker UID. Replace it atomically, restart the service and revoke superseded backend keys after checking a receipt. Keep the identity unchanged during rotation so queued jobs can finish and old receipts remain readable.

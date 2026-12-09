@@ -1,7 +1,7 @@
 """Local durable tracking targets, grouped ingress writes and replayable exports."""
 
 import asyncio
-from collections import defaultdict
+from collections import defaultdict, deque
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import json
@@ -32,6 +32,8 @@ class Store(SignupStore):
                 receipt TEXT PRIMARY KEY, actor TEXT NOT NULL, scope TEXT NOT NULL, request_key TEXT NOT NULL,
                 body TEXT NOT NULL, received TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'queued',
                 result TEXT, completed INTEGER, UNIQUE(actor,scope,request_key));
+            CREATE INDEX IF NOT EXISTS ingress_queued_event_time ON ingress(received)
+                WHERE status='queued' AND scope='events';
             CREATE INDEX IF NOT EXISTS ingress_status ON ingress(status);
             CREATE INDEX IF NOT EXISTS ingress_completed ON ingress(completed) WHERE completed IS NOT NULL;
             CREATE TABLE IF NOT EXISTS target(token TEXT PRIMARY KEY, kind TEXT NOT NULL, destination TEXT);
@@ -193,17 +195,16 @@ class Store(SignupStore):
             pending_events=hits, oldest_age_seconds=age, confirmed_per_minute=confirmed
         )
 
-    def pending_since(self):
-        # The outbox holds at most one export wave. Include failed, unacknowledged batches.
+    def pending_times(self):
+        # Pending and unacknowledged exports are two parts of the tracking queue.
         return self.db.execute("""
-            SELECT min(stamp) FROM (
-                SELECT min(first_at) AS stamp FROM pending
-                UNION ALL SELECT min(received) FROM ingress WHERE status='queued' AND scope='events'
-                UNION ALL
-                SELECT min(json_extract(r.value, '$.first_at'))
-                FROM batch b,json_each(b.payload) r
-            )
-        """).fetchone()[0]
+            SELECT (SELECT min(stamp) FROM (
+                       SELECT min(first_at) AS stamp FROM pending
+                       UNION ALL
+                       SELECT min(json_extract(r.value, '$.first_at'))
+                         FROM batch b,json_each(b.payload) r)),
+                   (SELECT min(received) FROM ingress WHERE status='queued' AND scope='events')
+        """).fetchone()
 
     def ack(self, key):
         with self.db:
@@ -227,6 +228,7 @@ class Spool:
         self.executor = ThreadPoolExecutor(max_workers=1)
         self.path = path
         self.queue = asyncio.Queue(maxsize=8192)
+        self.buffered_hits = deque()
 
     async def start(self):
         self.store = await asyncio.get_running_loop().run_in_executor(
@@ -238,6 +240,19 @@ class Spool:
         return await asyncio.get_running_loop().run_in_executor(
             self.executor, getattr(self.store, method), *args
         )
+
+    async def wait_cutoffs(self, split):
+        # The deadline must precede the observation. A hit can already have an
+        # ingress timestamp while the writer is still collecting its SQLite batch.
+        observed = datetime.now(timezone.utc).replace(tzinfo=None).isoformat(timespec="microseconds")
+        oldest_buffered = self.buffered_hits[0] if self.buffered_hits else observed
+        tracking, events = await self.call("pending_times")
+        events_before = min(observed, events or observed)
+        combined = min(events_before, oldest_buffered, tracking or observed)
+        result = {"tracking_pending_since": combined}
+        if split:
+            result["events_safe_before"] = events_before
+        return result
 
     async def close(self):
         await self.queue.join()
@@ -259,7 +274,9 @@ class Spool:
             except sqlite3.Error:
                 LOG.exception("Tracking spool write failed")
                 results = None
-            for (token, kind, _), future in items:
+            for (token, kind, at), future in items:
+                if at:
+                    self.buffered_hits.popleft()
                 if not future.done():
                     if results is None:
                         future.set_exception(web.HTTPServiceUnavailable())
@@ -282,6 +299,8 @@ class Spool:
             self.queue.put_nowait(((token, kind, at), future))
         except asyncio.QueueFull:
             raise web.HTTPServiceUnavailable(headers={"Retry-After": "1"}) from None
+        if at:
+            self.buffered_hits.append(at)
         target = await future
         if target is None:
             raise web.HTTPNotFound()

@@ -306,9 +306,7 @@ async def run():
                             {
                                 "include_progress": True,
                                 "trace_ack": trace_ack,
-                                "tracking_pending_since": await spool.call(
-                                    "pending_since"
-                                ),
+                                **await spool.wait_cutoffs(config.get("split_wait_queues", False)),
                             },
                         )
                         trace_rows = progress.get("trace_rows", [])

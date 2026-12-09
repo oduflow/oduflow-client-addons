@@ -13,7 +13,7 @@ import aiohttp
 from aiohttp import web
 from aiohttp.test_utils import TestServer
 
-from spool import Store
+from spool import Spool, Store
 from worker import message_for, run, smtp_trace
 
 
@@ -144,6 +144,45 @@ class TrackingServiceTest(unittest.IsolatedAsyncioTestCase):
             clock.return_value += 10
             check(0, None, 0)
             store.db.close()
+
+    async def test_wait_cutoffs_include_buffered_and_unacknowledged_hits(self):
+        from types import SimpleNamespace
+
+        with tempfile.TemporaryDirectory() as tmp:
+            spool = Spool(os.path.join(tmp, "queue.sqlite"))
+            await spool.start()
+            await spool.call("register", [dict(token="opened", kind="open", destination=None)])
+            capture_started, release = asyncio.Event(), asyncio.Event()
+            call = spool.call
+
+            async def delay_capture(method, *args):
+                if method == "capture":
+                    capture_started.set()
+                    await release.wait()
+                return await call(method, *args)
+
+            try:
+                with patch.object(spool, "call", delay_capture):
+                    request = SimpleNamespace(method="GET", match_info=dict(kind="open", token="opened"))
+                    hit = asyncio.create_task(spool.track(request))
+                    await capture_started.wait()
+                    oldest = spool.buffered_hits[0]
+                    before = await spool.wait_cutoffs(True)
+                    self.assertEqual(before["tracking_pending_since"], oldest)
+                    self.assertGreater(before["events_safe_before"], oldest)
+                    release.set()
+                    await hit
+                await spool.call("admit", "test", "events", "order", {"name": "purchase"})
+                key, _ = (await spool.call("batches", 1, 10))[0]
+                tracking, event = await spool.call("pending_times")
+                self.assertEqual(tracking, oldest)
+                self.assertEqual(await spool.wait_cutoffs(True), dict(tracking_pending_since=oldest, events_safe_before=event))
+                self.assertEqual(await spool.wait_cutoffs(False), dict(tracking_pending_since=oldest))
+                await spool.call("ack", key)
+                self.assertEqual(await spool.wait_cutoffs(True), dict(tracking_pending_since=event, events_safe_before=event))
+            finally:
+                release.set()
+                await spool.close()
 
     async def test_offline_restart_and_bounded_replay(self):
         asyncio.get_running_loop().set_debug(False)

@@ -43,11 +43,11 @@ class DurableIngressTest(unittest.TestCase):
                 store.admit("source", "events", "1", dict(body, name="changed"))[0], 409
             )
             _, _, rows = store.ingress_batch()
-            self.assertEqual(store.pending_since(), rows[0]["received"])
+            self.assertEqual(store.pending_times(), (None, rows[0]["received"]))
             store.finish_ingress(
                 [dict(id=accepted["id"], status="applied", result=True)]
             )
-            self.assertIsNone(store.pending_since())
+            self.assertEqual(store.pending_times(), (None, None))
             self.assertIsNone(store.ingress_batch())
             self.assertTrue(store.receipt("source", accepted["id"])["result"])
             store.db.close()

@@ -2160,6 +2160,45 @@ class TestEmailCampaign(TransactionCase):
             "matched",
         )
 
+    def test_event_wait_uses_its_own_queue_at_deadline(self):
+        campaign = self.campaign([dict(kind="until", timeout_minutes=1), self.email()])
+        gate, follow = campaign.step_ids
+        gate.write(dict(yes_id=follow.id, rule_ids=[
+            Command.create(dict(source="event", key="purchase")),
+        ]))
+        campaign.action_schedule()
+        self.delivery.claim_batch()
+        journey = campaign.journey_ids
+        self.assertTrue(journey.wait_event_queue_only)
+        deadline = fields.Datetime.now() - timedelta(seconds=2)
+        journey.write(dict(wait_deadline=deadline, due=deadline))
+        tracking = (deadline - timedelta(minutes=5)).isoformat()
+        # With an older worker the only available timestamp covers both queues.
+        self.assertFalse(self.delivery.claim_batch(tracking_pending_since=tracking))
+        # An event exactly at the deadline can still change this outcome.
+        self.assertFalse(self.delivery.claim_batch(
+            tracking_pending_since=tracking, events_safe_before=deadline.isoformat()
+        ))
+        self.assertEqual(journey.wait_deadline, deadline)
+        self.env["oducustomer.event"]._track_received(
+            self.profile.external_id, "late-purchase", "purchase", {}, deadline + timedelta(seconds=1)
+        )
+        self.delivery.claim_batch(tracking_pending_since=tracking, events_safe_before=fields.Datetime.now().isoformat())
+        self.assertEqual(journey.visit_ids.filtered(lambda v: v.position == 1).outcome, "timeout")
+
+    def test_wait_queue_dependencies_across_paths(self):
+        from odoo.addons.oducustomer.conditions import event_queue_only
+
+        goal = dict(source="message", metric="converted")
+        event = dict(source="event", key="purchase")
+        timer = dict(elapsed_minutes=2)
+        self.assertTrue(event_queue_only(dict(wait_paths=[timer, dict(rules=[goal, event])])))
+        for metric in ("open", "click"):
+            tracking = dict(source="message", metric=metric, negate=True)
+            self.assertFalse(event_queue_only(dict(rules=[goal, tracking])))
+            self.assertFalse(event_queue_only(dict(wait_paths=[dict(rules=[tracking]), dict(rules=[goal])])))
+        self.assertFalse(event_queue_only(dict(wait_paths=[timer])))
+
     def test_api_send_idempotency(self):
         from odoo.exceptions import ValidationError
 

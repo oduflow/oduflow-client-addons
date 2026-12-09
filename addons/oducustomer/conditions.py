@@ -595,9 +595,25 @@ class WindowPreview(models.TransientModel):
             )
 
 
+def event_queue_only(step):
+    """Can this event-based wait decide without pending opens and clicks?"""
+    rules = [r for path in step.get("wait_paths", [step]) for r in path.get("rules", [])]
+    has_event = False
+    for rule in rules:
+        source = rule["source"]
+        if source == "event" or (source == "message" and rule["metric"] == "converted"):
+            has_event = True
+        elif source in ATTR_SOURCES or source == "segment":
+            continue
+        elif source != "message" or rule["metric"] not in ("accepted", "failed", "skipped", "unknown"):
+            return False
+    return has_event
+
+
 class Journey(models.Model):
     _inherit = "oducustomer.journey"
     wait_deadline = fields.Datetime(string="Condition deadline", index="btree_not_null")
+    wait_event_queue_only = fields.Boolean(readonly=True, copy=False)
     entry_event_id = fields.Many2one("oducustomer.event", ondelete="restrict")
     entry_event_ref = fields.Char(
         related="entry_event_id.external_id", string="Event ID"
@@ -728,6 +744,7 @@ class Journey(models.Model):
                     position=offset,
                     parked_step=offset + 1,
                     wait_deadline=deadline,
+                    wait_event_queue_only=event_queue_only(step),
                     due=next_check,
                 )
             )

@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=d036191a1b9a lang=pl -->
+<!-- i18n source=user_guide.md sha=a31989972483 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -58,6 +58,8 @@ Otwórz Participants i wybierz View path. Widać tam odwiedzone kroki, czas decy
 W projektancie przepływu otwórz kartę i na zakładce Conditions wybierz Add a line. Wskaż atrybut profilu, atrybut zdarzenia początkowego, atrybut przebiegu, nazwane zdarzenie profilu, segment lub konkretną wcześniejszą wiadomość. Dla wiadomości wybierz przyjęcie przez SMTP, otwarcie lub kliknięcie. Otwarcia i kliknięcia wymagają włączenia śledzenia w kampanii. Łącz reguły w grupy według numeru. W polu Match wybierz, czy wystarczy spełnić wszystkie reguły jednej grupy, czy trzeba spełnić co najmniej jedną regułę w każdej grupie. Opcja Negate odwraca wynik reguły.
 
 Jeśli warunek wiadomości lub opóźnienia nie jest spełniony, uczestnik pomija krok i przechodzi do Next. Rozgałęzienie sprawdza reguły w chwili dotarcia uczestnika. Aby dać mu czas na reakcję, dodaj Wait Until, wpisz limit w minutach i połącz wyjścia Condition met i Timeout z różnymi celami. Możesz poczekać na kliknięcie w zaproszeniu, po kliknięciu wysłać instrukcję, a po upływie czasu wysłać przypomnienie. W View path zobaczysz, którą drogę wybrał system dla danej osoby.
+
+Jeśli krok czeka na zakup lub konwersję konkretnej wiadomości, może wybrać ścieżkę, gdy otwarcia i kliknięcia są jeszcze w kolejce. Jeśli którakolwiek ścieżka sprawdza otwarcie lub kliknięcie, krok poczeka na przetworzenie reakcji przyjętych do chwili upływu terminu włącznie i wybierze pierwszą pasującą ścieżkę.
 
 Dodaj Time Window przed krokiem, który powinien rozpocząć się w określonych godzinach. Wybierz strefę czasową, godziny otwarcia i zamknięcia oraz dni rozpoczęcia okna. Piątkowe okno od 22:00 do 02:00 obejmuje także początek soboty. W minucie zamknięcia okno jest już zamknięte. Ustaw 00:00 i 24:00, aby objąć całą dobę. Uczestnik, który dotrze poza tymi godzinami, poczeka na otwarcie.
 

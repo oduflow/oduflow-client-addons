@@ -58,6 +58,8 @@ In Workflow designer, open a card and select Add a line under Conditions. Choose
 
 On an email or a delay, a failed condition skips the step and follows Next. A branch evaluates the rules when the participant arrives. To give someone time to respond, add Wait Until, enter a timeout in minutes and connect Condition met and Timeout to different destinations. For example, wait for a click on the invitation, send instructions on a match and send a reminder when time expires. View path shows which outcome each participant took.
 
+If you wait for a purchase or for a specific email to convert, a backlog of opens and clicks can be processed after the decision. If any path also tests an open or click, the step waits for tracking received by its deadline so it can choose the first matching path.
+
 Add Time Window before a step that should begin during specific hours. Select the local time zone, opening and closing times and the days on which the window starts. A Friday window from 22:00 to 02:00 includes early Saturday. The closing minute belongs to the next closed period. Use 00:00 to 24:00 for a full day. A participant who arrives outside the window waits until it opens.
 
 ## Multi-Split and Random Cohort

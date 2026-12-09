@@ -231,6 +231,7 @@ class Delivery(models.Model):
                 if include_signup_forms
                 else {}
             ),
+            split_wait_queues=True,
             connections=config.connections,
             batch_size=config.batch_size,
             interval=config.interval,

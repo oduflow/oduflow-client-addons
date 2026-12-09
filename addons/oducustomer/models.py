@@ -1349,7 +1349,7 @@ class Delivery(models.Model):
 
     @api.model
     def claim_batch(
-        self, tracking_pending_since=None, include_progress=False, trace_ack=None
+        self, tracking_pending_since=None, include_progress=False, trace_ack=None, events_safe_before=None
     ):
         self._worker()
         self.env.flush_all()
@@ -1359,9 +1359,10 @@ class Delivery(models.Model):
         self.env.cr.execute(
             """SELECT id FROM oducustomer_journey WHERE state='waiting' AND due<=%s
                     AND (wait_deadline IS NULL OR wait_deadline > %s
-                         OR %s::timestamp IS NULL OR wait_deadline < %s::timestamp)
+                         OR wait_deadline < COALESCE(CASE WHEN wait_event_queue_only THEN %s::timestamp END,
+                                                     %s::timestamp, 'infinity'::timestamp))
                     ORDER BY due,id LIMIT 64 FOR UPDATE SKIP LOCKED""",
-            [now, now, tracking_pending_since, tracking_pending_since],
+            [now, now, events_safe_before, tracking_pending_since],
         )
         journey_ids = [row[0] for row in self.env.cr.fetchall()]
         for journey in self.env["oducustomer.journey"].sudo().browse(journey_ids):

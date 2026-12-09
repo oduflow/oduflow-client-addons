@@ -183,3 +183,5 @@ Use two Email steps with a purchase goal and a one-minute window. Send the first
 For the period report, open Reports, apply the send dates and select the conversion test campaign under Conversion by email. Compare both offer rows with the Mailpit recipients and diagram. Open the following day alone and confirm that a later purchase stays with its original email’s send date.
 
 The [December 9 load measurements](benchmarks/2026-12-09-email-load.md) cover 10,000 and 100,000 synthetic contacts, tracking export, conversion routing, diagram response times and late event application.
+
+To verify Wait Until under load, hold tracking export, capture an open and a higher-priority click, and submit a purchase before the deadline. After the purchase is applied, check that a purchase-only wait matches and that a contact without a purchase takes the timeout. The mixed wait must stay parked until export and take its click path. Verify the three follow-up messages in Mailpit and compare recorded visit and receipt times.
