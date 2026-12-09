@@ -114,6 +114,7 @@ msgstr "Предпросмотр времени отправки"
 
 #. module: oducustomer
 #: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_step_form
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
 msgid "Send time"
 msgstr "Время отправки"
 
@@ -343,6 +344,7 @@ msgstr "Цель конверсии"
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery__conversion_event
 #. odoo-javascript
 #: code:addons/oducustomer/static/src/performance/performance.xml:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__conversion_event
 msgid "Conversion event"
 msgstr "Событие конверсии"
 
@@ -358,6 +360,7 @@ msgstr "Единица времени"
 
 #. module: oducustomer
 #: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_step_form
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
 msgid "e.g. purchase"
 msgstr "например, purchase"
 
@@ -381,6 +384,7 @@ msgstr "Дни"
 #: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_condition__metric__converted
 #: code:addons/oducustomer/static/src/workflow/designer.js:0
 #: code:addons/oducustomer/static/src/performance/performance.xml:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__converted
 msgid "Converted"
 msgstr "Конверсия"
 
@@ -594,3 +598,353 @@ msgstr "Увеличить"
 #: code:addons/oducustomer/static/src/workflow/designer.xml:0
 msgid "Fit to width"
 msgstr "По ширине"
+
+#. module: oducustomer
+#: model:ir.actions.act_window,name:oducustomer.action_broadcast
+#: model:ir.ui.menu,name:oducustomer.menu_broadcast
+msgid "Broadcasts"
+msgstr "Рассылки"
+
+#. module: oducustomer
+#: model:ir.model,name:oducustomer.model_oducustomer_broadcast
+msgid "One-time email broadcast"
+msgstr "Разовая email-рассылка"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__name
+msgid "Name"
+msgstr "Название"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__state
+msgid "State"
+msgstr "Статус"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__state__draft
+msgid "Draft"
+msgstr "Черновик"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__state__scheduled
+msgid "Scheduled"
+msgstr "Запланирована"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__state__sending
+msgid "Sending"
+msgstr "Отправляется"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__state__complete
+msgid "Complete"
+msgstr "Завершена"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__template_id
+msgid "Email template"
+msgstr "Шаблон письма"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__preview_profile_id
+msgid "Preview contact"
+msgstr "Контакт для предпросмотра"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__preview_subject
+msgid "Subject"
+msgstr "Тема письма"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__preview_body
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Email preview"
+msgstr "Предпросмотр письма"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__segment_id
+msgid "Audience segment"
+msgstr "Сегмент аудитории"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__topic_id
+msgid "Required subscription topic"
+msgstr "Тема подписки"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__frequency_count
+msgid "Maximum emails"
+msgstr "Максимум писем"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__frequency_hours
+msgid "Rolling period (hours)"
+msgstr "Период (в часах)"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__track_engagement
+msgid "Track opens and clicks"
+msgstr "Отслеживать открытия и клики"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__timing
+msgid "Timing"
+msgstr "Время отправки"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__timing__now
+msgid "Send now"
+msgstr "Отправить сейчас"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__timing__later
+msgid "Schedule for later"
+msgstr "Запланировать"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__scheduled_at
+msgid "Send at"
+msgstr "Дата и время отправки"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__conversion_days
+msgid "Conversion window (days)"
+msgstr "Окно конверсии (дни)"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__captured_at
+msgid "Audience selected at"
+msgstr "Время отбора аудитории"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__audience_size
+msgid "Selected recipients"
+msgstr "Отобрано получателей"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__estimate
+msgid "Estimated recipients"
+msgstr "Оценка числа получателей"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__results_at
+msgid "Statistics updated"
+msgstr "Статистика обновлена"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__pending
+msgid "Pending"
+msgstr "Ожидают"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__accepted
+msgid "SMTP accepted"
+msgstr "Принято SMTP"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__skipped
+msgid "Skipped"
+msgstr "Пропущено"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__failed
+msgid "Failed"
+msgstr "Ошибки"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__unconfirmed
+msgid "Unconfirmed"
+msgstr "Без подтверждения"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__opened
+msgid "Opened"
+msgstr "Открыли"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__clicked
+msgid "Clicked"
+msgstr "Перешли по ссылке"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast.py:0
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Review broadcast"
+msgstr "Проверить рассылку"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_review
+msgid "Recipients"
+msgstr "Получатели"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Delivery log"
+msgstr "Журнал отправки"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "e.g. Product launch"
+msgstr "Например, запуск продукта"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Content"
+msgstr "Содержание"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Message"
+msgstr "Письмо"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Preview"
+msgstr "Предпросмотр"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Send test to Mailpit"
+msgstr "Отправить тест в Mailpit"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Audience"
+msgstr "Аудитория"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Frequency limit"
+msgstr "Ограничение частоты"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Subscribers are selected when sending starts. Consent is checked again before each email."
+msgstr "Подписчики отбираются в момент начала рассылки. Перед отправкой каждого письма согласие проверяется повторно."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_review
+msgid "Schedule"
+msgstr "Расписание"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Audience selection"
+msgstr "Отбор аудитории"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_review
+msgid "Goal"
+msgstr "Цель"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Email conversion"
+msgstr "Конверсия письма"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Leave the event empty to send without a conversion goal."
+msgstr "Оставьте событие пустым для рассылки без цели конверсии."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Results"
+msgstr "Результаты"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Reporting"
+msgstr "Статистика"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Waiting for the first service statistics update."
+msgstr "Ожидание первой сводки от сервиса."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Delivery"
+msgstr "Отправка"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Engagement"
+msgstr "Вовлечённость"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_review
+msgid "Email"
+msgstr "Письмо"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_review
+msgid "Confirm send"
+msgstr "Подтвердить отправку"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_review
+msgid "Back"
+msgstr "Назад"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast.py:0
+msgid "Broadcast recipients"
+msgstr "Получатели рассылки"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_journey__broadcast_outcome
+msgid "Email outcome"
+msgstr "Результат отправки"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast.py:0
+msgid "Only draft broadcasts can be edited."
+msgstr "Изменять можно только черновики рассылок."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast.py:0
+msgid "Only draft broadcasts can be deleted."
+msgstr "Удалять можно только черновики рассылок."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast.py:0
+msgid "Choose an email template and an audience segment."
+msgstr "Выберите шаблон письма и сегмент аудитории."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast.py:0
+msgid "Choose a future send time."
+msgstr "Выберите время отправки в будущем."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast.py:0
+msgid "Check the email limit and rolling period."
+msgstr "Проверьте ограничение числа писем и период."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast.py:0
+msgid "Choose a conversion event and a window from 1 to 365 days."
+msgstr "Укажите событие конверсии и период от 1 до 365 дней."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast.py:0
+msgid "Choose an email template in a draft broadcast."
+msgstr "Выберите шаблон письма в черновике рассылки."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__review_timezone
+msgid "Time zone"
+msgstr "Часовой пояс"

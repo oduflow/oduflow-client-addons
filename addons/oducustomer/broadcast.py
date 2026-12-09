@@ -1,0 +1,384 @@
+from odoo import Command, api, fields, models
+from odoo.exceptions import UserError, ValidationError
+from odoo.tools import SQL
+
+from .deploy.oducustomer_service.personalization import render_email
+
+
+class Broadcast(models.Model):
+    _name = "oducustomer.broadcast"
+    _description = "One-time email broadcast"
+    _order = "id desc"
+
+    name = fields.Char(required=True)
+    state = fields.Selection(
+        [
+            ("draft", "Draft"),
+            ("scheduled", "Scheduled"),
+            ("sending", "Sending"),
+            ("complete", "Complete"),
+        ],
+        default="draft",
+        required=True,
+        readonly=True,
+        copy=False,
+    )
+    template_id = fields.Many2one(
+        "oducustomer.template", string="Email template", ondelete="restrict"
+    )
+    preview_profile_id = fields.Many2one(
+        "oducustomer.profile", string="Preview contact"
+    )
+    preview_subject = fields.Char(compute="_preview", string="Subject")
+    preview_body = fields.Html(compute="_preview", string="Email preview")
+    segment_id = fields.Many2one(
+        "oducustomer.segment", string="Audience segment", ondelete="restrict"
+    )
+    topic_id = fields.Many2one(
+        "oducustomer.topic", string="Required subscription topic", ondelete="restrict"
+    )
+    frequency_count = fields.Integer(string="Maximum emails")
+    frequency_hours = fields.Integer(string="Rolling period (hours)", default=24)
+    track_engagement = fields.Boolean(string="Track opens and clicks", default=True)
+    timing = fields.Selection(
+        [("now", "Send now"), ("later", "Schedule for later")],
+        default="now",
+        required=True,
+    )
+    scheduled_at = fields.Datetime(string="Send at")
+    conversion_event = fields.Char(string="Conversion event")
+    conversion_days = fields.Integer(string="Conversion window (days)", default=3)
+    campaign_id = fields.Many2one(
+        "oducustomer.campaign", readonly=True, copy=False, ondelete="restrict"
+    )
+    captured_at = fields.Datetime(
+        string="Audience selected at", readonly=True, copy=False
+    )
+    audience_size = fields.Integer(
+        string="Selected recipients", readonly=True, copy=False
+    )
+    estimate = fields.Integer(string="Estimated recipients", compute="_estimate")
+    setup_issue = fields.Char(compute="_review_issue")
+    review_timezone = fields.Char(string="Time zone", compute="_review_timezone")
+    results_at = fields.Datetime(string="Statistics updated", compute="_results")
+    pending = fields.Integer(compute="_results")
+    accepted = fields.Integer(string="SMTP accepted", compute="_results")
+    skipped = fields.Integer(compute="_results")
+    failed = fields.Integer(compute="_results")
+    unconfirmed = fields.Integer(compute="_results")
+    opened = fields.Integer(compute="_results")
+    clicked = fields.Integer(compute="_results")
+    converted = fields.Integer(compute="_results")
+
+    _campaign_once = models.Constraint(
+        "UNIQUE(campaign_id)", "A campaign belongs to one broadcast."
+    )
+    _due = models.Index("(scheduled_at, id) WHERE state='scheduled'")
+    _sending = models.Index("(campaign_id) WHERE state='sending'")
+    _managed = {"state", "campaign_id", "captured_at", "audience_size"}
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        return super().create(
+            [
+                dict(
+                    vals,
+                    state="draft",
+                    campaign_id=False,
+                    captured_at=False,
+                    audience_size=0,
+                )
+                for vals in vals_list
+            ]
+        )
+
+    def _lock(self):
+        self.check_access("write")
+        self.env.execute_query(
+            SQL(
+                "SELECT id FROM oducustomer_broadcast WHERE id IN %s ORDER BY id FOR UPDATE",
+                tuple(self.ids),
+            )
+        )
+        self.invalidate_recordset()
+
+    def write(self, vals):
+        if self:
+            self._lock()
+        if self._managed.intersection(vals) or any(b.state != "draft" for b in self):
+            raise UserError(self.env._("Only draft broadcasts can be edited."))
+        return super().write(vals)
+
+    @api.ondelete(at_uninstall=False)
+    def _unlink_only_drafts(self):
+        if self:
+            self._lock()
+        if any(b.state != "draft" for b in self):
+            raise UserError(self.env._("Only draft broadcasts can be deleted."))
+
+    @api.depends(
+        "campaign_id.revision",
+        "template_id.subject",
+        "template_id.body",
+        "template_id.block_ids.sequence",
+        "template_id.block_ids.placement",
+        "template_id.block_ids.block_id.body",
+        "preview_profile_id.name",
+    )
+    def _preview(self):
+        for broadcast in self:
+            if broadcast.campaign_id:
+                step = broadcast.campaign_id.revision[0]
+                subject, body = step["subject"], step["body"]
+            else:
+                template = broadcast.template_id
+                subject = template.subject or ""
+                body = template._composed_body() if template else ""
+            broadcast.preview_subject, broadcast.preview_body = render_email(
+                subject, body, broadcast.preview_profile_id.name or "", {}
+            )
+
+    def _audience(self):
+        domain = self.segment_id._audience_domain()
+        if self.topic_id:
+            domain &= fields.Domain("topic_ids", "in", self.topic_id.ids)
+        return domain
+
+    @api.depends("segment_id", "topic_id")
+    def _estimate(self):
+        for b in self:
+            b.estimate = (
+                self.env["oducustomer.profile"].search_count(b._audience())
+                if b.segment_id
+                else 0
+            )
+
+    def _setup_issue(self):
+        if not self.segment_id or not self.template_id:
+            return self.env._("Choose an email template and an audience segment.")
+        if self.timing == "later" and (
+            not self.scheduled_at or self.scheduled_at <= fields.Datetime.now()
+        ):
+            return self.env._("Choose a future send time.")
+        if self.frequency_count < 0 or (
+            self.frequency_count and not 1 <= self.frequency_hours <= 8760
+        ):
+            return self.env._("Check the email limit and rolling period.")
+        if self.conversion_event and not (
+            self.conversion_event.strip() and 1 <= self.conversion_days <= 365
+        ):
+            return self.env._(
+                "Choose a conversion event and a window from 1 to 365 days."
+            )
+
+        return False
+
+    @api.depends(
+        "segment_id",
+        "template_id",
+        "timing",
+        "scheduled_at",
+        "frequency_count",
+        "frequency_hours",
+        "conversion_event",
+        "conversion_days",
+    )
+    def _review_issue(self):
+        for broadcast in self:
+            broadcast.setup_issue = broadcast._setup_issue()
+
+    @api.depends_context("tz", "uid")
+    def _review_timezone(self):
+        for broadcast in self:
+            broadcast.review_timezone = (
+                self.env.context.get("tz") or self.env.user.tz or "UTC"
+            )
+
+    def action_test_email(self):
+        self.ensure_one()
+        self.check_access("write")
+        if self.state != "draft" or not self.template_id:
+            raise UserError(
+                self.env._("Choose an email template in a draft broadcast.")
+            )
+        return self.template_id._test_for_profile(self.preview_profile_id)
+
+    def action_review(self):
+        self.ensure_one()
+        self.check_access("write")
+        return dict(
+            type="ir.actions.act_window",
+            name=self.env._("Review broadcast"),
+            res_model=self._name,
+            res_id=self.id,
+            target="new",
+            views=[(self.env.ref("oducustomer.view_broadcast_review").id, "form")],
+        )
+
+    def action_confirm(self):
+        self.ensure_one()
+        self._lock()
+        if self.state == "draft":
+            if issue := self._setup_issue():
+                raise ValidationError(issue)
+            due = self.scheduled_at if self.timing == "later" else fields.Datetime.now()
+            campaign = self.env["oducustomer.campaign"].create(
+                dict(
+                    name=self.name,
+                    segment_id=self.segment_id.id,
+                    starts_at=due,
+                    topic_id=self.topic_id.id,
+                    track_engagement=self.track_engagement,
+                    step_ids=[
+                        Command.create(
+                            dict(
+                                kind="email",
+                                template_id=self.template_id.id,
+                                frequency_count=self.frequency_count,
+                                frequency_hours=self.frequency_hours,
+                                conversion_event=self.conversion_event,
+                                conversion_window=self.conversion_days,
+                                conversion_unit="days",
+                            )
+                        )
+                    ],
+                )
+            )
+            campaign._schedule(defer_audience=True)
+            super().write(
+                dict(state="scheduled", campaign_id=campaign.id, scheduled_at=due)
+            )
+        return dict(type="ir.actions.act_window_close")
+
+    def _capture_due(self):
+        self.flush_model(["state", "scheduled_at", "campaign_id"])
+        rows = self.env.execute_query(
+            SQL(
+                """
+            SELECT id FROM oducustomer_broadcast WHERE state='scheduled' AND scheduled_at <= %s
+            ORDER BY scheduled_at, id LIMIT 1 FOR UPDATE SKIP LOCKED
+        """,
+                fields.Datetime.now(),
+            )
+        )
+        if not rows:
+            return False
+        broadcast = self.browse(rows[0][0])
+        count = broadcast.campaign_id._freeze_audience(domain=broadcast._audience())
+        super(Broadcast, broadcast).write(
+            dict(
+                state="sending" if count else "complete",
+                captured_at=fields.Datetime.now(),
+                audience_size=count,
+            )
+        )
+        self.env["oducustomer.workflow.summary"]._request(broadcast.campaign_id)
+        return True
+
+    @api.depends("state", "campaign_id", "audience_size")
+    def _results(self):
+        for b in self:
+            updated, payload = (
+                self.env["oducustomer.workflow.summary"]._request(b.campaign_id)
+                if b.captured_at
+                else (False, {})
+            )
+            metrics = payload.get("emails", {}).get("1", {})
+            b.results_at = updated
+            b.accepted = metrics.get("accepted", 0)
+            b.skipped = metrics.get("skipped", 0) + payload.get("broadcast_exits", 0)
+            b.failed = metrics.get("failed", 0)
+            b.unconfirmed = metrics.get("unknown", 0)
+            b.pending = (
+                b.audience_size - b.accepted - b.skipped - b.failed - b.unconfirmed
+            )
+            b.opened = metrics.get("open", 0)
+            b.clicked = metrics.get("click", 0)
+            b.converted = metrics.get("converted", 0)
+
+    def action_recipients(self):
+        self.ensure_one()
+        self.check_access("read")
+        return dict(
+            type="ir.actions.act_window",
+            name=self.env._("Broadcast recipients"),
+            res_model="oducustomer.journey",
+            views=[(self.env.ref("oducustomer.view_broadcast_recipients").id, "list")],
+            domain=[("campaign_id", "=", self.campaign_id.id)],
+        )
+
+    def action_deliveries(self):
+        self.ensure_one()
+        self.check_access("read")
+        action = self.env["ir.actions.actions"]._for_xml_id(
+            "oducustomer.action_delivery"
+        )
+        action["domain"] = [("campaign_id", "=", self.campaign_id.id)]
+        return action
+
+
+class Campaign(models.Model):
+    _inherit = "oducustomer.campaign"
+
+    broadcast_ids = fields.One2many("oducustomer.broadcast", "campaign_id")
+
+
+class Journey(models.Model):
+    _inherit = "oducustomer.journey"
+
+    delivery_ids = fields.One2many("oducustomer.delivery", "journey_id")
+    broadcast_outcome = fields.Selection(
+        selection="_broadcast_outcomes",
+        compute="_broadcast_outcome",
+        string="Email outcome",
+    )
+
+    @api.model
+    def _broadcast_outcomes(self):
+        return (
+            self.env["oducustomer.delivery"]
+            ._fields["state"]
+            ._description_selection(self.env)
+        )
+
+    @api.depends("delivery_ids.state", "state")
+    def _broadcast_outcome(self):
+        for journey in self:
+            delivery = journey.delivery_ids[:1]
+            journey.broadcast_outcome = (
+                delivery.state
+                if delivery
+                else ("skipped" if journey.state == "exit" else "pending")
+            )
+
+
+class Delivery(models.Model):
+    _inherit = "oducustomer.delivery"
+
+    def _admission_tick(self):
+        captured = self.env["oducustomer.broadcast"].sudo()._capture_due()
+        return super()._admission_tick() or captured
+
+
+class WorkflowSummary(models.Model):
+    _inherit = "oducustomer.workflow.summary"
+
+    def _refresh(self):
+        super()._refresh()
+        b = self.campaign_id.broadcast_ids
+        if not b:
+            return
+        exits = self.env["oducustomer.journey"].search_count(
+            [
+                ("campaign_id", "=", self.campaign_id.id),
+                ("state", "=", "exit"),
+                ("delivery_ids", "=", False),
+            ]
+        )
+        self.payload = dict(self.payload, broadcast_exits=exits)
+        metrics = self.payload.get("emails", {}).get("1", {})
+        finished = exits + sum(
+            metrics.get(k, 0) for k in ("accepted", "failed", "skipped", "unknown")
+        )
+        if b.state == "sending" and finished == b.audience_size:
+            super(Broadcast, b).write({"state": "complete"})

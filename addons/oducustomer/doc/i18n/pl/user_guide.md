@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=da6f5268fe46 lang=pl -->
+<!-- i18n source=user_guide.md sha=ed3f64aab9d9 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -354,3 +354,11 @@ W szkicu otwórz **Email → Śledzenie → Cel konwersji**. Wpisz dokładną na
 Na opublikowanym schemacie **Konwersja** pokazuje liczbę różnych kontaktów, które osiągnęły cel, oraz ich odsetek wśród kontaktów, dla których serwer SMTP przyjął wiadomość na tym kroku. Kliknij licznik, aby otworzyć listę kontaktów. Podczas korzystania ze schematu usługa odświeża podsumowanie mniej więcej raz na minutę.
 
 W **Branch** lub **Wait Until** wybierz **Konkretną wiadomość**, wskaż wcześniejszy krok Email z celem i wybierz **Konwersja**. Branch sprawdza warunek, gdy kontakt dociera do kroku. Wait Until może czekać do własnego terminu. Ustaw go tak, aby obejmował interesującą Cię część okna konwersji wiadomości. Oba warunki dotyczą wybranej wiadomości w bieżącym przebiegu.
+
+## Wysyłanie jednorazowej wiadomości e-mail
+
+Otwórz Wysyłki i wybierz Nowe. Nazwij wysyłkę i wybierz lub utwórz szablon wiadomości. Wybierz kontakt, aby zobaczyć temat i treść. Wysyłka testowa do Mailpit wymaga zapisanego kontaktu testowego z adresem w domenie example.test.
+
+W zakładce Odbiorcy wybierz segment oraz opcjonalnie temat subskrypcji i limit wiadomości w okresie kroczącym. W zakładce Harmonogram wybierz wysyłkę natychmiastową lub termin w swojej strefie czasowej Odoo. W zakładce Cel możesz podać zdarzenie i liczbę dni od przyjęcia przez SMTP, w których zdarzenie liczy się jako konwersja.
+
+Wybierz Sprawdź wysyłkę, aby zobaczyć szacowaną liczbę odbiorców i ustawienia. Potwierdzenie zapisuje wersję wiadomości. W wyznaczonym terminie usługa wybiera subskrybentów z segmentu z uwzględnieniem tematu. Przed wysyłką ponownie sprawdza zgodę. Wyniki pokazują wybranych odbiorców, oczekujące wiadomości, wyniki wysyłki, otwarcia, kliknięcia i konwersje. Usługa odświeża statystyki mniej więcej co minutę. Otwórz Odbiorców, aby zobaczyć wynik dla każdego kontaktu, lub Dziennik wysyłki, aby przejrzeć poszczególne wiadomości. Powiel wysyłkę, aby przygotować kolejną.

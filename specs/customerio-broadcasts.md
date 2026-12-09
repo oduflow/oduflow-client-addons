@@ -44,3 +44,7 @@ The inspected [historical announcement](https://fly.customer.io/workspaces/19949
 3. **Additional controls.** Add CSV selection by email or external ID, pause/resume, recipient-local schedules and pacing. Then add ranked links and a click heatmap using the existing tracking stream and minute summaries. Consider daily ramp and richer broadcast experiments separately. Email-only scope and the existing public service boundary apply throughout.
 
 The first Mailpit acceptance case should schedule a message to a synthetic segment, change membership before the due time, then unsubscribe an eligible contact before dispatch. Compare captured recipients and MIME with the published content, exercise a repeated worker claim, and reconcile each outcome with the Sent list. Schedule, dispatch and reporting should share a single broadcast identifier.
+
+## First release on Odoo 20
+
+Version 20.0.1.45.0 implements the one-time email form, estimated audience and confirmation, due-time selection by segment and subscription topic, contact preview and Mailpit test, frequency limit, optional event goal, recipient outcomes and minute statistics. The email can be authored through the template picker. Scheduled times use the marketer’s Odoo time zone. CSV audiences, pausing, recipient-local schedules, pacing, click heatmaps and broadcast-specific experiments remain future work.

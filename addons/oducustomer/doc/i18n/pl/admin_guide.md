@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=523df2e74967 lang=pl -->
+<!-- i18n source=admin_guide.md sha=13137bca58d1 lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw publiczny adres HTTPS usługi w Email service. Wszystkie odnośniki modułu przeznaczone dla odbiorców korzystają z tego adresu. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -130,3 +130,5 @@ Przesyłaj zdarzenie celu z identyfikatorem kontaktu i stałym identyfikatorem z
 Jeśli Wait Until czeka na zdarzenie profilu lub konwersję wiadomości i po upływie terminu nadal nie wybiera ścieżki, sprawdź potwierdzenia przyjęcia zdarzeń. Wcześniejsze zdarzenie innego kontaktu również może opóźnić decyzję. Jeśli którakolwiek ścieżka sprawdza otwarcie lub kliknięcie, sprawdź też kolejkę śledzenia. Porównaj czas zdarzenia w aktywności kontaktu z czasem decyzji w historii przebiegu.
 
 W ustawieniach Email service limit połączeń dotyczy eksportu reakcji i przychodzących zdarzeń profilu. Przy limicie dwóch połączeń usługa może wysłać dwie partie po 32 zdarzenia, jeśli dotyczą różnych kontaktów. Zdarzenia jednego kontaktu zachowują kolejność w kolejce. W trybie wieloprocesowym Odoo ustaw wewnętrzny adres magistrali w ODOO_BUS_URL, a adres dla HTTP RPC w ODOO_URL.
+
+Jednorazowe wysyłki korzystają z istniejącej usługi pocztowej i jej wewnętrznych wywołań do doboru odbiorców i aktualizacji statystyk. Jeśli termin wysyłki minął, a pole „Czas doboru odbiorców” jest puste, sprawdź połączenie usługi z Odoo. Po dobraniu odbiorców porównaj ich liczbę z listą i sprawdź wyniki SMTP w dzienniku wysyłki. Liczba oczekujących obejmuje osoby czekające na utworzenie przebiegu lub zakończenie wysyłki.

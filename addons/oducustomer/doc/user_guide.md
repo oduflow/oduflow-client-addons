@@ -353,3 +353,11 @@ In the draft, open **Email → Tracking → Conversion goal**. Enter the exact e
 On the published diagram, **Converted** shows the number of distinct contacts who converted and their percentage among contacts whose email was accepted at this step. Click the count to see the contacts. The service refreshes the summary about once a minute while the diagram is in use.
 
 In **Branch** or **Wait Until**, select **Specific email**, choose an earlier Email step with a goal and select **Converted**. Branch checks when the contact reaches it. Wait Until can wait up to its own deadline. Set that deadline to cover the part of the email’s conversion window you want to observe. Both rules follow the selected email in the current journey.
+
+## Send a one-time email
+
+Open Broadcasts and choose New. Name the broadcast and select or create an email template. Select a contact to preview the subject and body. Send test to Mailpit accepts a subscribed test contact with an address at example.test.
+
+In Recipients, select a segment and optionally a subscription topic and rolling email limit. In Schedule, choose immediate delivery or a future time in your Odoo time zone. In Goal, optionally enter an event and the number of days after SMTP acceptance in which it counts as a conversion.
+
+Open Review broadcast to see the estimated audience and settings. Confirm send freezes the email. At the scheduled time the service selects the subscribed members of the segment and topic. A later opt-out is checked before delivery. Results shows the selected audience, pending and final outcomes, opens, clicks and conversions. The service refreshes the counts about once a minute. Open Recipients for each contact’s outcome or Delivery log for individual emails. Duplicate a broadcast to prepare another send.

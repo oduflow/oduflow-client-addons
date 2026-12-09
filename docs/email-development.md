@@ -196,6 +196,8 @@ For the claim-size comparison, group timeout visits by their Odoo transaction ti
 
 Open a draft with a four-way split. Check the manual limits of 25% and 200%, then click the percentage to restore 100%. Select Fit to width and narrow the window. All four outputs should stay visible without horizontal scrolling. Open an Email card and select a card in Copy steps mode at the fitted scale. In a published campaign, refresh the counts at a manual scale, then fit the diagram and open a branch count to inspect its contacts.
 
-## Planned one-time broadcasts
+## Verify one-time broadcasts
 
 The [Broadcasts inventory](../specs/customerio-broadcasts.md) records the current Customer.io authoring screens and results. Its first Mailpit acceptance case covers a scheduled audience change, consent at dispatch, repeated claims and reconciliation against the recipient list.
+
+In the December 9 functional check, the historical template subject was preserved after confirmation. The at-send audience contained one original member, one late joiner and a contact who subsequently unsubscribed. The service recorded two SMTP acceptances and one skipped recipient. Mailpit also captured the synthetic preview and an independent immediate send confirmed in Chrome.

@@ -270,9 +270,10 @@ class Campaign(models.Model):
             entry_event_id,
         )
 
-    def _freeze_audience(self, request_id=None):
+    def _freeze_audience(self, request_id=None, *, domain=None):
         profiles = self.env["oducustomer.profile"]
-        domain = self.segment_id._audience_domain()
+        if domain is None:
+            domain = self.segment_id._audience_domain()
         due = max(self.starts_at, fields.Datetime.now())
         sample = profiles.search(domain, order="id", limit=PAGE + 1)
         if len(sample) <= PAGE:

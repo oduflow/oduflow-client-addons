@@ -1,4 +1,5 @@
 import json
+from unittest.mock import patch
 from html import unescape
 from datetime import timedelta
 
@@ -4903,3 +4904,52 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual(
             len(c.delivery_ids.filtered(lambda d: d.profile_id == self.profile)), 1
         )
+
+    def test_broadcast_captures_due_members_once(self):
+        later = fields.Datetime.now() + timedelta(days=1)
+        broadcast = self.env["oducustomer.broadcast"].create(dict(
+            name="Release", timing="later", scheduled_at=later,
+            segment_id=self.segment.id, template_id=self.template.id,
+            preview_profile_id=self.profile.id, conversion_event="purchase",
+        ))
+        self.assertEqual(broadcast.estimate, 1)
+        self.assertEqual(broadcast.preview_subject, "Hello Alex")
+        broadcast.action_confirm()
+        campaign = broadcast.campaign_id
+        self.template.subject = "Revised"
+        self.assertEqual(broadcast.preview_subject, "Hello Alex")
+        self.assertEqual(campaign.revision[0]["conversion"]["event"], "purchase")
+        broadcast.action_confirm()
+        self.assertEqual(broadcast.campaign_id, campaign)
+        with self.assertRaises(UserError):
+            broadcast.write({"timing": "now"})
+        other = self.env["oducustomer.profile"].create(dict(
+            name="Joined later", email="joined-later@example.test",
+            external_id="broadcast-late", subscribed=True,
+        ))
+        self.segment.profile_ids = [Command.set(other.ids)]
+        broadcast._capture_due()
+        self.assertFalse(campaign.journey_ids)
+        with patch.object(fields.Datetime, "now", return_value=later):
+            self.delivery.refresh_segments()
+            self.delivery.refresh_segments()
+        self.assertEqual(campaign.journey_ids.profile_id, other)
+        self.assertEqual(broadcast.audience_size, 1)
+        self.assertEqual(broadcast.state, "sending")
+        duplicate = broadcast.copy()
+        self.assertEqual(duplicate.state, "draft")
+        self.assertFalse(duplicate.campaign_id)
+
+    def test_broadcast_empty_and_draft_guards(self):
+        broadcast = self.env["oducustomer.broadcast"].create({"name": "Empty audience"})
+        with self.assertRaises(ValidationError):
+            broadcast.action_confirm()
+        broadcast.write(dict(template_id=self.template.id, segment_id=self.segment.id,
+                             topic_id=self.env["oducustomer.topic"].create({"name": "Product"}).id))
+        self.assertEqual(broadcast.estimate, 0)
+        broadcast.action_confirm()
+        self.delivery.refresh_segments()
+        self.assertEqual(broadcast.state, "complete")
+        self.assertFalse(broadcast.campaign_id.journey_ids)
+        with self.assertRaises(UserError):
+            broadcast.unlink()

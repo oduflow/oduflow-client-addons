@@ -575,7 +575,10 @@ class Template(models.Model):
     def action_test(self):
         self.ensure_one()
         self.check_access("write")
-        profile = self.preview_profile_id
+        return self._test_for_profile(self.preview_profile_id, self.preview_journey_id)
+
+    def _test_for_profile(self, profile, sample=None):
+        self.ensure_one()
         if not profile.subscribed or not (profile.email or "").lower().endswith(
             "@example.test"
         ):
@@ -597,7 +600,6 @@ class Template(models.Model):
             )
         )
         campaign.action_schedule()
-        sample = self.preview_journey_id
         if sample:
             sample.check_access("read")
             step = campaign.revision[0]
@@ -688,6 +690,9 @@ class Campaign(models.Model):
         return super().write(values)
 
     def action_schedule(self):
+        return self._schedule()
+
+    def _schedule(self, *, defer_audience=False):
         self.ensure_one()
         self.check_access("write")
         self.env.cr.execute(
@@ -720,7 +725,7 @@ class Campaign(models.Model):
             self.segment_frequency == "each_entry" or self.exit_on_segment_leave
         ):
             self._record_segment_edges()
-        elif self.trigger in ("audience", "segment"):
+        elif self.trigger in ("audience", "segment") and not defer_audience:
             self._freeze_audience()
         self.env["oducustomer.delivery"]._wake()
 

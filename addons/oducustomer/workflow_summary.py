@@ -142,6 +142,7 @@ class Delivery(models.Model):
             """
             SELECT id, refreshed_at FROM oducustomer_workflow_summary
              WHERE requested_at >= %s OR refreshed_at IS NULL OR requested_at > refreshed_at
+                OR campaign_id IN (SELECT campaign_id FROM oducustomer_broadcast WHERE state='sending')
              ORDER BY refreshed_at NULLS FIRST, requested_at, id
              LIMIT 1 FOR UPDATE SKIP LOCKED""",
             [now - timedelta(minutes=3)],

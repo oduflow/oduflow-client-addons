@@ -1,0 +1,91 @@
+<odoo>
+    <record id="view_broadcast_list" model="ir.ui.view">
+        <field name="name">One-time email broadcasts</field>
+        <field name="model">oducustomer.broadcast</field>
+        <field name="arch" type="xml">
+            <list><field name="name"/><field name="segment_id"/><field name="template_id"/>
+                <field name="scheduled_at"/><field name="audience_size"/>
+                <field name="state" widget="badge" decoration-info="state == 'sending'" decoration-success="state == 'complete'"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_broadcast_form" model="ir.ui.view">
+        <field name="name">One-time email broadcast</field>
+        <field name="model">oducustomer.broadcast</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_review" type="object" string="Review broadcast" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_recipients" type="object" string="Recipients" invisible="not captured_at"/>
+                    <button name="action_deliveries" type="object" string="Delivery log" invisible="not captured_at"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><label for="name"/><h1><field name="name" placeholder="e.g. Product launch" readonly="state != 'draft'"/></h1></div>
+                    <notebook>
+                        <page string="Content">
+                            <group><group string="Message">
+                                <field name="template_id" options="{'no_quick_create': True}" readonly="state != 'draft'"/>
+                                <field name="track_engagement" readonly="state != 'draft'"/>
+                            </group><group string="Preview">
+                                <field name="preview_profile_id" options="{'no_create':True}" readonly="state != 'draft'"/>
+                                <button name="action_test_email" type="object" string="Send test to Mailpit" invisible="state != 'draft' or not template_id or not preview_profile_id"/>
+                            </group></group>
+                            <group string="Email preview" invisible="not template_id"><field name="preview_subject"/></group>
+                            <field name="preview_body" nolabel="1" invisible="not template_id"/>
+                        </page>
+                        <page string="Recipients">
+                            <group><group string="Audience"><field name="segment_id" readonly="state != 'draft'"/>
+                                <field name="topic_id" readonly="state != 'draft'"/></group>
+                                <group string="Frequency limit"><field name="frequency_count" readonly="state != 'draft'"/>
+                                <field name="frequency_hours" invisible="not frequency_count" readonly="state != 'draft'"/></group></group>
+                            <p class="text-muted">Subscribers are selected when sending starts. Consent is checked again before each email.</p>
+                        </page>
+                        <page string="Schedule">
+                            <group><group string="Send time"><field name="timing" widget="radio" readonly="state != 'draft'"/>
+                                <field name="scheduled_at" invisible="timing != 'later' and state == 'draft'" readonly="state != 'draft'"/>
+                            </group><group string="Audience selection" invisible="not captured_at">
+                                <field name="captured_at"/><field name="audience_size"/>
+                            </group></group>
+                        </page>
+                        <page string="Goal">
+                            <group><group string="Email conversion"><field name="conversion_event" placeholder="e.g. purchase" readonly="state != 'draft'"/>
+                                <field name="conversion_days" invisible="not conversion_event" readonly="state != 'draft'"/>
+                            </group></group>
+                            <p class="text-muted">Leave the event empty to send without a conversion goal.</p>
+                        </page>
+                        <page string="Results" invisible="state == 'draft'">
+                            <group><group string="Audience"><field name="audience_size"/><field name="captured_at"/></group>
+                                <group string="Reporting"><field name="results_at"/></group></group>
+                            <p class="text-muted" invisible="results_at">Waiting for the first service statistics update.</p>
+                            <group invisible="not results_at"><group string="Delivery">
+                                <field name="pending"/><field name="accepted"/><field name="skipped"/><field name="failed"/><field name="unconfirmed"/>
+                            </group><group string="Engagement"><field name="opened"/><field name="clicked"/><field name="converted" invisible="not conversion_event"/></group></group>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_broadcast_review" model="ir.ui.view">
+        <field name="name">Review email broadcast</field><field name="model">oducustomer.broadcast</field><field name="priority">90</field>
+        <field name="arch" type="xml"><form>
+            <div class="alert alert-warning" role="alert" invisible="not setup_issue"><field name="setup_issue" nolabel="1"/></div>
+            <group><group string="Email"><field name="name" readonly="1"/><field name="preview_subject"/><field name="track_engagement" readonly="1"/></group>
+                <group string="Recipients"><field name="segment_id" readonly="1"/><field name="topic_id" readonly="1"/><field name="estimate"/>
+                <field name="frequency_count" readonly="1" invisible="not frequency_count"/><field name="frequency_hours" readonly="1" invisible="not frequency_count"/></group></group>
+            <group><group string="Schedule"><field name="timing" readonly="1"/><field name="scheduled_at" readonly="1" invisible="timing != 'later'"/><field name="review_timezone" invisible="timing != 'later'"/></group>
+                <group string="Goal"><field name="conversion_event" readonly="1"/><field name="conversion_days" readonly="1" invisible="not conversion_event"/></group></group>
+            <footer><button name="action_confirm" invisible="setup_issue" string="Confirm send" type="object" class="btn-primary"/><button special="cancel" string="Back"/></footer>
+        </form></field>
+    </record>
+    <record id="view_broadcast_recipients" model="ir.ui.view">
+        <field name="name">Broadcast recipients</field><field name="model">oducustomer.journey</field><field name="priority">90</field>
+        <field name="arch" type="xml"><list create="0" edit="0" delete="0"><field name="profile_id"/><field name="broadcast_outcome" widget="badge"/><field name="exit_reason"/></list></field>
+    </record>
+    <record id="action_broadcast" model="ir.actions.act_window">
+        <field name="name">Broadcasts</field><field name="res_model">oducustomer.broadcast</field><field name="view_mode">list,form</field>
+    </record>
+    <record id="action_campaign" model="ir.actions.act_window"><field name="domain">[('broadcast_ids','=',False)]</field></record>
+    <menuitem id="menu_broadcast" name="Broadcasts" parent="menu_customer" action="action_broadcast" sequence="2"/>
+</odoo>

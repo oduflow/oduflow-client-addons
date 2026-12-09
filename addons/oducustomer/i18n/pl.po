@@ -114,6 +114,7 @@ msgstr "Podgląd czasu wysyłki"
 
 #. module: oducustomer
 #: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_step_form
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
 msgid "Send time"
 msgstr "Czas wysyłki"
 
@@ -343,6 +344,7 @@ msgstr "Cel konwersji"
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery__conversion_event
 #. odoo-javascript
 #: code:addons/oducustomer/static/src/performance/performance.xml:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__conversion_event
 msgid "Conversion event"
 msgstr "Zdarzenie konwersji"
 
@@ -358,6 +360,7 @@ msgstr "Jednostka czasu"
 
 #. module: oducustomer
 #: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_step_form
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
 msgid "e.g. purchase"
 msgstr "np. purchase"
 
@@ -381,6 +384,7 @@ msgstr "Dni"
 #: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_condition__metric__converted
 #: code:addons/oducustomer/static/src/workflow/designer.js:0
 #: code:addons/oducustomer/static/src/performance/performance.xml:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__converted
 msgid "Converted"
 msgstr "Konwersja"
 
@@ -594,3 +598,353 @@ msgstr "Przybliż"
 #: code:addons/oducustomer/static/src/workflow/designer.xml:0
 msgid "Fit to width"
 msgstr "Dopasuj do szerokości"
+
+#. module: oducustomer
+#: model:ir.actions.act_window,name:oducustomer.action_broadcast
+#: model:ir.ui.menu,name:oducustomer.menu_broadcast
+msgid "Broadcasts"
+msgstr "Wysyłki"
+
+#. module: oducustomer
+#: model:ir.model,name:oducustomer.model_oducustomer_broadcast
+msgid "One-time email broadcast"
+msgstr "Jednorazowa wysyłka e-mail"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__name
+msgid "Name"
+msgstr "Nazwa"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__state
+msgid "State"
+msgstr "Stan"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__state__draft
+msgid "Draft"
+msgstr "Szkic"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__state__scheduled
+msgid "Scheduled"
+msgstr "Zaplanowana"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__state__sending
+msgid "Sending"
+msgstr "Wysyłanie"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__state__complete
+msgid "Complete"
+msgstr "Zakończona"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__template_id
+msgid "Email template"
+msgstr "Szablon wiadomości"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__preview_profile_id
+msgid "Preview contact"
+msgstr "Kontakt do podglądu"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__preview_subject
+msgid "Subject"
+msgstr "Temat"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__preview_body
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Email preview"
+msgstr "Podgląd wiadomości"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__segment_id
+msgid "Audience segment"
+msgstr "Segment odbiorców"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__topic_id
+msgid "Required subscription topic"
+msgstr "Wymagany temat subskrypcji"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__frequency_count
+msgid "Maximum emails"
+msgstr "Maksymalna liczba wiadomości"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__frequency_hours
+msgid "Rolling period (hours)"
+msgstr "Okres kroczący (godziny)"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__track_engagement
+msgid "Track opens and clicks"
+msgstr "Śledź otwarcia i kliknięcia"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__timing
+msgid "Timing"
+msgstr "Termin wysyłki"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__timing__now
+msgid "Send now"
+msgstr "Wyślij teraz"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__timing__later
+msgid "Schedule for later"
+msgstr "Zaplanuj na później"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__scheduled_at
+msgid "Send at"
+msgstr "Termin wysyłki"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__conversion_days
+msgid "Conversion window (days)"
+msgstr "Okno konwersji (dni)"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__captured_at
+msgid "Audience selected at"
+msgstr "Czas doboru odbiorców"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__audience_size
+msgid "Selected recipients"
+msgstr "Wybrani odbiorcy"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__estimate
+msgid "Estimated recipients"
+msgstr "Szacowana liczba odbiorców"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__results_at
+msgid "Statistics updated"
+msgstr "Aktualizacja statystyk"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__pending
+msgid "Pending"
+msgstr "Oczekujące"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__accepted
+msgid "SMTP accepted"
+msgstr "Przyjęte przez SMTP"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__skipped
+msgid "Skipped"
+msgstr "Pominięte"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__failed
+msgid "Failed"
+msgstr "Nieudane"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__unconfirmed
+msgid "Unconfirmed"
+msgstr "Niepotwierdzone"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__opened
+msgid "Opened"
+msgstr "Otwarte"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__clicked
+msgid "Clicked"
+msgstr "Kliknięte"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast.py:0
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Review broadcast"
+msgstr "Sprawdź wysyłkę"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_review
+msgid "Recipients"
+msgstr "Odbiorcy"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Delivery log"
+msgstr "Dziennik wysyłki"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "e.g. Product launch"
+msgstr "Np. premiera produktu"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Content"
+msgstr "Treść"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Message"
+msgstr "Wiadomość"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Preview"
+msgstr "Podgląd"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Send test to Mailpit"
+msgstr "Wyślij test do Mailpit"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Audience"
+msgstr "Odbiorcy"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Frequency limit"
+msgstr "Limit częstotliwości"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Subscribers are selected when sending starts. Consent is checked again before each email."
+msgstr "Subskrybenci są wybierani na początku wysyłki. Zgoda jest sprawdzana ponownie przed każdą wiadomością."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_review
+msgid "Schedule"
+msgstr "Harmonogram"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Audience selection"
+msgstr "Dobór odbiorców"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_review
+msgid "Goal"
+msgstr "Cel"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Email conversion"
+msgstr "Konwersja wiadomości"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Leave the event empty to send without a conversion goal."
+msgstr "Pozostaw zdarzenie puste, aby wysłać bez celu konwersji."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Results"
+msgstr "Wyniki"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Reporting"
+msgstr "Raportowanie"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Waiting for the first service statistics update."
+msgstr "Oczekiwanie na pierwsze statystyki z usługi."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Delivery"
+msgstr "Wysyłka"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Engagement"
+msgstr "Zaangażowanie"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_review
+msgid "Email"
+msgstr "E-mail"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_review
+msgid "Confirm send"
+msgstr "Potwierdź wysyłkę"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_review
+msgid "Back"
+msgstr "Wstecz"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast.py:0
+msgid "Broadcast recipients"
+msgstr "Odbiorcy wysyłki"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_journey__broadcast_outcome
+msgid "Email outcome"
+msgstr "Wynik wysyłki"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast.py:0
+msgid "Only draft broadcasts can be edited."
+msgstr "Można edytować tylko szkice wysyłek."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast.py:0
+msgid "Only draft broadcasts can be deleted."
+msgstr "Można usunąć tylko szkice wysyłek."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast.py:0
+msgid "Choose an email template and an audience segment."
+msgstr "Wybierz szablon wiadomości i segment odbiorców."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast.py:0
+msgid "Choose a future send time."
+msgstr "Wybierz przyszły termin wysyłki."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast.py:0
+msgid "Check the email limit and rolling period."
+msgstr "Sprawdź limit wiadomości i okres kroczący."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast.py:0
+msgid "Choose a conversion event and a window from 1 to 365 days."
+msgstr "Podaj zdarzenie konwersji i okres od 1 do 365 dni."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast.py:0
+msgid "Choose an email template in a draft broadcast."
+msgstr "Wybierz szablon wiadomości w szkicu wysyłki."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__review_timezone
+msgid "Time zone"
+msgstr "Strefa czasowa"
