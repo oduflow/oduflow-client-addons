@@ -18,6 +18,9 @@ from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools import SQL
 
 
+DUE_JOURNEY_LIMIT = 64
+EXPIRED_WAIT_LIMIT = 256
+
 BRANCH_REPORT_KINDS = {"branch", "split", "until", "cohort", "experiment"}
 
 
@@ -1409,6 +1412,39 @@ class Delivery(models.Model):
             version=WebsocketConnectionHandler._VERSION, channel=self._channel()
         )
 
+    def _claim_due_journeys(self, now, tracking_pending_since, events_safe_before):
+        eligible = SQL("""
+            SELECT id, due, wait_deadline <= %s AS expired FROM oducustomer_journey
+             WHERE state = 'waiting' AND due <= %s
+               AND (wait_deadline IS NULL OR wait_deadline > %s
+                    OR wait_deadline < COALESCE(CASE WHEN wait_event_queue_only THEN %s::timestamp END,
+                                                %s::timestamp, 'infinity'::timestamp))
+        """, now, now, now, events_safe_before, tracking_pending_since)
+        cr = self.env.cr
+        cr.execute(SQL("%s ORDER BY due,id LIMIT %s FOR UPDATE SKIP LOCKED", eligible, DUE_JOURNEY_LIMIT))
+        head = cr.fetchall()
+        ids = [row[0] for row in head]
+        if len(head) < DUE_JOURNEY_LIMIT or not all(expired for _, _, expired in head):
+            return ids
+
+        # Extend only a continuous run of expired waits. Inspect the next rows
+        # without locking ordinary work or crossing the ingress cutoff.
+        last_id, last_due, _ = head[-1]
+        cr.execute(SQL("%s AND (due,id) > (%s,%s) ORDER BY due,id LIMIT %s",
+                       eligible, last_due, last_id, EXPIRED_WAIT_LIMIT - DUE_JOURNEY_LIMIT))
+        extra = []
+        for journey_id, _, expired in cr.fetchall():
+            if not expired:
+                break
+            extra.append(journey_id)
+        if extra:
+            cr.execute("""
+                SELECT id FROM oducustomer_journey WHERE id = ANY(%s)
+                 ORDER BY due,id FOR UPDATE SKIP LOCKED
+            """, [extra])
+            ids.extend(row[0] for row in cr.fetchall())
+        return ids
+
     @api.model
     def claim_batch(
         self, tracking_pending_since=None, include_progress=False, trace_ack=None, events_safe_before=None
@@ -1418,15 +1454,7 @@ class Delivery(models.Model):
         more_admissions = self._admission_tick() if include_progress else False
         now = fields.Datetime.now()
         deliveries = self.sudo()
-        self.env.cr.execute(
-            """SELECT id FROM oducustomer_journey WHERE state='waiting' AND due<=%s
-                    AND (wait_deadline IS NULL OR wait_deadline > %s
-                         OR wait_deadline < COALESCE(CASE WHEN wait_event_queue_only THEN %s::timestamp END,
-                                                     %s::timestamp, 'infinity'::timestamp))
-                    ORDER BY due,id LIMIT 64 FOR UPDATE SKIP LOCKED""",
-            [now, now, events_safe_before, tracking_pending_since],
-        )
-        journey_ids = [row[0] for row in self.env.cr.fetchall()]
+        journey_ids = self._claim_due_journeys(now, tracking_pending_since, events_safe_before)
         journeys = self.env["oducustomer.journey"].sudo().browse(journey_ids)
         page = _WaitPage(journeys) if len(journeys) > 1 else None
         for journey in journeys:
@@ -1535,7 +1563,7 @@ class Delivery(models.Model):
                     else {}
                 ),
                 "jobs": batch,
-                "more_due": batch_work or more_admissions or len(journey_ids) == 64,
+                "more_due": batch_work or more_admissions or len(journey_ids) >= DUE_JOURNEY_LIMIT,
             }
         return batch
 

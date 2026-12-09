@@ -2214,6 +2214,36 @@ class TestEmailCampaign(TransactionCase):
         self.delivery.claim_batch(tracking_pending_since=tracking, events_safe_before=fields.Datetime.now().isoformat())
         self.assertEqual(journey.visit_ids.filtered(lambda v: v.position == 1).outcome, "timeout")
 
+    def test_expired_wait_claim_size_and_queue_order(self):
+        campaign = self.campaign()
+        now = fields.Datetime.to_datetime("2001-01-02 12:00:00")
+        deadline = now - timedelta(seconds=1)
+        profiles = self.env["oducustomer.profile"].create([
+            dict(name=str(i), external_id=f"claim-size-{i}", email=f"claim-{i}@example.test")
+            for i in range(260)
+        ])
+        journeys = self.env["oducustomer.journey"].create([
+            dict(profile_id=p.id, campaign_id=campaign.id, state="waiting", due=deadline,
+                 wait_deadline=deadline, wait_event_queue_only=True)
+            for p in profiles
+        ])
+
+        def claim():
+            self.env.flush_all()
+            return self.delivery._claim_due_journeys(now, deadline, now)
+
+        self.assertEqual(claim(), journeys.ids[:256])
+        # A mixed-queue wait exactly at the tracking watermark stays parked.
+        journeys[95].wait_event_queue_only = False
+        self.assertEqual(claim(), (journeys[:95] + journeys[96:257]).ids)
+        journeys[95].wait_event_queue_only = True
+        # The first ordinary journey in the extension starts the next claim.
+        journeys[128].wait_deadline = False
+        self.assertEqual(claim(), journeys.ids[:128])
+        # A not-yet-expired wait in the head retains the normal 64-row cap.
+        journeys[4].wait_deadline = now + timedelta(minutes=1)
+        self.assertEqual(claim(), journeys.ids[:64])
+
     def test_overdue_wait_page_event_cutoffs_and_branch(self):
         profiles = self.env["oducustomer.profile"].create([
             dict(name=key, email=key + "@example.test", external_id=key, subscribed=True)

@@ -180,7 +180,7 @@ Open a scheduled campaign and select Workflow designer. Each step shows a waitin
 
 Next check shows the earliest scheduled check for that contact at a timer or condition. For Wait Until, Condition deadline shows the earliest timeout. A contact can leave earlier when a condition is met. An email awaiting approval, delivery or review and a batch in progress also keep their participant on the step.
 
-When many contacts reach the same Wait Until deadline, the service processes the decisions in batches. Each participant’s path shows the selected branch once its batch commits. An event received by the service at the deadline can still qualify even if Odoo records it later.
+When many contacts reach the same Wait Until deadline, the service can process up to 256 consecutive expired waits in one transaction. Each participant’s path shows the selected branch once its batch commits. An event received by the service at the deadline can still qualify even if Odoo records it later.
 
 ## See who took a branch
 

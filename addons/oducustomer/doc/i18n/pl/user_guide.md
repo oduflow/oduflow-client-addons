@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=d9e3802bf780 lang=pl -->
+<!-- i18n source=user_guide.md sha=a385f0cf0a6a lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -181,7 +181,7 @@ Otwórz zaplanowaną kampanię i wybierz Workflow designer. Na każdym kroku wid
 
 Next check pokazuje najbliższy termin sprawdzenia czasu lub warunku dla danego kontaktu. Dla Wait Until kolumna Condition deadline pokazuje najbliższy termin zakończenia oczekiwania. Kontakt może przejść dalej wcześniej po spełnieniu warunku. Uczestnik pozostaje na kroku także podczas oczekiwania na zatwierdzenie lub wysłanie wiadomości, weryfikację wyniku dostarczenia albo zakończenie aktualizacji zbiorczej.
 
-Gdy wielu kontaktom jednocześnie upływa czas oczekiwania w kroku Wait Until, usługa przetwarza decyzje partiami. Wybrana gałąź pojawia się w historii uczestnika po zatwierdzeniu partii. Zdarzenie odebrane przez usługę dokładnie w chwili upływu terminu może spełnić warunek, nawet jeśli Odoo zapisze je później.
+Gdy wielu kontaktom jednocześnie upływa czas oczekiwania w kroku Wait Until, usługa może przetworzyć w jednej transakcji do 256 kolejnych oczekiwań, których termin już upłynął. Wybrana gałąź pojawia się w historii uczestnika po zatwierdzeniu partii. Zdarzenie odebrane przez usługę dokładnie w chwili upływu terminu może spełnić warunek, nawet jeśli Odoo zapisze je później.
 
 ## Sprawdzanie, kto przeszedł daną ścieżką
 

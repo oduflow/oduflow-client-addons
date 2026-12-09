@@ -36,3 +36,5 @@ The mailbox audit paged through all 101,000 envelopes in each run and compared t
 During SMTP preparation a separate rollback-only Odoo shell transaction profiled the same 64 non-buyers on each version. The baseline made 275 SQL calls, including 128 scalar conversion checks and 128 separate ORM visit creates across the two steps. The candidate (commit 723cbcc) made 22 SQL calls and one ORM multi-create for the 128 visits. The profiled claims took 0.271 and 0.070 seconds respectively. These profiles diagnose the claim and are separate from the end-to-end measurements.
 
 [Environment, deployment and checks](../../log/2026-12-09-oducustomer-20-email.md#mass-wait-until-timeouts)
+
+The [claim-size comparison](2026-12-09-wait-claim-size.md) tests an extended page of 256 expired waits against a fresh 64-row control.
