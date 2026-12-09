@@ -1,4 +1,4 @@
-import { Component, onMounted, onWillDestroy, onWillStart, proxy, useProps } from "@odoo/owl";
+import { Component, onMounted, onWillDestroy, onWillStart, proxy, signal, useProps } from "@odoo/owl";
 import { deserializeDateTime, formatDateTime } from "@web/core/l10n/dates";
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
@@ -8,6 +8,7 @@ import { FormViewDialog } from "@web/views/view_dialogs/form_view_dialog";
 import { ControlPanel } from "@web/search/control_panel/control_panel";
 import { standardActionServiceProps } from "@web/webclient/actions/action_plugin";
 
+const ZOOM_LEVELS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2];
 const CARD = 236;
 const GUTTER = 50;
 const ROW = 116;
@@ -145,6 +146,7 @@ class WorkflowDesigner extends Component {
     static path = "email-workflow";
     static components = { ControlPanel };
     props = useProps(standardActionServiceProps);
+    viewport = signal.ref();
 
     setup() {
         this.orm = useService("orm");
@@ -152,9 +154,13 @@ class WorkflowDesigner extends Component {
         this.dialog = useService("dialog");
         this.campaign = this.props.resId || this.props.action.params?.campaign_id;
         this.props.updateActionState({ resId: this.campaign });
-        this.state = proxy({ graph: null, linking: null, busy: false, copying: false, selected: [] });
+        this.state = proxy({ graph: null, linking: null, busy: false, copying: false, selected: [], zoom: 1, viewportWidth: 0 });
         onWillStart(() => this.reload());
         onMounted(() => {
+            this.resize = new ResizeObserver(([entry]) => {
+                this.state.viewportWidth = entry.contentRect.width;
+            });
+            this.resize.observe(this.viewport());
             if (this.state.graph.draft) {
                 return;
             }
@@ -174,6 +180,7 @@ class WorkflowDesigner extends Component {
         });
         onWillDestroy(() => {
             this.destroyed = true;
+            this.resize?.disconnect();
             clearTimeout(this.timer);
         });
     }
@@ -191,6 +198,23 @@ class WorkflowDesigner extends Component {
         this.env.config.setDisplayName(data.name);
         this.state.graph = { ...data, ...arrange(data.nodes, data.draft) };
         this.state.linking = null;
+    }
+
+    get scale() {
+        const { zoom, viewportWidth, graph } = this.state;
+        return zoom ?? Math.min(1, (viewportWidth || graph.width) / graph.width);
+    }
+
+    get scaleLabel() {
+        return formatPercentage(this.scale, { digits: [16, 0] });
+    }
+
+    get smallerZoom() {
+        return ZOOM_LEVELS.findLast(level => level < this.scale);
+    }
+
+    get largerZoom() {
+        return ZOOM_LEVELS.find(level => level > this.scale);
     }
 
     get summaryTime() {

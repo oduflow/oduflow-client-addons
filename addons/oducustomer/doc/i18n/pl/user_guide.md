@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=a385f0cf0a6a lang=pl -->
+<!-- i18n source=user_guide.md sha=da6f5268fe46 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -48,6 +48,8 @@ Na karcie Preview wybierz profil testowy, aby zobaczyć kompletną wiadomość. 
 ## Scenariusze z rozgałęzieniami
 
 W wersji roboczej kampanii otwórz Workflow designer. Dodaj wiadomość, oczekiwanie lub rozgałęzienie. Kliknij kartę, aby zmienić nazwę, treść, kolejność i przejścia. Warunkiem rozgałęzienia może być zdarzenie profilu, otwarcie lub kliknięcie. Otwarcia i kliknięcia dotyczą ostatniej wiadomości przyjętej przez serwer SMTP w bieżącym przebiegu danego uczestnika. Oczekiwanie przed rozgałęzieniem daje odbiorcy czas na reakcję. Jeśli serwer nie przyjął jeszcze wiadomości lub nie odnotowano odpowiedniej reakcji, uczestnik trafia na ścieżkę No.
+
+Przyciskami plus i minus nad diagramem można przybliżyć lub oddalić widok. Kliknij wartość procentową, aby wrócić do 100%. Opcja „Dopasuj do szerokości” utrzymuje wszystkie gałęzie w widoku po zmianie szerokości okna. Funkcja działa w kampaniach roboczych i opublikowanych.
 
 Kliknij Yes lub No na karcie, a następnie wybierz późniejszą kartę albo Finish. Przycisk Next na karcie wiadomości lub oczekiwania pozwala przejść do wspólnego kroku lub zakończyć ścieżkę. Domyślnie zwykły krok prowadzi do następnego według kolejności sortowania. Przy publikacji Schedule sprawdza, czy wszystkie kroki są osiągalne, przejścia prowadzą naprzód, a obie gałęzie mają różne cele. Aby zmienić opublikowany scenariusz, zduplikuj kampanię.
 

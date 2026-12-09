@@ -162,3 +162,5 @@ Specific-email rules can match an exact destination from the message and its var
 Query Collection now offers optional Items found and Collection empty destinations. Published diagrams show each output’s distinct contacts and share, with a click through to individual passage counts.
 
 Email conversion is available on Email cards, with a named profile event and window. Branch and Wait Until can select Converted on a specific earlier email. The published count opens the converted contacts.
+
+The designer now includes manual zoom, a reset to 100% and automatic fit to width for draft and published workflows.

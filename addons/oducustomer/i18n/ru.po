@@ -564,3 +564,33 @@ msgstr "Ожидание первого отчёта сервиса."
 #: code:addons/oducustomer/static/src/tracking_queue/monitor.xml:0
 msgid "Loading queue status…"
 msgstr "Загрузка состояния очередей…"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/designer.xml:0
+msgid "Workflow zoom"
+msgstr "Масштаб схемы"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/designer.xml:0
+msgid "Zoom out"
+msgstr "Уменьшить"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/designer.xml:0
+msgid "Reset zoom"
+msgstr "Сбросить масштаб"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/designer.xml:0
+msgid "Zoom in"
+msgstr "Увеличить"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/designer.xml:0
+msgid "Fit to width"
+msgstr "По ширине"

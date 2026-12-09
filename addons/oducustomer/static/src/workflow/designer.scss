@@ -4,6 +4,9 @@
     .o_oc_tools { justify-content: space-between; border-bottom: 1px solid var(--border-color); }
     .o_oc_hint { color: #485663; font-size: .94rem; }
     .o_oc_scroll { overflow: auto; min-height: 65vh; background: #f6f7f9; border-top: 1px solid #dce1e6; }
+    .o_oc_zoom { position: sticky; top: 0; z-index: 1; padding: .375rem 1rem; background: var(--o-view-background-color, white); }
+    .o_oc_zoom .btn-group > button { min-width: 2rem; }
+    .o_oc_zoom .btn-group > .o_oc_zoom_value { min-width: 4rem; font-variant-numeric: tabular-nums; }
     .o_oc_canvas { position: relative; margin-inline: auto; }
     .o_oc_edges { position: absolute; inset: 0; pointer-events: none; }
     .o_oc_edges > path { fill: none; stroke: #82909b; stroke-width: 2; }

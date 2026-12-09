@@ -26,8 +26,20 @@
                     <button class="btn btn-link p-0" t-on-click="() => this.state.linking = null">Cancel</button>
                 </div>
                 <div class="o_oc_hint" t-elif="this.state.graph.draft and !this.state.copying">Select a step to edit it. Select an outgoing arrow to connect it.</div>
-                <div class="o_oc_scroll">
-                    <div class="o_oc_canvas" t-att-style="'width:' + this.state.graph.width + 'px;height:' + this.state.graph.height + 'px'">
+                <div class="o_oc_zoom d-flex justify-content-end align-items-center gap-2" role="group" aria-label="Workflow zoom">
+                    <div class="btn-group btn-group-sm">
+                        <button class="btn btn-secondary" type="button" aria-label="Zoom out" title="Zoom out"
+                                t-att-disabled="!this.smallerZoom" t-on-click="() => this.state.zoom = this.smallerZoom"><span aria-hidden="true">−</span></button>
+                        <button class="btn btn-secondary o_oc_zoom_value" type="button" aria-label="Reset zoom" title="Reset zoom"
+                                t-on-click="() => this.state.zoom = 1"><t t-out="this.scaleLabel"/></button>
+                        <button class="btn btn-secondary" type="button" aria-label="Zoom in" title="Zoom in"
+                                t-att-disabled="!this.largerZoom" t-on-click="() => this.state.zoom = this.largerZoom"><span aria-hidden="true">+</span></button>
+                    </div>
+                    <button class="btn btn-sm btn-secondary" type="button" t-att-class="{'active': this.state.zoom === null}"
+                            t-att-aria-pressed="this.state.zoom === null ? 'true' : 'false'" t-on-click="() => this.state.zoom = null">Fit to width</button>
+                </div>
+                <div class="o_oc_scroll" t-ref="this.viewport">
+                    <div class="o_oc_canvas" t-att-style="'width:' + this.state.graph.width + 'px;height:' + this.state.graph.height + 'px;zoom:' + this.scale">
                         <svg class="o_oc_edges" width="100%" height="100%" aria-hidden="true">
                             <defs><marker id="oc-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#758590"/></marker></defs>
                             <path t-foreach="this.state.graph.edges" t-as="e" t-key="e.key" t-att-d="e.path" t-att-class="'edge-' + e.port" marker-end="url(#oc-arrow)"/>

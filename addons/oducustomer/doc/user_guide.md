@@ -48,6 +48,8 @@ Select a test profile in Preview to see the assembled email. Send to Mailpit cap
 
 In a draft campaign, open Workflow designer. Add an email, a wait or a branch. Select a card to edit its name, content, sort order and transitions. For a branch, choose a profile event, an open or a click. Opens and clicks refer to the most recent SMTP-accepted email in this participant's current journey. A wait before the branch gives the recipient time to respond. With no accepted email or matching request, the engagement condition takes the No route.
 
+Use the plus and minus buttons above the diagram to zoom in or out. Click the percentage to return to 100%. Fit to width keeps all branches within the available width as the window changes. These controls are available in draft and published campaigns.
+
 Click Yes or No on the card, then click a later card or Finish. Use Next on an email or wait to connect it to a shared continuation or finish that path. An ordinary step follows the next step in sort order by default. Schedule checks that every step is reachable, transitions go forward, and the two branch destinations differ. To revise a published workflow, duplicate the campaign.
 
 Open Participants and select View path. The path shows the visited steps, decision times and Yes or No outcomes. Each decision is evaluated once. A later tracking request updates engagement metrics and leaves the participant on the chosen route.
