@@ -43,3 +43,18 @@ While the 100k tracking queue drained, successive saved summary timestamps were 
 The revised SQL uses independent grouped delivery and engagement counts in a single UNION ALL statement. The engagement arm uses an inner join, allowing PostgreSQL to look up deliveries for positive trackers. In a separate transaction on the completed 100k database, we saved the hit counts, zeroed them, ran ANALYZE, then restored them to reproduce the stale estimate. In that transaction the old aggregate took 28.013 s, the revised aggregate took 52.441 ms and the bidirectional comparison returned zero discrepancies. The transaction was rolled back. Two full worker summary recomputations that wrote a snapshot took 0.469 s and 0.338 s and returned the same complete payload.
 
 The new on-demand period comparison used this same campaign in the marketer's security context. With the fixture's initial claim times set to its synthetic send time in a rolled-back transaction, the report returned 100,000 distinct offer recipients, 1,000 conversions and 1,000 receipt recipients in 202 ms. A separate three-person campaign went through the normal scheduler and SMTP path. Chrome showed one converted contact out of three for the initial offer and one out of one for the second offer. Mailpit held the seven expected messages.
+
+## Replay with the revised summary
+
+After all original journeys finished, the same service and 100k database received 10,000 more opens and 2,000 more clicks on previously untouched tokens. We kept the default single RPC connection and 250-target / five-second export. This replay isolated tracking and summary work from purchase processing and workflow timeouts. Its tracking queue drained in 242.57 s from burst start. The oldest request observed was 238.18 s. There were no summary retries during this replay.
+
+| Saved snapshot, UTC | Distinct opens | Distinct clicks | Converted |
+| --- | ---: | ---: | ---: |
+| 10:09:41 | 10,000 | 2,000 | 1,000 |
+| 10:10:41 | 12,500 | 2,500 | 1,000 |
+| 10:11:41 | 14,792 | 2,958 | 1,000 |
+| 10:12:41 | 17,292 | 3,458 | 1,000 |
+| 10:13:42 | 19,792 | 3,958 | 1,000 |
+| 10:14:43 | 20,000 | 4,000 | 1,000 |
+
+All five observed refresh intervals were 60–61 seconds. A final independent count confirmed exactly 20,000 open tokens and 4,000 click tokens, each with one hit, and all 100,000 journeys still completed. A remaining optimization is to gate expired waits by the kind of evidence the condition needs, while preserving deadlines and the priority of competing paths.
