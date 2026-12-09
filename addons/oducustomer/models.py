@@ -1291,6 +1291,7 @@ class Delivery(models.Model):
     )
     journey_id = fields.Many2one("oducustomer.journey", ondelete="restrict")
     step_sequence = fields.Integer()
+    _journey_step = models.Index("(journey_id, step_sequence) WHERE journey_id IS NOT NULL")
     subject = fields.Char(required=True)
     body = fields.Html(required=True)
     due = fields.Datetime(required=True, index=True)
