@@ -305,7 +305,10 @@ class Delivery(models.Model):
     def _admission_tick(self):
         cr = self.env.cr
         cr.execute(
-            "SELECT id,campaign_id,request_id,due,members FROM oducustomer_admission_page ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED"
+            """SELECT id,campaign_id,request_id,due,members FROM oducustomer_admission_page p
+               WHERE NOT EXISTS (SELECT 1 FROM oducustomer_broadcast b
+                                 WHERE b.campaign_id=p.campaign_id AND b.state='paused')
+               ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED"""
         )
         page = cr.fetchone()
         campaigns = self.env["oducustomer.campaign"].sudo()

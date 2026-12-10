@@ -16,9 +16,11 @@
             <form>
                 <header>
                     <button name="action_review" type="object" string="Review broadcast" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_pause" type="object" string="Pause sending" invisible="state not in ['scheduled', 'sending']"/>
+                    <button name="action_resume" type="object" string="Resume sending" class="btn-primary" invisible="state != 'paused'"/>
                     <button name="action_recipients" type="object" string="Recipients" invisible="not captured_at"/>
                     <button name="action_deliveries" type="object" string="Delivery log" invisible="not captured_at"/>
-                    <field name="state" widget="statusbar"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,scheduled,sending,complete"/>
                 </header>
                 <sheet>
                     <div class="oe_title"><label for="name"/><h1><field name="name" placeholder="e.g. Product launch" readonly="state != 'draft'"/></h1></div>

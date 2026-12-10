@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=ed3f64aab9d9 lang=pl -->
+<!-- i18n source=user_guide.md sha=caff8f60a9bd lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -362,3 +362,5 @@ Otwórz Wysyłki i wybierz Nowe. Nazwij wysyłkę i wybierz lub utwórz szablon 
 W zakładce Odbiorcy wybierz segment oraz opcjonalnie temat subskrypcji i limit wiadomości w okresie kroczącym. W zakładce Harmonogram wybierz wysyłkę natychmiastową lub termin w swojej strefie czasowej Odoo. W zakładce Cel możesz podać zdarzenie i liczbę dni od przyjęcia przez SMTP, w których zdarzenie liczy się jako konwersja.
 
 Wybierz Sprawdź wysyłkę, aby zobaczyć szacowaną liczbę odbiorców i ustawienia. Potwierdzenie zapisuje wersję wiadomości. W wyznaczonym terminie usługa wybiera subskrybentów z segmentu z uwzględnieniem tematu. Przed wysyłką ponownie sprawdza zgodę. Wyniki pokazują wybranych odbiorców, oczekujące wiadomości, wyniki wysyłki, otwarcia, kliknięcia i konwersje. Usługa odświeża statystyki mniej więcej co minutę. Otwórz Odbiorców, aby zobaczyć wynik dla każdego kontaktu, lub Dziennik wysyłki, aby przejrzeć poszczególne wiadomości. Powiel wysyłkę, aby przygotować kolejną.
+
+Wybierz Wstrzymaj wysyłkę w zaplanowanej lub trwającej wysyłce. Przed doborem odbiorców wznowienie zachowuje pierwotny termin i wybiera aktualnych subskrybentów, gdy termin nadejdzie lub już minął. Po dobraniu odbiorców przycisk Wznów wysyłkę kontynuuje wysyłkę do pozostałych osób z zapisanej listy. Wiadomości już zatwierdzone do wysłania przez SMTP mogą zostać wysłane podczas przerwy.

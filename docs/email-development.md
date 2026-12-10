@@ -201,3 +201,5 @@ Open a draft with a four-way split. Check the manual limits of 25% and 200%, the
 The [Broadcasts inventory](../specs/customerio-broadcasts.md) records the current Customer.io authoring screens and results. Its first Mailpit acceptance case covers a scheduled audience change, consent at dispatch, repeated claims and reconciliation against the recipient list.
 
 In the December 9 functional check, the historical template subject was preserved after confirmation. The at-send audience contained one original member, one late joiner and a contact who subsequently unsubscribed. The service recorded two SMTP acceptances and one skipped recipient. Mailpit also captured the synthetic preview and an independent immediate send confirmed in Chrome.
+
+For broadcast pause acceptance, hold two synthetic journeys until the first reaches Mailpit. Pause from the form, make both journeys due and poll. Verify the single original capture, resume and reconcile exactly one personalized envelope per contact.

@@ -4953,3 +4953,30 @@ class TestEmailCampaign(TransactionCase):
         self.assertFalse(broadcast.campaign_id.journey_ids)
         with self.assertRaises(UserError):
             broadcast.unlink()
+
+    def test_broadcast_pause_before_capture_and_after_claim(self):
+        broadcast = self.env["oducustomer.broadcast"].create(dict(
+            name="Pause", template_id=self.template.id, segment_id=self.segment.id,
+        ))
+        broadcast.action_confirm()
+        broadcast.action_pause()
+        self.delivery.refresh_segments()
+        self.assertFalse(broadcast.captured_at)
+        broadcast.action_resume()
+        jobs = self.delivery.claim_batch(include_progress=True)["jobs"]
+        job, = jobs
+        broadcast.action_pause()
+        self.assertFalse(self.delivery.authorize_send(job["id"], job["claim"]))
+        self.assertEqual(self.delivery.claim_batch(), [])
+        self.segment.profile_ids = [Command.clear()]
+        broadcast.action_resume()
+        broadcast.action_resume()
+        resumed, = self.delivery.claim_batch()
+        self.assertEqual(resumed["id"], job["id"])
+        self.assertFalse(self.delivery.authorize_send(job["id"], job["claim"]))
+        self.assertTrue(self.delivery.authorize_send(resumed["id"], resumed["claim"]))
+        broadcast.action_pause()
+        self.delivery.finish(resumed["id"], resumed["claim"], "accepted")
+        broadcast.action_resume()
+        self.assertFalse(self.delivery.claim_batch())
+        self.assertEqual(broadcast.audience_size, 1)

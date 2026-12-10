@@ -948,3 +948,18 @@ msgstr "Выберите шаблон письма в черновике рас�
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__review_timezone
 msgid "Time zone"
 msgstr "Часовой пояс"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Pause sending"
+msgstr "Приостановить отправку"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Resume sending"
+msgstr "Возобновить отправку"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__state__paused
+msgid "Paused"
+msgstr "На паузе"

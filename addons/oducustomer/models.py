@@ -1421,6 +1421,8 @@ class Delivery(models.Model):
         eligible = SQL("""
             SELECT id, due, wait_deadline <= %s AS expired FROM oducustomer_journey
              WHERE state = 'waiting' AND due <= %s
+               AND NOT EXISTS (SELECT 1 FROM oducustomer_broadcast b
+                    WHERE b.campaign_id=oducustomer_journey.campaign_id AND b.state='paused')
                AND (wait_deadline IS NULL OR wait_deadline > %s
                     OR wait_deadline < COALESCE(CASE WHEN wait_event_queue_only THEN %s::timestamp END,
                                                 %s::timestamp, 'infinity'::timestamp))
@@ -1511,6 +1513,8 @@ class Delivery(models.Model):
             """
             SELECT d.id FROM oducustomer_delivery d
             WHERE d.state='pending' AND d.due <= %s
+              AND NOT EXISTS (SELECT 1 FROM oducustomer_broadcast b
+                               WHERE b.campaign_id=d.campaign_id AND b.state='paused')
               AND NOT EXISTS (SELECT 1 FROM oducustomer_delivery prior
                                WHERE prior.campaign_id=d.campaign_id AND prior.profile_id=d.profile_id
                                  AND prior.journey_id IS NOT DISTINCT FROM d.journey_id AND prior.id < d.id
@@ -1576,14 +1580,21 @@ class Delivery(models.Model):
     def authorize_send(self, delivery_id, claim):
         self._worker()
         self.flush_model()
+        # Lock the broadcast against Pause until this authorization commits.
         self.env.cr.execute(
-            """SELECT id FROM oducustomer_delivery WHERE id=%s AND claim=%s
-                               AND state='claimed' FOR UPDATE""",
+            """SELECT (SELECT b.state FROM oducustomer_broadcast b
+                        WHERE b.campaign_id=d.campaign_id FOR SHARE)
+                 FROM oducustomer_delivery d
+                WHERE d.id=%s AND d.claim=%s AND d.state='claimed' FOR UPDATE OF d""",
             [delivery_id, claim],
         )
-        if not self.env.cr.fetchone():
+        row = self.env.cr.fetchone()
+        if not row:
             return False
         delivery = self.sudo().browse(delivery_id)
+        if row[0] == "paused":
+            delivery.write({"state": "pending", "claim": False, "claimed_at": False})
+            return False
         if delivery.journey_id._stop_for_segment_exit(lock=True):
             return False
         if (

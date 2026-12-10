@@ -16,6 +16,7 @@ class Broadcast(models.Model):
             ("draft", "Draft"),
             ("scheduled", "Scheduled"),
             ("sending", "Sending"),
+            ("paused", "Paused"),
             ("complete", "Complete"),
         ],
         default="draft",
@@ -249,6 +250,21 @@ class Broadcast(models.Model):
                 dict(state="scheduled", campaign_id=campaign.id, scheduled_at=due)
             )
         return dict(type="ir.actions.act_window_close")
+
+    def action_pause(self):
+        self.ensure_one()
+        self._lock()
+        if self.state in ("scheduled", "sending"):
+            super().write({"state": "paused"})
+            self.flush_recordset(["state"])
+
+    def action_resume(self):
+        self.ensure_one()
+        self._lock()
+        if self.state == "paused":
+            super().write({"state": "sending" if self.captured_at else "scheduled"})
+            self.flush_recordset(["state"])
+            self.env["oducustomer.delivery"]._wake()
 
     def _capture_due(self):
         self.flush_model(["state", "scheduled_at", "campaign_id"])

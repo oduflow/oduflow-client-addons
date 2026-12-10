@@ -131,3 +131,5 @@ For a Wait Until based on a profile event or email conversion, check the incomin
 In Email service, the connection limit applies to tracking exports and queued profile events. With a limit of two, the service can send two batches of up to 32 events each when they belong to different contacts. Requests for the same contact keep their queue order. For prefork Odoo, use ODOO_BUS_URL for the internal evented origin and ODOO_URL for HTTP RPC.
 
 One-time broadcasts use the existing email service and its private admission and reporting calls. If a scheduled broadcast is overdue and Audience selected at is empty, check the service connection to Odoo. Once an audience is selected, compare its size with the recipient list and use the delivery log to investigate SMTP outcomes. Pending includes selected contacts waiting for admission or delivery.
+
+An authorized SMTP batch may finish after a pause. A paused broadcast with an audience keeps its pending work across service restarts.
