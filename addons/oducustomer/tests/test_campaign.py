@@ -1,3 +1,4 @@
+import base64
 import json
 from unittest.mock import patch
 from html import unescape
@@ -4904,6 +4905,41 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual(
             len(c.delivery_ids.filtered(lambda d: d.profile_id == self.profile)), 1
         )
+
+    def test_broadcast_csv_preview_and_apply(self):
+        broadcast = self.env["oducustomer.broadcast"].create(
+            dict(name="CSV audience", segment_id=self.segment.id, template_id=self.template.id)
+        )
+        self.env["oducustomer.profile"].create([
+            dict(name=key, external_id=key, email="shared@example.test")
+            for key in ("shared-1", "shared-2")
+        ])
+        wizard = self.env["oducustomer.broadcast.csv"].create(dict(
+            broadcast_id=broadcast.id,
+            file_data=base64.b64encode(
+                b"\xef\xbb\xbfemail,note\r\n ALEX@example.test ,first\r\n"
+                b"alex@example.test,repeat\r\nshared@example.test,two\r\nnobody@example.test,absent"
+            ).decode(),
+        ))
+        wizard.action_preview()
+        self.assertEqual((wizard.matched, wizard.eligible, wizard.repeated,
+                          wizard.missing, wizard.ambiguous), (1, 1, 1, 1, 1))
+        self.assertEqual(wizard.profile_ids, self.profile)
+        self.assertEqual(broadcast.segment_id, self.segment)
+        for invalid in ("email,external_id\nfoo,bar", "id\n", "email,note\n,empty"):
+            wizard.file_data = base64.b64encode(invalid.encode()).decode()
+            with self.assertRaises(ValidationError):
+                wizard.action_preview()
+            with self.assertRaises(UserError):
+                wizard.action_apply()
+        broadcast.topic_id = self.env["oducustomer.topic"].create({"name": "CSV topic"})
+        wizard.file_data = base64.b64encode(b"id;note\nalex-test;yes\nAlex-test;no").decode()
+        wizard.action_preview()
+        self.assertEqual((wizard.matched, wizard.eligible, wizard.missing), (1, 0, 1))
+        wizard.action_apply()
+        self.assertNotEqual(broadcast.segment_id, self.segment)
+        self.assertEqual(broadcast.segment_id.profile_ids, self.profile)
+        self.assertEqual(broadcast.estimate, 0)
 
     def test_broadcast_captures_due_members_once(self):
         later = fields.Datetime.now() + timedelta(days=1)

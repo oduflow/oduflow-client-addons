@@ -204,6 +204,15 @@ class Broadcast(models.Model):
             )
         return self.template_id._test_for_profile(self.preview_profile_id)
 
+    def action_csv_recipients(self):
+        self.ensure_one()
+        self.check_access("write")
+        if self.state != "draft":
+            raise UserError(self.env._("Only draft broadcasts can be edited."))
+        return dict(type="ir.actions.act_window", res_model="oducustomer.broadcast.csv",
+                    name=self.env._("Select CSV recipients"), views=[(False, "form")], target="new",
+                    context={"default_broadcast_id": self.id})
+
     def action_review(self):
         self.ensure_one()
         self.check_access("write")

@@ -50,3 +50,5 @@ The first Mailpit acceptance case should schedule a message to a synthetic segme
 Version 20.0.1.45.0 implements the one-time email form, estimated audience and confirmation, due-time selection by segment and subscription topic, contact preview and Mailpit test, frequency limit, optional event goal, recipient outcomes and minute statistics. The email can be authored through the template picker. Scheduled times use the marketer’s Odoo time zone. CSV audiences, pausing, recipient-local schedules, pacing, click heatmaps and broadcast-specific experiments remain future work.
 
 Version 20.0.1.46.0 adds pause and resume before and after audience selection. The captured audience and completed outcomes survive resumption.
+
+Version 20.0.1.47.0 adds reviewed CSV selection by email or external ID in Recipients. The importer selects existing profiles, reports ambiguous and unknown keys, and saves the reviewed matches as a manual segment for the draft.

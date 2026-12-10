@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=caff8f60a9bd lang=pl -->
+<!-- i18n source=user_guide.md sha=af30a96feb54 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -364,3 +364,7 @@ W zakładce Odbiorcy wybierz segment oraz opcjonalnie temat subskrypcji i limit 
 Wybierz Sprawdź wysyłkę, aby zobaczyć szacowaną liczbę odbiorców i ustawienia. Potwierdzenie zapisuje wersję wiadomości. W wyznaczonym terminie usługa wybiera subskrybentów z segmentu z uwzględnieniem tematu. Przed wysyłką ponownie sprawdza zgodę. Wyniki pokazują wybranych odbiorców, oczekujące wiadomości, wyniki wysyłki, otwarcia, kliknięcia i konwersje. Usługa odświeża statystyki mniej więcej co minutę. Otwórz Odbiorców, aby zobaczyć wynik dla każdego kontaktu, lub Dziennik wysyłki, aby przejrzeć poszczególne wiadomości. Powiel wysyłkę, aby przygotować kolejną.
 
 Wybierz Wstrzymaj wysyłkę w zaplanowanej lub trwającej wysyłce. Przed doborem odbiorców wznowienie zachowuje pierwotny termin i wybiera aktualnych subskrybentów, gdy termin nadejdzie lub już minął. Po dobraniu odbiorców przycisk Wznów wysyłkę kontynuuje wysyłkę do pozostałych osób z zapisanej listy. Wiadomości już zatwierdzone do wysłania przez SMTP mogą zostać wysłane podczas przerwy.
+
+W wersji roboczej otwórz **Odbiorcy → Wybierz z CSV**. Prześlij plik UTF-8 z jedną kolumną identyfikatora o nazwie `email` lub `external_id` (alias `id` również oznacza identyfikator zewnętrzny). Wielkość liter ma znaczenie dla identyfikatorów zewnętrznych. Przy dopasowaniu adresów e-mail jest pomijana. **Sprawdź dopasowania** pokazuje nazwy kontaktów i wyniki dla pierwszych 100 wierszy oraz podsumowanie całego pliku. Adres przypisany do kilku profili jest niejednoznaczny. Brak dopasowania, niejednoznaczność i powtórzenia nie dodają odbiorców.
+
+**Użyj dopasowanych kontaktów** tworzy segment ręczny i wybiera go dla tej wysyłki. Anulowanie zachowuje poprzednią grupę odbiorców. Liczba subskrybentów uwzględnia wybrany temat w chwili podglądu. Usługa ponownie sprawdza zgodę przy wysyłce.

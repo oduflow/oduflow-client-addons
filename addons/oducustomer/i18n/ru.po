@@ -963,3 +963,119 @@ msgstr "Возобновить отправку"
 #: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__state__paused
 msgid "Paused"
 msgstr "На паузе"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Select from CSV"
+msgstr "Выбрать из CSV"
+
+#. module: oducustomer
+#: code:addons/oducustomer/broadcast_csv.py:0
+#: code:addons/oducustomer/broadcast.py:0
+msgid "Select CSV recipients"
+msgstr "Выбор получателей из CSV"
+
+#. module: oducustomer
+#: model:ir.model,name:oducustomer.model_oducustomer_broadcast_csv
+msgid "Broadcast CSV recipients"
+msgstr "Получатели рассылки из CSV"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_csv__file_data
+msgid "CSV file"
+msgstr "Файл CSV"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_csv__matched
+msgid "Matched contacts"
+msgstr "Найдено контактов"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_csv__eligible
+msgid "Currently subscribed for this send"
+msgstr "С подпиской на эту рассылку"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_csv__repeated
+msgid "Repeated rows"
+msgstr "Повторные строки"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_csv__missing
+msgid "Unknown values"
+msgstr "Без совпадений"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_csv__ambiguous
+msgid "Ambiguous values"
+msgstr "Неоднозначные совпадения"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_csv__details
+msgid "Preview (first 100 rows)"
+msgstr "Предпросмотр (первые 100 строк)"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_csv
+msgid "Upload a UTF-8 CSV with an email or external_id column. Applying the preview selects a new manual segment for this broadcast."
+msgstr "Загрузите CSV в UTF-8 со столбцом email или external_id. При подтверждении найденные контакты образуют новый ручной сегмент для этой рассылки."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_csv
+msgid "Preview matches"
+msgstr "Проверить совпадения"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_csv
+msgid "Use matched contacts"
+msgstr "Использовать найденные контакты"
+
+#. module: oducustomer
+#: code:addons/oducustomer/broadcast_csv.py:0
+msgid "Repeated"
+msgstr "Повтор"
+
+#. module: oducustomer
+#: code:addons/oducustomer/broadcast_csv.py:0
+msgid "Unknown"
+msgstr "Не найдено"
+
+#. module: oducustomer
+#: code:addons/oducustomer/broadcast_csv.py:0
+msgid "Ambiguous"
+msgstr "Несколько контактов"
+
+#. module: oducustomer
+#: code:addons/oducustomer/broadcast_csv.py:0
+msgid "Upload a UTF-8 CSV file."
+msgstr "Загрузите файл CSV в кодировке UTF-8."
+
+#. module: oducustomer
+#: code:addons/oducustomer/broadcast_csv.py:0
+msgid "Include exactly one identifier column: email, external_id or id."
+msgstr "Оставьте ровно один столбец идентификаторов: email, external_id или id."
+
+#. module: oducustomer
+#: code:addons/oducustomer/broadcast_csv.py:0
+msgid "Invalid identifier or column count on CSV line %s."
+msgstr "Некорректный идентификатор или число столбцов в строке CSV %s."
+
+#. module: oducustomer
+#: code:addons/oducustomer/broadcast_csv.py:0
+msgid "Invalid CSV near line %s."
+msgstr "Ошибка формата CSV около строки %s."
+
+#. module: oducustomer
+#: code:addons/oducustomer/broadcast_csv.py:0
+msgid "The CSV contains no recipients."
+msgstr "В файле CSV нет получателей."
+
+#. module: oducustomer
+#: code:addons/oducustomer/broadcast_csv.py:0
+msgid "Preview matching contacts for a draft broadcast first."
+msgstr "Сначала проверьте совпадения в черновике рассылки."
+
+#. module: oducustomer
+#: code:addons/oducustomer/broadcast_csv.py:0
+msgid "%s · CSV"
+msgstr "%s · CSV"

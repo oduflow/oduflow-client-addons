@@ -38,6 +38,7 @@
                         </page>
                         <page string="Recipients">
                             <group><group string="Audience"><field name="segment_id" readonly="state != 'draft'"/>
+                                <button name="action_csv_recipients" string="Select from CSV" type="object" invisible="state != 'draft'"/>
                                 <field name="topic_id" readonly="state != 'draft'"/></group>
                                 <group string="Frequency limit"><field name="frequency_count" readonly="state != 'draft'"/>
                                 <field name="frequency_hours" invisible="not frequency_count" readonly="state != 'draft'"/></group></group>
@@ -90,4 +91,19 @@
     </record>
     <record id="action_campaign" model="ir.actions.act_window"><field name="domain">[('broadcast_ids','=',False)]</field></record>
     <menuitem id="menu_broadcast" name="Broadcasts" parent="menu_customer" action="action_broadcast" sequence="2"/>
+    <record id="view_broadcast_csv" model="ir.ui.view">
+        <field name="name">Select CSV recipients</field><field name="model">oducustomer.broadcast.csv</field>
+        <field name="arch" type="xml"><form>
+            <field name="reviewed" invisible="1"/><field name="broadcast_id" invisible="1" force_save="1"/>
+            <field name="filename" invisible="1"/>
+            <group><field name="file_data" filename="filename" readonly="reviewed"/></group>
+            <p class="text-muted" invisible="reviewed">Upload a UTF-8 CSV with an email or external_id column. Applying the preview selects a new manual segment for this broadcast.</p>
+            <group invisible="not reviewed"><group><field name="matched"/><field name="eligible"/></group>
+                <group><field name="repeated"/><field name="missing"/><field name="ambiguous"/></group></group>
+            <group invisible="not reviewed"><field name="details"/></group>
+            <footer><button string="Preview matches" type="object" name="action_preview" class="btn-primary" invisible="reviewed"/>
+            <button string="Use matched contacts" type="object" name="action_apply" class="btn-primary" invisible="not reviewed or not matched"/>
+            <button special="cancel" string="Cancel"/></footer>
+        </form></field>
+    </record>
 </odoo>
