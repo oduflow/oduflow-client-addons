@@ -1,4 +1,4 @@
-from datetime import datetime, time, timedelta
+from datetime import UTC, datetime, time, timedelta
 
 from odoo import Command, api, fields, models
 from odoo.exceptions import UserError, ValidationError
@@ -44,6 +44,12 @@ class Broadcast(models.Model):
     frequency_count = fields.Integer(string="Maximum emails")
     frequency_hours = fields.Integer(string="Rolling period (hours)", default=24)
     track_engagement = fields.Boolean(string="Track opens and clicks", default=True)
+    emails_per_minute = fields.Integer(string="Emails per minute", default=0)
+    pace_buckets = fields.Json(readonly=True, copy=False, groups="base.group_system")
+    pace_resume_at = fields.Datetime(readonly=True, copy=False)
+    _positive_send_rate = models.Constraint(
+        "CHECK(emails_per_minute >= 0)", "Emails per minute must be zero or greater."
+    )
     timing = fields.Selection(
         [("now", "Send now"), ("later", "Schedule for later"),
          ("local", "Schedule in each recipient’s time zone")],
@@ -86,14 +92,14 @@ class Broadcast(models.Model):
     )
     _due = models.Index("(scheduled_at, id) WHERE state='scheduled'")
     _sending = models.Index("(campaign_id) WHERE state='sending'")
-    _managed = {"state", "campaign_id", "captured_at", "audience_size"}
+    _managed = {"state", "campaign_id", "captured_at", "audience_size", "pace_buckets", "pace_resume_at"}
 
     @api.model_create_multi
     def create(self, vals_list):
         return super().create(
             [
                 dict(
-                    vals,
+                    {k: v for k, v in vals.items() if k not in self._managed},
                     state="draft",
                     campaign_id=False,
                     captured_at=False,
@@ -288,6 +294,23 @@ class Broadcast(models.Model):
                 dict(state="scheduled", campaign_id=campaign.id, scheduled_at=due)
             )
         return dict(type="ir.actions.act_window_close")
+
+    def _reserve_send_slot(self, now):
+        """The caller holds the capped broadcast row lock through SMTP authorization."""
+        if self.pace_resume_at and self.pace_resume_at > now:
+            return False
+        second = int(now.replace(tzinfo=UTC).timestamp())
+        # UTC seconds round down. Keep the last bucket until every reservation
+        # in it is at least 60 seconds old, including one made near its end.
+        buckets = {int(k): n for k, n in (self.pace_buckets or {}).items()
+                   if int(k) + 61 > second}
+        buckets[second] = buckets.get(second, 0) + 1
+        resume = False
+        if sum(buckets.values()) >= self.emails_per_minute:
+            resume = datetime.fromtimestamp(min(buckets) + 61, UTC).replace(tzinfo=None)
+        super().write({"pace_buckets": {str(k): n for k, n in buckets.items()},
+                       "pace_resume_at": resume})
+        return True
 
     def action_pause(self):
         self.ensure_one()

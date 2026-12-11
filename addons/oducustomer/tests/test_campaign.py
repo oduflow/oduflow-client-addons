@@ -5027,6 +5027,50 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual(duplicate.state, "draft")
         self.assertFalse(duplicate.campaign_id)
 
+    def test_broadcast_rolling_send_limit(self):
+        extra = self.env["oducustomer.profile"].create([
+            dict(name=key, external_id=key, email=key + "@example.test", subscribed=True)
+            for key in ("rate-two", "rate-three", "rate-four")
+        ])
+        self.segment.profile_ids = [Command.link(p.id) for p in extra]
+        broadcast = self.env["oducustomer.broadcast"].create(dict(
+            name="Paced", template_id=self.template.id, segment_id=self.segment.id, emails_per_minute=2,
+        ))
+        start = fields.Datetime.now()
+        def clock(seconds):
+            return patch.object(fields.Datetime, "now", return_value=start + timedelta(seconds=seconds))
+
+        with clock(0):
+            broadcast.action_confirm()
+            jobs = self.delivery.claim_batch(include_progress=True)["jobs"]
+            first, second, third, fourth = jobs
+            self.assertTrue(self.delivery.authorize_send(first["id"], first["claim"]))
+            self.assertFalse(self.delivery.authorize_send(first["id"], first["claim"]))
+        with clock(30):
+            claims = [dict(id=j["id"], claim=j["claim"]) for j in (second, third, fourth)]
+            self.assertEqual(self.delivery.authorize_batch(claims), [second["id"]])
+            self.assertFalse(self.delivery.claim_batch())
+            broadcast.action_pause()
+            broadcast.action_resume()
+            self.assertFalse(self.delivery.claim_batch())
+        with clock(59):
+            self.assertFalse(self.delivery.claim_batch())
+        with clock(61):
+            remaining = self.delivery.claim_batch()
+            self.assertEqual([j["id"] for j in remaining], [third["id"], fourth["id"]])
+            self.assertFalse(self.delivery.authorize_send(third["id"], third["claim"]))
+            self.assertEqual(self.delivery.authorize_batch(remaining), [third["id"]])
+        with clock(90):
+            self.assertFalse(self.delivery.claim_batch())
+        with clock(91):
+            last, = self.delivery.claim_batch()
+            self.assertEqual(last["id"], fourth["id"])
+            self.assertTrue(self.delivery.authorize_send(last["id"], last["claim"]))
+        duplicate = broadcast.copy()
+        self.assertEqual(duplicate.emails_per_minute, 2)
+        self.assertFalse(duplicate.pace_resume_at)
+        self.assertFalse(duplicate.pace_buckets)
+
     def test_broadcast_empty_and_draft_guards(self):
         broadcast = self.env["oducustomer.broadcast"].create({"name": "Empty audience"})
         with self.assertRaises(ValidationError):

@@ -54,3 +54,5 @@ Version 20.0.1.46.0 adds pause and resume before and after audience selection. T
 Version 20.0.1.47.0 adds reviewed CSV selection by email or external ID in Recipients. The importer selects existing profiles, reports ambiguous and unknown keys, and saves the reviewed matches as a manual segment for the draft.
 
 Version 20.0.1.48.0 adds recipient-local date and time with a configurable fallback zone. Audience membership and UTC deadlines are frozen at the first worker capture, starting at the UTC+14 boundary.
+
+Version 20.0.1.49.0 adds a shared rolling limit on SMTP authorizations per broadcast. The Schedule tab sets the rate, Review shows the selected cap, and overflow waits for capacity.

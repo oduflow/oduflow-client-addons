@@ -1125,3 +1125,23 @@ msgstr "Введите местное время в формате ЧЧ:ММ."
 #: code:addons/oducustomer/broadcast.py:0
 msgid "This local send time has passed in every time zone."
 msgstr "Это время отправки уже прошло во всех часовых поясах."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__emails_per_minute
+msgid "Emails per minute"
+msgstr "Писем в минуту"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Sending limit"
+msgstr "Ограничение отправки"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Set to 0 for unlimited sending. Remaining emails wait for the next available slot."
+msgstr "Укажите 0 для отправки без ограничения скорости. Остальные письма дождутся свободного места."
+
+#. module: oducustomer
+#: model:ir.model.constraint,message:oducustomer.constraint_oducustomer_broadcast_positive_send_rate
+msgid "Emails per minute must be zero or greater."
+msgstr "Число писем в минуту должно быть не меньше нуля."

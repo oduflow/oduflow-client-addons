@@ -1514,14 +1514,15 @@ class Delivery(models.Model):
             SELECT d.id FROM oducustomer_delivery d
             WHERE d.state='pending' AND d.due <= %s
               AND NOT EXISTS (SELECT 1 FROM oducustomer_broadcast b
-                               WHERE b.campaign_id=d.campaign_id AND b.state='paused')
+                               WHERE b.campaign_id=d.campaign_id
+                                 AND (b.state='paused' OR b.pace_resume_at > %s))
               AND NOT EXISTS (SELECT 1 FROM oducustomer_delivery prior
                                WHERE prior.campaign_id=d.campaign_id AND prior.profile_id=d.profile_id
                                  AND prior.journey_id IS NOT DISTINCT FROM d.journey_id AND prior.id < d.id
                                  AND (prior.state IN ('pending','claimed','sending') OR (prior.state='unknown' AND prior.routed_unknown_at IS NULL)))
             ORDER BY d.due, d.id LIMIT 16 FOR UPDATE OF d SKIP LOCKED
         """,
-            [now],
+            [now, now],
         )
         batch = []
         for record in deliveries.browse([row[0] for row in self.env.cr.fetchall()]):
@@ -1583,7 +1584,9 @@ class Delivery(models.Model):
         # Lock the broadcast against Pause until this authorization commits.
         self.env.cr.execute(
             """SELECT (SELECT b.state FROM oducustomer_broadcast b
-                        WHERE b.campaign_id=d.campaign_id FOR SHARE)
+                        WHERE b.campaign_id=d.campaign_id AND COALESCE(b.emails_per_minute,0)=0 FOR SHARE),
+                      (SELECT b.id FROM oducustomer_broadcast b
+                        WHERE b.campaign_id=d.campaign_id AND b.emails_per_minute>0 FOR UPDATE)
                  FROM oducustomer_delivery d
                 WHERE d.id=%s AND d.claim=%s AND d.state='claimed' FOR UPDATE OF d""",
             [delivery_id, claim],
@@ -1592,7 +1595,8 @@ class Delivery(models.Model):
         if not row:
             return False
         delivery = self.sudo().browse(delivery_id)
-        if row[0] == "paused":
+        capped = self.env["oducustomer.broadcast"].sudo().browse(row[1])
+        if row[0] == "paused" or (capped and capped.state == "paused"):
             delivery.write({"state": "pending", "claim": False, "claimed_at": False})
             return False
         if delivery.journey_id._stop_for_segment_exit(lock=True):
@@ -1619,6 +1623,9 @@ class Delivery(models.Model):
             return False
         now = fields.Datetime.now()
         if not delivery._authorize_policy(now):
+            return False
+        if capped and not capped._reserve_send_slot(now):
+            delivery.write({"state": "pending", "claim": False, "claimed_at": False})
             return False
         delivery.write(dict(state="sending", claimed_at=now))
         return True

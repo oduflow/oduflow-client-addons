@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=b22de85cae36 lang=pl -->
+<!-- i18n source=user_guide.md sha=11434ed87f87 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -372,3 +372,5 @@ W wersji roboczej otwórz **Odbiorcy → Wybierz z CSV**. Prześlij plik UTF-8 z
 Aby wysłać wiadomość o tej samej godzinie lokalnej w wybranym dniu, otwórz **Harmonogram** i wybierz **Zaplanuj według strefy czasowej odbiorcy**. Podaj datę i godzinę lokalną w formacie 24-godzinnym oraz wybierz strefę zastępczą. Przykładowo wiadomość ustawiona na 09:00 dotrze do odbiorcy w Tokio wcześniej niż do odbiorcy w Nowym Jorku. Usługa używa atrybutu `timezone` kontaktu. Jeśli go brakuje lub ma nieprawidłową wartość, stosuje strefę zastępczą (domyślnie UTC).
 
 Dobór odbiorców rozpoczyna się, gdy w strefie UTC+14 nadejdzie podana godzina. Usługa zapisuje listę odbiorców i ich terminy wysyłki. Przy późniejszym zatwierdzeniu odbiorcy, których godzina już minęła, kwalifikują się do natychmiastowej wysyłki. Przy zmianie czasu na letni nieistniejąca godzina przesuwa się o długość przerwy. Jesienią obowiązuje drugie wystąpienie powtarzającej się godziny. Wstrzymanie i wznowienie zachowuje zapisane terminy.
+
+W sekcji **Harmonogram → Limit wysyłki** wpisz w polu **Wiadomości na minutę**, ile wiadomości tej wysyłki można zacząć wysyłać w ciągu dowolnych 60 sekund. Domyślna wartość 0 pozwala wysyłać bez limitu. Wszystkie procesy wysyłające współdzielą limit. Po jego osiągnięciu pozostali odbiorcy czekają, a ich uprawnienia do otrzymania wiadomości są ponownie sprawdzane przed wysyłką. Wstrzymanie i wznowienie zachowuje wykorzystane miejsca. Inne wysyłki mają własne ustawienia.
