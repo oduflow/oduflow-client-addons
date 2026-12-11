@@ -68,3 +68,5 @@ Version 20.0.1.53.0 adds recipient-domain SMTP pacing after three 4xx refusals w
 Version 20.0.1.54.0 retries a definitive temporary SMTP refusal for the same recipient after 1, 5 and 15 minutes. Each retry observes consent, pauses, broadcast limits and domain pacing. Permanent refusals, ambiguous outcomes and exhausted retries follow the existing terminal outcome rules.
 
 Version 20.0.1.55.0 adds global SMTP retry counts to Email service for broadcasts and workflow emails. The minute snapshot reports emails awaiting reauthorization and retained terminal deliveries that exhausted the temporary-refusal retry policy.
+
+Version 20.0.1.56.0 links both SMTP retry counters in Email service to the current matching delivery log entries across broadcasts and campaigns. The minute snapshot retains its own timestamp.

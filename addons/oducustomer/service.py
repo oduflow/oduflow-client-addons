@@ -120,6 +120,24 @@ class TrackingQueue(models.Model):
         waiting, exhausted = self.env.cr.fetchone()
         return dict(retry_waiting=waiting, retry_exhausted=exhausted, retries_reported_at=now)
 
+    def action_retry_deliveries(self, bucket):
+        self.ensure_one()
+        self.check_access("read")
+        self.env["oducustomer.delivery"].check_access("read")
+        if bucket == "waiting":
+            name = self.env._("Delivery log — waiting to retry")
+            domain = [("smtp_retry_count", ">", 0), ("state", "in", ["pending", "claimed"])]
+        elif bucket == "exhausted":
+            name = self.env._("Delivery log — retries exhausted")
+            domain = [
+                ("state", "=", "failed"), ("smtp_retry_count", ">=", len(SMTP_RETRY_MINUTES)),
+                ("smtp_code", ">=", 400), ("smtp_code", "<", 500),
+            ]
+        else:
+            raise ValidationError(self.env._("Unknown SMTP retry counter."))
+        action = self.env["ir.actions.actions"]._for_xml_id("oducustomer.action_delivery")
+        return dict(action, name=name, display_name=name, domain=domain)
+
     @api.model
     def _validate_ingress_metrics(self, metrics):
         if not isinstance(metrics, dict) or set(metrics) != {"events", "purchases"}:

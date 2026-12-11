@@ -33,13 +33,16 @@
             <div class="border-top mt-3 pt-3">
                 <h3 class="h5 mb-2">SMTP retries</h3>
                 <dl class="d-flex flex-wrap gap-4 mb-2">
-                    <div>
-                        <dt class="text-muted fw-normal">Waiting to retry</dt>
-                        <dd class="h4 mb-0" t-out="this.number(this.state.snapshot?.retries_reported_at ? this.state.snapshot.retry_waiting : null)"/>
-                    </div>
-                    <div>
-                        <dt class="text-muted fw-normal">Retries exhausted (all time)</dt>
-                        <dd class="h4 mb-0" t-out="this.number(this.state.snapshot?.retries_reported_at ? this.state.snapshot.retry_exhausted : null)"/>
+                    <div t-foreach="this.retryCounters" t-as="counter" t-key="counter.bucket">
+                        <dt class="text-muted fw-normal" t-out="counter.label"/>
+                        <dd class="h4 mb-0">
+                            <button t-if="this.state.snapshot?.retries_reported_at and this.state.canReadDeliveries"
+                                    type="button" class="btn btn-link p-0 fs-4 text-decoration-underline"
+                                    t-att-aria-label="counter.label + ' (' + this.number(counter.value) + ')'"
+                                    t-on-click="() => this.openRetryDeliveries(counter.bucket)"
+                                    t-out="this.number(counter.value)"/>
+                            <t t-else="" t-out="this.number(this.state.snapshot?.retries_reported_at ? counter.value : null)"/>
+                        </dd>
                     </div>
                 </dl>
                 <small t-if="this.state.snapshot?.retries_reported_at" class="text-muted">

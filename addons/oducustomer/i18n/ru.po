@@ -1280,13 +1280,13 @@ msgstr "Повторы SMTP"
 
 #. module: oducustomer
 #. odoo-javascript
-#: code:addons/oducustomer/static/src/tracking_queue/monitor.xml:0
+#: code:addons/oducustomer/static/src/tracking_queue/monitor.js:0
 msgid "Waiting to retry"
 msgstr "Ожидают повтора"
 
 #. module: oducustomer
 #. odoo-javascript
-#: code:addons/oducustomer/static/src/tracking_queue/monitor.xml:0
+#: code:addons/oducustomer/static/src/tracking_queue/monitor.js:0
 msgid "Retries exhausted (all time)"
 msgstr "Попытки исчерпаны (за всё время)"
 
@@ -1295,3 +1295,21 @@ msgstr "Попытки исчерпаны (за всё время)"
 #: code:addons/oducustomer/static/src/tracking_queue/monitor.xml:0
 msgid "Last retry count"
 msgstr "Время последнего подсчёта"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/service.py:0
+msgid "Delivery log — waiting to retry"
+msgstr "Журнал отправки — ожидают повтора"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/service.py:0
+msgid "Delivery log — retries exhausted"
+msgstr "Журнал отправки — попытки исчерпаны"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/service.py:0
+msgid "Unknown SMTP retry counter."
+msgstr "Неизвестный счётчик повторов SMTP."

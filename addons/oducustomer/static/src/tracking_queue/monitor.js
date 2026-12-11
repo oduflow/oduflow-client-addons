@@ -4,6 +4,7 @@ import { formatInteger } from "@web/views/fields/formatters";
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
+import { user } from "@web/core/user";
 import { standardWidgetProps } from "@web/views/widgets/standard_widget_props";
 
 class TrackingQueue extends Component {
@@ -12,7 +13,8 @@ class TrackingQueue extends Component {
 
     setup() {
         this.orm = useService("orm");
-        this.state = proxy({ snapshot: null, failed: false });
+        this.actions = useService("action");
+        this.state = proxy({ snapshot: null, failed: false, canReadDeliveries: false });
         let closed = false;
         let timer;
         const refresh = async () => {
@@ -22,6 +24,7 @@ class TrackingQueue extends Component {
                         "oldest_age_seconds", "confirmed_per_minute", "ingress_metrics",
                         "retry_waiting", "retry_exhausted", "retries_reported_at"], { limit: 1 });
                 this.state.snapshot = snapshot;
+                this.state.canReadDeliveries = await user.checkAccessRight("oducustomer.delivery", "read");
                 this.state.failed = false;
             } catch {
                 this.state.failed = true;
@@ -50,6 +53,20 @@ class TrackingQueue extends Component {
             { key: "events", label: _t("Incoming events"), metrics: s.ingress_metrics?.events },
             { key: "purchases", label: _t("Purchases"), detail: _t("Included in incoming events"), metrics: s.ingress_metrics?.purchases },
         ];
+    }
+
+    get retryCounters() {
+        const s = this.state.snapshot;
+        return [
+            { bucket: "waiting", label: _t("Waiting to retry"), value: s?.retry_waiting },
+            { bucket: "exhausted", label: _t("Retries exhausted (all time)"), value: s?.retry_exhausted },
+        ];
+    }
+
+    async openRetryDeliveries(bucket) {
+        const action = await this.orm.call("oducustomer.tracking.queue", "action_retry_deliveries",
+            [[this.state.snapshot.id], bucket]);
+        return this.actions.doAction(action);
     }
 
     number(value) {

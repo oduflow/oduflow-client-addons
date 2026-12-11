@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=2451d13c346b lang=pl -->
+<!-- i18n source=user_guide.md sha=c27ade073fc1 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -386,3 +386,5 @@ Gdy trzy różne wiadomości do tej samej domeny odbiorcy otrzymają tymczasową
 Po jednoznacznej tymczasowej odmowie SMTP wiadomość wraca do kolejki. Otwórz ją w **Dzienniku wysyłki**, aby sprawdzić **Zaplanowane ponowienia**, ostatnią odmowę i najwcześniejszą kolejną wysyłkę w polu **Termin**. Pierwsze ponowienie następuje po minucie, drugie po pięciu minutach, a trzecie po piętnastu minutach od poprzedniej odmowy. Po czwartej odmowie wiadomość otrzymuje status błędu. Trwała odmowa natychmiast kończy wysyłkę. Niepotwierdzony wynik wymaga sprawdzenia. Przebieg kampanii czeka na wynik ponowienia.
 
 W sekcji **Usługa e-mail → Kolejki usługi → Ponowienia SMTP** wskaźnik **Oczekujące na ponowienie** pokazuje liczbę wiadomości oczekujących na kolejną próbę po tymczasowej odmowie. Obejmuje wiadomości wstrzymane przez pauzę wysyłki lub limit tempa. **Wyczerpane próby (od początku)** to liczba wiadomości, dla których ostatnia próba również zakończyła się tymczasową odmową. Po udanej wysyłce wiadomość opuszcza kolejkę. Każda wiadomość jest liczona raz.
+
+Kliknij liczbę w sekcji **Ponowienia SMTP**, aby otworzyć odpowiednie wiadomości w dzienniku wysyłki. Wybierz wiersz, aby sprawdzić odbiorcę, termin wysyłki i odpowiedź SMTP. Lista pokazuje bieżący stan wiadomości i może się zmienić przed kolejnym minutowym pomiarem. Liczba zero również otwiera listę.

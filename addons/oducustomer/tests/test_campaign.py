@@ -2272,6 +2272,15 @@ class TestEmailCampaign(TransactionCase):
             self.assertEqual(snapshot.retries_reported_at, start)
             self.delivery.service_settings(pending_events=0)
             self.assertEqual((snapshot.retry_waiting, snapshot.retry_exhausted), (baseline[0]+2, baseline[1]+1))
+        waiting = snapshot.action_retry_deliveries("waiting")
+        exhausted = snapshot.action_retry_deliveries("exhausted")
+        self.assertEqual(waiting["res_model"], "oducustomer.delivery")
+        self.assertEqual(rows.filtered_domain(waiting["domain"]), rows[1:3])
+        self.assertEqual(rows.filtered_domain(exhausted["domain"]), rows[-1:])
+        with self.assertRaises(ValidationError):
+            snapshot.action_retry_deliveries("all")
+        with self.assertRaises(AccessError):
+            snapshot.with_user(self.user).action_retry_deliveries("waiting")
         rows[1].state = "accepted"
         rows[2].write(dict(state="failed", smtp_retry_count=3, smtp_code=451))
         with patch.object(fields.Datetime, "now", return_value=start + timedelta(minutes=2)):

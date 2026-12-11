@@ -141,3 +141,5 @@ Open **Email service → View slowed domains** to see domains currently limited 
 Retries use the ordinary sending queue, including consent checks, broadcast limits and domain slowdown. The next send may occur later than its due time. Changing the recipient address or withdrawing consent prevents retransmission. Previously finished deliveries keep their recorded outcomes after upgrade.
 
 The async service refreshes the two SMTP retry counts on its regular report, at most once per minute. Last retry count shows the time of that snapshot. Before the first sample, both values are unavailable. If reports stop, the monitor retains the last sample and shows the service warning. Check Delivery log for individual SMTP outcomes.
+
+The retry counters open delivery details for administrators who have read access to Delivery log, normally through Customer Marketing. Administrators with monitoring access alone can still read both totals.
