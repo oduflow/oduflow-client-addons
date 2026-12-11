@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=c27ade073fc1 lang=pl -->
+<!-- i18n source=user_guide.md sha=e02e4c2f0e71 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -388,3 +388,5 @@ Po jednoznacznej tymczasowej odmowie SMTP wiadomość wraca do kolejki. Otwórz 
 W sekcji **Usługa e-mail → Kolejki usługi → Ponowienia SMTP** wskaźnik **Oczekujące na ponowienie** pokazuje liczbę wiadomości oczekujących na kolejną próbę po tymczasowej odmowie. Obejmuje wiadomości wstrzymane przez pauzę wysyłki lub limit tempa. **Wyczerpane próby (od początku)** to liczba wiadomości, dla których ostatnia próba również zakończyła się tymczasową odmową. Po udanej wysyłce wiadomość opuszcza kolejkę. Każda wiadomość jest liczona raz.
 
 Kliknij liczbę w sekcji **Ponowienia SMTP**, aby otworzyć odpowiednie wiadomości w dzienniku wysyłki. Wybierz wiersz, aby sprawdzić odbiorcę, termin wysyłki i odpowiedź SMTP. Lista pokazuje bieżący stan wiadomości i może się zmienić przed kolejnym minutowym pomiarem. Liczba zero również otwiera listę.
+
+Otwórz wiadomość w **Dzienniku wysyłki → Próby wysyłki**. Każdy wiersz odpowiada jednej zatwierdzonej próbie w kolejności chronologicznej. Początek oznacza przekazanie wysyłki usłudze, a koniec oznacza otrzymanie wyniku przez Odoo lub oznaczenie wysyłki jako niepotwierdzonej. Po udanym ponowieniu poprzednie kody i przyczyny odmowy pozostają widoczne. Przyjęcie przez SMTP zgłoszone przez aktualną usługę ma kod 250. Gdy nie ma odpowiedzi serwera, pole kodu pozostaje puste.

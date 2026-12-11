@@ -905,6 +905,19 @@
                         </group>
                     </group>
                     <notebook>
+                        <page string="Send attempts" name="send_attempts">
+                            <field name="attempt_ids" readonly="1">
+                                <list create="0" edit="0" delete="0" open_form_view="0">
+                                    <field name="number" width="72px"/>
+                                    <field name="started_at" options="{'show_seconds': True}"/>
+                                    <field name="ended_at" options="{'show_seconds': True}"/>
+                                    <field name="outcome" widget="badge" decoration-success="outcome == 'accepted'"
+                                           decoration-danger="outcome == 'failed'" decoration-warning="outcome == 'unknown'"/>
+                                    <field name="smtp_code" invisible="not smtp_code" width="110px"/>
+                                    <field name="reason"/>
+                                </list>
+                            </field>
+                        </page>
                         <page string="Engagement" invisible="state == 'draft'">
                             <field name="tracker_ids" readonly="1"><list>
                                 <field name="kind"/><field name="destination"/><field name="hits"/>

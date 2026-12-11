@@ -45,3 +45,4 @@ access_email_conversion,Email conversions,oducustomer.email.conversion,oducustom
 access_broadcast,One-time email broadcasts,oducustomer.broadcast,oducustomer.group_marketer,crud,
 access_broadcast_csv,Broadcast CSV recipients,oducustomer.broadcast.csv,oducustomer.group_marketer,crud,
 access_smtp_pace_admin,SMTP slowdown,oducustomer.smtp.pace,base.group_system,r,
+access_delivery_attempt,Email send attempt,oducustomer.delivery.attempt,oducustomer.group_marketer,r,

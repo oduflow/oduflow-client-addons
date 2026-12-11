@@ -1399,6 +1399,10 @@ class Delivery(models.Model):
     )
     smtp_reason = fields.Char(string="SMTP refusal reason", readonly=True, copy=False)
 
+    attempt_ids = fields.One2many(
+        "oducustomer.delivery.attempt", "delivery_id", string="Send attempts", readonly=True, copy=False
+    )
+
     def _worker(self):
         if not self.env.user.has_group("oducustomer.group_worker"):
             raise AccessError(self.env._("Delivery service access required."))
@@ -1514,6 +1518,10 @@ class Delivery(models.Model):
             )
             expired = deliveries.browse([r[0] for r in self.env.cr.fetchall()])
             expired.invalidate_recordset(["state", "detail", "finished_at"], flush=False)
+            expired.attempt_ids.filtered(lambda a: a.outcome == "sending").write({
+                "outcome": "unknown", "ended_at": now,
+                "reason": self.env._("The service did not confirm the send before its lease expired."),
+            })
             for record in expired:
                 record._advance_after_outcome("unknown")
         self.env.cr.execute(
@@ -1654,6 +1662,10 @@ class Delivery(models.Model):
         if pace:
             pace._reserve(now)
         delivery.write(dict(state="sending", claimed_at=now, smtp_code=False, smtp_reason=False, detail=False))
+        self.env["oducustomer.delivery.attempt"].sudo().create({
+            "delivery_id": delivery.id, "number": delivery.smtp_retry_count + 1,
+            "started_at": now, "outcome": "sending",
+        })
         return True
 
     @api.model
@@ -1695,20 +1707,23 @@ class Delivery(models.Model):
         self.flush_model()
         if outcome not in ("accepted", "unknown", "failed", "skipped"):
             raise ValidationError(self.env._("Unsupported delivery status."))
-        if smtp_code is not None and (
-            outcome not in ("failed", "unknown") or not isinstance(smtp_code, int)
-            or not 400 <= smtp_code <= 599
+        if smtp_code is not None and not (
+            type(smtp_code) is int and (
+                (outcome == "accepted" and smtp_code == 250)
+                or (outcome in ("failed", "unknown") and 400 <= smtp_code <= 599)
+            )
         ):
             raise ValidationError(self.env._("Invalid SMTP refusal code."))
-        reason = " ".join(smtp_reason.replace("\x00", "").split())[:2048] if smtp_code else None
+        refusal_code = smtp_code if outcome in ("failed", "unknown") else None
+        reason = " ".join(smtp_reason.replace("\x00", "").split())[:2048] if refusal_code else None
         delivery = self.sudo().browse(delivery_id)
-        temporary = smtp_code is not None and smtp_code < 500
+        temporary = refusal_code is not None and refusal_code < 500
         previous_state = delivery.exists().state if temporary else False
         already_reported = previous_state == "unknown" and 400 <= delivery.smtp_code < 500
         self.env.cr.execute(
             """UPDATE oducustomer_delivery SET state=%s, detail=%s, smtp_code=%s, smtp_reason=%s, finished_at=statement_timestamp() AT TIME ZONE 'UTC'
                                WHERE id=%s AND claim=%s AND (state='sending' OR (state='unknown' AND %s!='unknown') OR (state='claimed' AND %s='skipped')) RETURNING journey_id""",
-            [outcome, detail[:200], smtp_code, reason, delivery_id, claim, outcome, outcome],
+            [outcome, detail[:200], refusal_code, reason, delivery_id, claim, outcome, outcome],
         )
         row = self.env.cr.fetchone()
         self.browse(delivery_id).invalidate_recordset(
@@ -1716,6 +1731,13 @@ class Delivery(models.Model):
         )
         if not row:
             return True
+        attempt = self.env["oducustomer.delivery.attempt"].sudo().search([
+            ("delivery_id", "=", delivery.id), ("number", "=", delivery.smtp_retry_count + 1),
+        ], limit=1)
+        attempt.write({
+            "outcome": outcome, "ended_at": delivery.finished_at, "smtp_code": smtp_code or False,
+            "reason": reason or detail[:200] or False,
+        })
         now = fields.Datetime.now()
         if temporary and not already_reported:
             self.env["oducustomer.smtp.pace"].sudo()._record_refusal(

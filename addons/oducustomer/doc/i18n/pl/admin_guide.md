@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=f5fd5b43a065 lang=pl -->
+<!-- i18n source=admin_guide.md sha=caea2fee80fb lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw publiczny adres HTTPS usługi w Email service. Wszystkie odnośniki modułu przeznaczone dla odbiorców korzystają z tego adresu. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -144,3 +144,5 @@ Ponowienia przechodzą przez zwykłą kolejkę, która ponownie sprawdza zgodę,
 Usługa asynchroniczna aktualizuje oba liczniki ponowień SMTP w ramach zwykłego raportu, najwyżej raz na minutę. Pod licznikami widnieje czas ostatniego pomiaru. Przed pierwszym pomiarem wartości są niedostępne. Jeśli raporty przestaną napływać, monitor zachowuje ostatni pomiar i wyświetla ostrzeżenie. Wynik pojedynczej wysyłki można sprawdzić w dzienniku wysyłki.
 
 Licznik otwiera szczegóły dostaw administratorom z uprawnieniem do odczytu dziennika wysyłki. Zwykle uprawnienie to nadaje grupa Customer Marketing. Administratorzy mający dostęp tylko do monitora nadal widzą oba liczniki.
+
+Przed wdrożeniem usługi zgłaszającej kod przyjęcia zaktualizuj moduł Odoo. Dla wcześniejszych wiadomości aktualizacja przenosi ostatnią próbę możliwą do ustalenia z zachowanych danych. Wcześniejszych odpowiedzi ani brakujących znaczników czasu nie można odtworzyć. Spóźnione potwierdzenie aktualizuje odpowiednią niepotwierdzoną próbę.

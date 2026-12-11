@@ -173,7 +173,7 @@ async def run():
 
         async def deliver(job):
             smtp_trace(job, "smtp.start")
-            refusal = {}
+            response_fields = {}
             try:
                 message = message_for(job)
             except ValueError:
@@ -190,6 +190,8 @@ async def run():
                         ),
                         timeout=30,
                     )
+                    # aiosmtplib returns from DATA only after the final 250 reply.
+                    response_fields = {"smtp_code": 250}
                     outcome, detail = "accepted", ""
                 except (
                     aiosmtplib.errors.SMTPConnectResponseError,
@@ -200,17 +202,17 @@ async def run():
                     aiosmtplib.errors.SMTPDataError,
                 ) as exc:
                     outcome, detail = "failed", type(exc).__name__
-                    refusal = smtp_refusal(exc)
+                    response_fields = smtp_refusal(exc)
                 except (aiosmtplib.SMTPException, OSError, TimeoutError) as exc:
                     outcome, detail = "unknown", type(exc).__name__
-                    refusal = smtp_refusal(exc)
+                    response_fields = smtp_refusal(exc)
             smtp_trace(job, "smtp.result", outcome)
             return dict(
                 delivery_id=job["id"],
                 claim=job["claim"],
                 outcome=outcome,
                 detail=detail,
-                **refusal,
+                **response_fields,
             )
 
         async def listen():

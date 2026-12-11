@@ -633,6 +633,7 @@ msgstr "Запланирована"
 
 #. module: oducustomer
 #: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__state__sending
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_delivery_attempt__outcome__sending
 msgid "Sending"
 msgstr "Отправляется"
 
@@ -739,21 +740,25 @@ msgstr "Ожидают"
 
 #. module: oducustomer
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__accepted
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_delivery_attempt__outcome__accepted
 msgid "SMTP accepted"
 msgstr "Принято SMTP"
 
 #. module: oducustomer
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__skipped
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_delivery_attempt__outcome__skipped
 msgid "Skipped"
 msgstr "Пропущено"
 
 #. module: oducustomer
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__failed
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_delivery_attempt__outcome__failed
 msgid "Failed"
 msgstr "Ошибки"
 
 #. module: oducustomer
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__unconfirmed
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_delivery_attempt__outcome__unknown
 msgid "Unconfirmed"
 msgstr "Без подтверждения"
 
@@ -1197,6 +1202,7 @@ msgstr "Получатели %(recipients)s · Переходы %(clicks)s"
 
 #. module: oducustomer
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery__smtp_code
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery_attempt__smtp_code
 msgid "SMTP code"
 msgstr "Код SMTP"
 
@@ -1313,3 +1319,44 @@ msgstr "Журнал отправки — попытки исчерпаны"
 #: code:addons/oducustomer/service.py:0
 msgid "Unknown SMTP retry counter."
 msgstr "Неизвестный счётчик повторов SMTP."
+
+#. module: oducustomer
+#: model:ir.model,name:oducustomer.model_oducustomer_delivery_attempt
+msgid "Email send attempt"
+msgstr "Попытка отправки письма"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_delivery_form
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery__attempt_ids
+msgid "Send attempts"
+msgstr "Попытки отправки"
+
+#. module: oducustomer
+#: model:ir.model.constraint,message:oducustomer.constraint_oducustomer_delivery_attempt_unique_number
+msgid "Attempt numbers must be unique per email."
+msgstr "Номера попыток отправки письма должны быть уникальны."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery_attempt__number
+msgid "Attempt"
+msgstr "Попытка"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery_attempt__started_at
+msgid "Started"
+msgstr "Начало"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery_attempt__ended_at
+msgid "Finished"
+msgstr "Окончание"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery_attempt__outcome
+msgid "Result"
+msgstr "Результат"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery_attempt__reason
+msgid "Reason"
+msgstr "Причина"

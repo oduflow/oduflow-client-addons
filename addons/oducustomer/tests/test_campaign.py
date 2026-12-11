@@ -1860,6 +1860,10 @@ class TestEmailCampaign(TransactionCase):
                          ("failed", 550, "5.1.1 Mailbox unavailable"))
         self.delivery.finish_batch([{**receipt, "smtp_code": 451, "smtp_reason": "Later"}])
         self.assertEqual(record.smtp_code, 550)
+        self.assertEqual(len(record.attempt_ids), 1)
+        self.assertEqual((record.attempt_ids.outcome, record.attempt_ids.smtp_code, record.attempt_ids.reason),
+                         ("failed", 550, "5.1.1 Mailbox unavailable"))
+
 
     def test_temporary_smtp_refusals_pace_one_domain(self):
         additional = self.env["oducustomer.profile"].create([
@@ -1943,6 +1947,12 @@ class TestEmailCampaign(TransactionCase):
         self.assertTrue(self.delivery.authorize_send(job["id"], job["claim"]))
         self.delivery.finish(job["id"], job["claim"], "failed", smtp_code=452)
         self.assertEqual((delivery.state, delivery.smtp_code, delivery.smtp_retry_count), ("failed", 452, 3))
+        attempts = delivery.attempt_ids.sorted("number")
+        self.assertEqual(attempts.mapped("number"), [1, 2, 3, 4])
+        self.assertEqual(attempts.mapped("smtp_code"), [451, 451, 451, 452])
+        self.assertEqual(attempts.mapped("outcome"), ["failed"] * 4)
+        self.assertEqual(attempts[:3].mapped("reason"), ["Busy"] * 3)
+        self.assertTrue(all(a.started_at and a.ended_at for a in attempts))
         self.assertTrue(delivery.finished_at)
         self.assertEqual(campaign.journey_ids.state, "review")
         self.assertFalse(self.delivery.claim_batch())
@@ -1977,6 +1987,15 @@ class TestEmailCampaign(TransactionCase):
         self.assertIn("lease expired", campaign.delivery_ids.detail)
         self.assertTrue(campaign.delivery_ids.finished_at)
         self.assertEqual(campaign.journey_ids.state, "review")
+        attempt = campaign.delivery_ids.attempt_ids
+        self.assertEqual((len(attempt), attempt.outcome), (1, "unknown"))
+        self.assertIn("lease expired", attempt.reason)
+        self.delivery.finish(replacement["id"], replacement["claim"], "accepted", smtp_code=250)
+        self.delivery.finish(replacement["id"], replacement["claim"], "failed", smtp_code=550)
+        self.assertEqual(campaign.delivery_ids.attempt_ids, attempt)
+        self.assertEqual((attempt.outcome, attempt.smtp_code), ("accepted", 250))
+        self.assertFalse(attempt.reason)
+
 
     def test_topic_and_dynamic_segment(self):
         topic = self.env["oducustomer.topic"].create({"name": "News"})

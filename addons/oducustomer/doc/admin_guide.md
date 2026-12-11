@@ -143,3 +143,5 @@ Retries use the ordinary sending queue, including consent checks, broadcast limi
 The async service refreshes the two SMTP retry counts on its regular report, at most once per minute. Last retry count shows the time of that snapshot. Before the first sample, both values are unavailable. If reports stop, the monitor retains the last sample and shows the service warning. Check Delivery log for individual SMTP outcomes.
 
 The retry counters open delivery details for administrators who have read access to Delivery log, normally through Customer Marketing. Administrators with monitoring access alone can still read both totals.
+
+Upgrade the Odoo addon before deploying the worker with acceptance-code reporting. For older emails the upgrade imports the most recent attempt that can be identified from retained delivery data. Earlier replies and missing timestamps cannot be recovered. An unconfirmed attempt can be updated by a late receipt for that same send.
