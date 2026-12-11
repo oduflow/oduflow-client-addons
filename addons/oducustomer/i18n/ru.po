@@ -1194,3 +1194,18 @@ msgstr "Показаны 20 самых популярных адресов."
 #, python-format
 msgid "Recipients %(recipients)s · Clicks %(clicks)s"
 msgstr "Получатели %(recipients)s · Переходы %(clicks)s"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery__smtp_code
+msgid "SMTP code"
+msgstr "Код SMTP"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery__smtp_reason
+msgid "SMTP refusal reason"
+msgstr "Причина отказа SMTP"
+
+#. module: oducustomer
+#: code:addons/oducustomer/models.py:0
+msgid "Invalid SMTP refusal code."
+msgstr "Некорректный код отказа SMTP."

@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=9afa17bf9a65 lang=pl -->
+<!-- i18n source=user_guide.md sha=14441028af2a lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -378,3 +378,5 @@ W sekcji **Harmonogram → Limit wysyłki** wpisz w polu **Wiadomości na minut�
 Otwórz **Wyniki → Najczęściej klikane linki**, aby zobaczyć do 20 adresów z tej wysyłki. Kolumna **Unikalni odbiorcy** liczy odbiorcę raz dla danego adresu. Kolumna **Łączna liczba kliknięć** uwzględnia kolejne kliknięcia. O kolejności decyduje liczba odbiorców, a przy remisie liczba kliknięć. Ten sam URL użyty kilka razy ma jeden wspólny wiersz. Różne parametry zapytania oznaczają osobne wiersze. Tabela korzysta z aktualizacji statystyk widocznej w wynikach.
 
 W sekcji **Treść → Podgląd wiadomości** po pierwszej aktualizacji statystyk przy każdym śledzonym linku widać liczbę unikalnych odbiorców i wszystkich kliknięć. Przy linku bez kliknięć obie wartości wynoszą zero. Jeśli przycisk i link tekstowy prowadzą do tego samego adresu URL, obok obu widać te same liczby. Podgląd obejmuje również linki spoza pierwszej dwudziestki i korzysta z tych samych statystyk co zakładka Wyniki. Liczniki są widoczne wyłącznie w podglądzie Odoo.
+
+W **Dzienniku wysyłki** sprawdź **Kod SMTP** i **Powód odmowy SMTP** dla wiadomości. Kod 4xx oznacza tymczasową odmowę, a 5xx trwałą odmowę wykonania danej operacji SMTP. Tekst odpowiedzi może wskazywać problem z nadawcą, odbiorcą lub treścią. Otwórz wiersz, aby przeczytać cały zapisany powód. Pola pozostają puste przy wysyłkach przyjętych, przy braku odpowiedzi serwera i w starszych wpisach bez danych SMTP.

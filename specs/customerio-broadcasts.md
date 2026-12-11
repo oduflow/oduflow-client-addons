@@ -60,3 +60,5 @@ Version 20.0.1.49.0 adds a shared rolling limit on SMTP authorizations per broad
 Version 20.0.1.50.0 adds the 20 most-clicked destinations to broadcast Results, ranked by distinct recipients with total clicks alongside each URL. Counts are refreshed by the existing statistics worker.
 
 Version 20.0.1.51.0 displays destination-level click counts in the published email preview, including zero-click URLs and links outside the top-20 table. Repeated placements share counts.
+
+Version 20.0.1.52.0 exposes SMTP refusal codes and server text in the shared delivery log for broadcasts and workflow emails. The transport remains the isolated Mailpit service.

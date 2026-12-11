@@ -1839,6 +1839,28 @@ class TestEmailCampaign(TransactionCase):
                 self.env.ref("base.public_user")
             ).claim_batch()
 
+    def test_smtp_refusal_receipt(self):
+        campaign = self.campaign()
+        campaign.action_schedule()
+        (job,) = self.delivery.claim_batch()
+        self.assertTrue(self.delivery.authorize_send(job["id"], job["claim"]))
+        record = campaign.delivery_ids
+        # A legacy worker can report uncertainty without a server response.
+        self.delivery.finish(job["id"], job["claim"], "unknown", "TimeoutError")
+        self.assertFalse(record.smtp_code)
+        self.assertFalse(record.smtp_reason)
+        receipt = dict(delivery_id=job["id"], claim=job["claim"], outcome="failed",
+                       detail="SMTPRecipientsRefused", smtp_code=550,
+                       smtp_reason="5.1.1 Mailbox\r\n unavailable\x00")
+        self.delivery.finish_batch([{**receipt, "claim": "superseded"}])
+        self.assertEqual(record.state, "unknown")
+        self.assertFalse(record.smtp_code)
+        self.delivery.finish_batch([receipt])
+        self.assertEqual((record.state, record.smtp_code, record.smtp_reason),
+                         ("failed", 550, "5.1.1 Mailbox unavailable"))
+        self.delivery.finish_batch([{**receipt, "smtp_code": 451, "smtp_reason": "Later"}])
+        self.assertEqual(record.smtp_code, 550)
+
     def test_expired_leases(self):
         campaign = self.campaign()
         campaign.action_schedule()

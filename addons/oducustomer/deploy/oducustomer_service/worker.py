@@ -58,6 +58,15 @@ def message_for(job):
     return msg
 
 
+def smtp_refusal(exc):
+    if isinstance(exc, aiosmtplib.errors.SMTPRecipientsRefused):
+        # Each delivery has exactly one envelope recipient.
+        exc = next(iter(exc.recipients), None)
+    if isinstance(exc, aiosmtplib.errors.SMTPResponseException) and 400 <= exc.code <= 599:
+        return {"smtp_code": exc.code, "smtp_reason": exc.message}
+    return {}
+
+
 async def run():
     base = os.environ["ODOO_URL"].rstrip("/")
     bus_base = os.getenv("ODOO_BUS_URL", base).rstrip("/")
@@ -164,6 +173,7 @@ async def run():
 
         async def deliver(job):
             smtp_trace(job, "smtp.start")
+            refusal = {}
             try:
                 message = message_for(job)
             except ValueError:
@@ -184,14 +194,17 @@ async def run():
                 except (aiosmtplib.errors.SMTPRecipientsRefused, aiosmtplib.errors.SMTPSenderRefused,
                         aiosmtplib.errors.SMTPDataError) as exc:
                     outcome, detail = "failed", type(exc).__name__
+                    refusal = smtp_refusal(exc)
                 except (aiosmtplib.SMTPException, OSError, TimeoutError) as exc:
                     outcome, detail = "unknown", type(exc).__name__
+                    refusal = smtp_refusal(exc)
             smtp_trace(job, "smtp.result", outcome)
             return dict(
                 delivery_id=job["id"],
                 claim=job["claim"],
                 outcome=outcome,
                 detail=detail,
+                **refusal,
             )
 
         async def listen():

@@ -849,6 +849,8 @@
                 <field name="profile_id" />
                 <field name="due" />
                 <field name="state" />
+                <field name="smtp_code" invisible="not smtp_code" optional="show" width="115px"/>
+                <field name="smtp_reason" optional="show"/>
                 <field name="detail" />
             </list>
         </field>
@@ -861,6 +863,8 @@
             <list create="0" edit="0" delete="0" default_order="finished_at desc, id desc">
                 <field name="profile_id" string="Contact"/>
                 <field name="finished_at" string="Outcome time"/>
+                <field name="smtp_code" invisible="not smtp_code" optional="show" width="115px"/>
+                <field name="smtp_reason" optional="show"/>
                 <field name="detail" string="Recorded reason"/>
             </list>
         </field>
@@ -889,6 +893,8 @@
                             <field name="send_time_count" invisible="not send_time_source"/>
                             <field name="state" widget="badge" decoration-success="state == 'accepted'" />
                             <field name="finished_at" invisible="not finished_at"/>
+                            <field name="smtp_code" invisible="not smtp_code"/>
+                            <field name="smtp_reason" invisible="not smtp_code"/>
                             <field name="detail" />
                             <field name="arm_id" invisible="not arm_id"/>
                             <field name="reviewed_by" invisible="not reviewed_by"/>

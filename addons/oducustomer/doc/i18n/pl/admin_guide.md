@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=aa210c33a711 lang=pl -->
+<!-- i18n source=admin_guide.md sha=ae5cf1bdbfb6 lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw publiczny adres HTTPS usługi w Email service. Wszystkie odnośniki modułu przeznaczone dla odbiorców korzystają z tego adresu. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -134,3 +134,5 @@ W ustawieniach Email service limit połączeń dotyczy eksportu reakcji i przych
 Jednorazowe wysyłki korzystają z istniejącej usługi pocztowej i jej wewnętrznych wywołań do doboru odbiorców i aktualizacji statystyk. Jeśli termin wysyłki minął, a pole „Czas doboru odbiorców” jest puste, sprawdź połączenie usługi z Odoo. Po dobraniu odbiorców porównaj ich liczbę z listą i sprawdź wyniki SMTP w dzienniku wysyłki. Liczba oczekujących obejmuje osoby czekające na utworzenie przebiegu lub zakończenie wysyłki.
 
 Zatwierdzona partia SMTP może zakończyć wysyłkę podczas przerwy. Wstrzymana wysyłka z ustaloną grupą odbiorców zachowuje oczekujące wiadomości po restarcie usługi.
+
+Przed wymianą obrazu usługi asynchronicznej na wersję rejestrującą odpowiedzi SMTP zaktualizuj Odoo. W celu sprawdzenia diagnostyki włącz Chaos na izolowanej instancji Mailpit i wymuś po jednej odmowie dla nadawcy i odbiorcy. Wyłącz Chaos i sprawdź odbiór kolejnej wiadomości. Porównaj kod i odpowiedź serwera z Dziennikiem wysyłki. Dotychczasowe zasady obsługi wyników i ponowień nadal obowiązują.

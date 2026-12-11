@@ -133,3 +133,5 @@ In Email service, the connection limit applies to tracking exports and queued pr
 One-time broadcasts use the existing email service and its private admission and reporting calls. If a scheduled broadcast is overdue and Audience selected at is empty, check the service connection to Odoo. Once an audience is selected, compare its size with the recipient list and use the delivery log to investigate SMTP outcomes. Pending includes selected contacts waiting for admission or delivery.
 
 An authorized SMTP batch may finish after a pause. A paused broadcast with an audience keeps its pending work across service restarts.
+
+Upgrade Odoo before replacing the async service with the SMTP diagnostics image. To verify refusal reporting, enable Chaos on an isolated Mailpit instance and reject one sender and one recipient, then disable Chaos and confirm a successful capture. Check the code and server text in Delivery log. The existing outcome and retry rules still apply.

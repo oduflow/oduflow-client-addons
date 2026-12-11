@@ -41,3 +41,5 @@ For form design, upgrade the module to 20.0.1.20.0 and update the worker image. 
 The shared form logo is distributed on the private catalog refresh. The existing public /forms route covers /forms/assets/logo/{digest}. Cold workers fetch the image once, verify its digest and serve subsequent image requests from memory.
 
 The worker keeps signup submission statistics in the existing SQLite volume until the private settings sync acknowledges them. Deploy the Odoo module upgrade before starting the updated worker. The public route set stays the same.
+
+For SMTP refusal diagnostics, upgrade oducustomer to 20.0.1.52.0 or later before applying the new worker image. The updated addon accepts receipts from the previous worker. On rollback restore the preceding worker before reverting the addon.

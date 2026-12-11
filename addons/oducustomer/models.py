@@ -1391,6 +1391,8 @@ class Delivery(models.Model):
     finished_at = fields.Datetime(string="Delivery outcome at", readonly=True)
     routed_unknown_at = fields.Datetime(readonly=True, copy=False)
     detail = fields.Char()
+    smtp_code = fields.Integer(string="SMTP code", readonly=True, copy=False)
+    smtp_reason = fields.Char(string="SMTP refusal reason", readonly=True, copy=False)
 
     def _worker(self):
         if not self.env.user.has_group("oducustomer.group_worker"):
@@ -1664,19 +1666,25 @@ class Delivery(models.Model):
         return True
 
     @api.model
-    def finish(self, delivery_id, claim, outcome, detail=""):
+    def finish(self, delivery_id, claim, outcome, detail="", smtp_code=None, smtp_reason=""):
         self._worker()
         self.flush_model()
         if outcome not in ("accepted", "unknown", "failed", "skipped"):
             raise ValidationError(self.env._("Unsupported delivery status."))
+        if smtp_code is not None and (
+            outcome not in ("failed", "unknown") or not isinstance(smtp_code, int)
+            or not 400 <= smtp_code <= 599
+        ):
+            raise ValidationError(self.env._("Invalid SMTP refusal code."))
+        reason = " ".join(smtp_reason.replace("\x00", "").split())[:2048] if smtp_code else None
         self.env.cr.execute(
-            """UPDATE oducustomer_delivery SET state=%s, detail=%s, finished_at=statement_timestamp() AT TIME ZONE 'UTC'
+            """UPDATE oducustomer_delivery SET state=%s, detail=%s, smtp_code=%s, smtp_reason=%s, finished_at=statement_timestamp() AT TIME ZONE 'UTC'
                                WHERE id=%s AND claim=%s AND (state='sending' OR (state='unknown' AND %s!='unknown') OR (state='claimed' AND %s='skipped')) RETURNING journey_id""",
-            [outcome, detail[:200], delivery_id, claim, outcome, outcome],
+            [outcome, detail[:200], smtp_code, reason, delivery_id, claim, outcome, outcome],
         )
         row = self.env.cr.fetchone()
         self.browse(delivery_id).invalidate_recordset(
-            ["state", "detail", "finished_at"], flush=False
+            ["state", "detail", "smtp_code", "smtp_reason", "finished_at"], flush=False
         )
         if row:
             scoped(
