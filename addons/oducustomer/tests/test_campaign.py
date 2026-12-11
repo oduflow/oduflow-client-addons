@@ -4941,6 +4941,57 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual(broadcast.segment_id.profile_ids, self.profile)
         self.assertEqual(broadcast.estimate, 0)
 
+    def test_broadcast_local_schedule(self):
+        stamp = fields.Datetime.to_datetime
+        self.profile.attributes = {"timezone": " America/New_York "}
+        unknown, missing = self.env["oducustomer.profile"].create([
+            dict(name=key, external_id=key, email=key + "@example.test",
+                 subscribed=True, attributes=attrs)
+            for key, attrs in (("bad-zone", {"timezone": "no/such"}), ("no-zone", {}))
+        ])
+        self.segment.profile_ids = [Command.link(unknown.id), Command.link(missing.id)]
+        def draft(day, clock):
+            return self.env["oducustomer.broadcast"].create(dict(
+                name="Local release", segment_id=self.segment.id, template_id=self.template.id,
+                timing="local", local_date=day, local_clock=clock, fallback_zone="Asia/Kathmandu",
+            ))
+
+        before = stamp("2030-01-01 00:00:00")
+        with patch.object(fields.Datetime, "now", return_value=before):
+            for day, clock in [(False, "09:00"), ("2029-01-01", "09:00"), ("2030-11-03", "24:00")]:
+                with self.assertRaises(ValidationError):
+                    draft(day, clock).action_confirm()
+
+            spring = draft("2030-03-10", "02:30")
+            fall = draft("2030-11-03", "01:30")
+            spring.action_confirm()
+            fall.action_confirm()
+            self.assertFalse(spring._capture_due())
+
+        for broadcast, opening, new_york, kathmandu in (
+            (spring, "2030-03-09 12:30:00", "2030-03-10 07:30:00", "2030-03-09 20:45:00"),
+            (fall, "2030-11-02 11:30:00", "2030-11-03 06:30:00", "2030-11-02 19:45:00"),
+        ):
+            self.assertEqual(broadcast.scheduled_at, stamp(opening))
+            self.profile.attributes = {"timezone": " America/New_York "}
+            with patch.object(fields.Datetime, "now", return_value=stamp(opening)):
+                self.assertTrue(broadcast._capture_due())
+                self.assertFalse(broadcast._capture_due())
+                self.profile.attributes = {"timezone": "UTC"}
+                broadcast.action_pause()
+                self.delivery._admission_tick()
+                self.assertFalse(broadcast.campaign_id.journey_ids)
+                broadcast.action_resume()
+                for _ in range(2):
+                    self.delivery._admission_tick()
+                self.env.invalidate_all()
+                journeys = broadcast.campaign_id.journey_ids
+                self.assertEqual(len(journeys), 3)
+                for journey in journeys:
+                    expected = new_york if journey.profile_id == self.profile else kathmandu
+                    self.assertEqual(journey.due, stamp(expected))
+                    self.assertGreater(journey.due, stamp(opening))
+
     def test_broadcast_captures_due_members_once(self):
         later = fields.Datetime.now() + timedelta(days=1)
         broadcast = self.env["oducustomer.broadcast"].create(dict(

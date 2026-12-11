@@ -1,7 +1,10 @@
+from datetime import datetime, time, timedelta
+
 from odoo import Command, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools import SQL
 
+from .conditions import minute_of_day, window_zones
 from .deploy.oducustomer_service.personalization import render_email
 
 
@@ -42,11 +45,18 @@ class Broadcast(models.Model):
     frequency_hours = fields.Integer(string="Rolling period (hours)", default=24)
     track_engagement = fields.Boolean(string="Track opens and clicks", default=True)
     timing = fields.Selection(
-        [("now", "Send now"), ("later", "Schedule for later")],
+        [("now", "Send now"), ("later", "Schedule for later"),
+         ("local", "Schedule in each recipient’s time zone")],
         default="now",
         required=True,
     )
     scheduled_at = fields.Datetime(string="Send at")
+    local_date = fields.Date(string="Recipient local date")
+    local_clock = fields.Char(string="Recipient local time", default="09:00")
+    fallback_zone = fields.Selection(
+        lambda self: [(z, z) for z in sorted(window_zones())],
+        string="Fallback time zone", default="UTC",
+    )
     conversion_event = fields.Char(string="Conversion event")
     conversion_days = fields.Integer(string="Conversion window (days)", default=3)
     campaign_id = fields.Many2one(
@@ -154,6 +164,10 @@ class Broadcast(models.Model):
                 else 0
             )
 
+    def _local_datetime(self):
+        minute = minute_of_day(self.local_clock)
+        return datetime.combine(self.local_date, time(minute // 60, minute % 60))
+
     def _setup_issue(self):
         if not self.segment_id or not self.template_id:
             return self.env._("Choose an email template and an audience segment.")
@@ -161,6 +175,15 @@ class Broadcast(models.Model):
             not self.scheduled_at or self.scheduled_at <= fields.Datetime.now()
         ):
             return self.env._("Choose a future send time.")
+        if self.timing == "local":
+            if not self.local_date or not self.fallback_zone:
+                return self.env._("Choose a local date and a fallback time zone.")
+            try:
+                local = self._local_datetime()
+            except ValueError:
+                return self.env._("Enter a local time in HH:MM format.")
+            if local + timedelta(hours=12) <= fields.Datetime.now():
+                return self.env._("This local send time has passed in every time zone.")
         if self.frequency_count < 0 or (
             self.frequency_count and not 1 <= self.frequency_hours <= 8760
         ):
@@ -179,6 +202,9 @@ class Broadcast(models.Model):
         "template_id",
         "timing",
         "scheduled_at",
+        "local_date",
+        "local_clock",
+        "fallback_zone",
         "frequency_count",
         "frequency_hours",
         "conversion_event",
@@ -232,6 +258,9 @@ class Broadcast(models.Model):
             if issue := self._setup_issue():
                 raise ValidationError(issue)
             due = self.scheduled_at if self.timing == "later" else fields.Datetime.now()
+            if self.timing == "local":
+                # UTC+14 is the first zone to reach a given wall-clock time.
+                due = self._local_datetime() - timedelta(hours=14)
             campaign = self.env["oducustomer.campaign"].create(
                 dict(
                     name=self.name,
@@ -289,7 +318,10 @@ class Broadcast(models.Model):
         if not rows:
             return False
         broadcast = self.browse(rows[0][0])
-        count = broadcast.campaign_id._freeze_audience(domain=broadcast._audience())
+        if broadcast.timing == "local":
+            count = broadcast._freeze_local_audience()
+        else:
+            count = broadcast.campaign_id._freeze_audience(domain=broadcast._audience())
         super(Broadcast, broadcast).write(
             dict(
                 state="sending" if count else "complete",
@@ -299,6 +331,23 @@ class Broadcast(models.Model):
         )
         self.env["oducustomer.workflow.summary"]._request(broadcast.campaign_id)
         return True
+
+    def _freeze_local_audience(self):
+        profiles = self.env["oducustomer.profile"]
+        profiles.flush_model(["attributes"])
+        members = profiles._search(self._audience()).select()
+        # Resolve against PostgreSQL's installed zones before using profile input.
+        member_times = SQL(
+            """
+            SELECT p.id, (%s::timestamp AT TIME ZONE COALESCE(z.name, %s))
+                             AT TIME ZONE 'UTC' AS due
+              FROM (%s) member JOIN oducustomer_profile p ON p.id=member.id
+              LEFT JOIN pg_timezone_names z ON z.name=btrim(p.attributes->>'timezone')
+                                          AND z.name=ANY(%s)
+            """,
+            self._local_datetime(), self.fallback_zone, members, sorted(window_zones()),
+        )
+        return self.campaign_id._freeze_pages(member_times)
 
     @api.depends("state", "campaign_id", "audience_size")
     def _results(self):

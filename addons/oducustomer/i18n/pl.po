@@ -1079,3 +1079,49 @@ msgstr "Najpierw sprawdź dopasowania w wersji roboczej wysyłki."
 #: code:addons/oducustomer/broadcast_csv.py:0
 msgid "%s · CSV"
 msgstr "%s · CSV"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__timing__local
+msgid "Schedule in each recipient’s time zone"
+msgstr "Zaplanuj według strefy czasowej odbiorcy"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__local_date
+msgid "Recipient local date"
+msgstr "Data lokalna odbiorcy"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__local_clock
+msgid "Recipient local time"
+msgstr "Godzina lokalna odbiorcy"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__fallback_zone
+msgid "Fallback time zone"
+msgstr "Zastępcza strefa czasowa"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_list
+msgid "Audience selection starts"
+msgstr "Początek doboru odbiorców"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_review
+msgid "Audience selection starts when UTC+14 reaches the local send time. Recipients whose time has already passed are sent the email as soon as possible."
+msgstr "Dobór odbiorców rozpocznie się, gdy w strefie UTC+14 nadejdzie wybrana godzina. Osoby, których lokalny termin już minął, otrzymają wiadomość przy najbliższej okazji."
+
+#. module: oducustomer
+#: code:addons/oducustomer/broadcast.py:0
+msgid "Choose a local date and a fallback time zone."
+msgstr "Wybierz datę lokalną i zastępczą strefę czasową."
+
+#. module: oducustomer
+#: code:addons/oducustomer/broadcast.py:0
+msgid "Enter a local time in HH:MM format."
+msgstr "Podaj godzinę lokalną w formacie GG:MM."
+
+#. module: oducustomer
+#: code:addons/oducustomer/broadcast.py:0
+msgid "This local send time has passed in every time zone."
+msgstr "Ten termin wysyłki minął już we wszystkich strefach czasowych."

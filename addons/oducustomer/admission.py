@@ -281,19 +281,23 @@ class Campaign(models.Model):
                 SQL("SELECT unnest(%s::int[]) AS id", sample.ids), due, request_id
             )
         # One database snapshot at publication, without materializing the audience in Odoo.
+        return self._freeze_pages(
+            SQL("SELECT id, %s::timestamp AS due FROM (%s) eligible",
+                due, profiles._search(domain).select()),
+            request_id,
+        )
+
+    def _freeze_pages(self, member_times, request_id=None):
         rows = self.env.execute_query(
             SQL(
                 """
             INSERT INTO oducustomer_admission_page(campaign_id,request_id,due,members)
-            SELECT %s,%s,%s,jsonb_agg(id ORDER BY id)
-            FROM (SELECT id,(row_number() OVER (ORDER BY id)-1)/%s AS page FROM (%s) eligible) numbered
-            GROUP BY page ORDER BY page RETURNING jsonb_array_length(members)
+            SELECT %s,%s,due,jsonb_agg(id ORDER BY id)
+            FROM (SELECT id,due,(row_number() OVER (PARTITION BY due ORDER BY id)-1)/%s AS page
+                    FROM (%s) eligible) numbered
+            GROUP BY due,page ORDER BY due,page RETURNING jsonb_array_length(members)
         """,
-                self.id,
-                request_id,
-                due,
-                PAGE,
-                profiles._search(domain).select(),
+                self.id, request_id, PAGE, member_times,
             )
         )
         return sum(n for (n,) in rows)

@@ -1079,3 +1079,49 @@ msgstr "Сначала проверьте совпадения в чернови
 #: code:addons/oducustomer/broadcast_csv.py:0
 msgid "%s · CSV"
 msgstr "%s · CSV"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__timing__local
+msgid "Schedule in each recipient’s time zone"
+msgstr "По часовому поясу получателя"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__local_date
+msgid "Recipient local date"
+msgstr "Местная дата получателя"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__local_clock
+msgid "Recipient local time"
+msgstr "Местное время получателя"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__fallback_zone
+msgid "Fallback time zone"
+msgstr "Резервный часовой пояс"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_list
+msgid "Audience selection starts"
+msgstr "Начало выбора аудитории"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_review
+msgid "Audience selection starts when UTC+14 reaches the local send time. Recipients whose time has already passed are sent the email as soon as possible."
+msgstr "Выбор аудитории начинается, когда заданное время наступает в UTC+14. Если местное время отправки у получателя уже прошло, сервис отправит письмо при ближайшей возможности."
+
+#. module: oducustomer
+#: code:addons/oducustomer/broadcast.py:0
+msgid "Choose a local date and a fallback time zone."
+msgstr "Выберите местную дату и резервный часовой пояс."
+
+#. module: oducustomer
+#: code:addons/oducustomer/broadcast.py:0
+msgid "Enter a local time in HH:MM format."
+msgstr "Введите местное время в формате ЧЧ:ММ."
+
+#. module: oducustomer
+#: code:addons/oducustomer/broadcast.py:0
+msgid "This local send time has passed in every time zone."
+msgstr "Это время отправки уже прошло во всех часовых поясах."

@@ -52,3 +52,5 @@ Version 20.0.1.45.0 implements the one-time email form, estimated audience and c
 Version 20.0.1.46.0 adds pause and resume before and after audience selection. The captured audience and completed outcomes survive resumption.
 
 Version 20.0.1.47.0 adds reviewed CSV selection by email or external ID in Recipients. The importer selects existing profiles, reports ambiguous and unknown keys, and saves the reviewed matches as a manual segment for the draft.
+
+Version 20.0.1.48.0 adds recipient-local date and time with a configurable fallback zone. Audience membership and UTC deadlines are frozen at the first worker capture, starting at the UTC+14 boundary.

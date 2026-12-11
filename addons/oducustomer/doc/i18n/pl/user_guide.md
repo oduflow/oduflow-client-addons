@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=af30a96feb54 lang=pl -->
+<!-- i18n source=user_guide.md sha=b22de85cae36 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -368,3 +368,7 @@ Wybierz Wstrzymaj wysyłkę w zaplanowanej lub trwającej wysyłce. Przed dobore
 W wersji roboczej otwórz **Odbiorcy → Wybierz z CSV**. Prześlij plik UTF-8 z jedną kolumną identyfikatora o nazwie `email` lub `external_id` (alias `id` również oznacza identyfikator zewnętrzny). Wielkość liter ma znaczenie dla identyfikatorów zewnętrznych. Przy dopasowaniu adresów e-mail jest pomijana. **Sprawdź dopasowania** pokazuje nazwy kontaktów i wyniki dla pierwszych 100 wierszy oraz podsumowanie całego pliku. Adres przypisany do kilku profili jest niejednoznaczny. Brak dopasowania, niejednoznaczność i powtórzenia nie dodają odbiorców.
 
 **Użyj dopasowanych kontaktów** tworzy segment ręczny i wybiera go dla tej wysyłki. Anulowanie zachowuje poprzednią grupę odbiorców. Liczba subskrybentów uwzględnia wybrany temat w chwili podglądu. Usługa ponownie sprawdza zgodę przy wysyłce.
+
+Aby wysłać wiadomość o tej samej godzinie lokalnej w wybranym dniu, otwórz **Harmonogram** i wybierz **Zaplanuj według strefy czasowej odbiorcy**. Podaj datę i godzinę lokalną w formacie 24-godzinnym oraz wybierz strefę zastępczą. Przykładowo wiadomość ustawiona na 09:00 dotrze do odbiorcy w Tokio wcześniej niż do odbiorcy w Nowym Jorku. Usługa używa atrybutu `timezone` kontaktu. Jeśli go brakuje lub ma nieprawidłową wartość, stosuje strefę zastępczą (domyślnie UTC).
+
+Dobór odbiorców rozpoczyna się, gdy w strefie UTC+14 nadejdzie podana godzina. Usługa zapisuje listę odbiorców i ich terminy wysyłki. Przy późniejszym zatwierdzeniu odbiorcy, których godzina już minęła, kwalifikują się do natychmiastowej wysyłki. Przy zmianie czasu na letni nieistniejąca godzina przesuwa się o długość przerwy. Jesienią obowiązuje drugie wystąpienie powtarzającej się godziny. Wstrzymanie i wznowienie zachowuje zapisane terminy.

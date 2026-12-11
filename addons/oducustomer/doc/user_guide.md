@@ -367,3 +367,7 @@ Choose Pause sending on a scheduled or sending broadcast. Before audience select
 In a draft, open **Recipients → Select from CSV**. Upload a UTF-8 file with one identifier column named `email` or `external_id` (`id` also means external ID). Email matching ignores case. External IDs are case-sensitive. Choose **Preview matches** to see names and row outcomes for the first 100 rows and totals for the whole file. An email shared by several profiles is ambiguous. Unknown values, ambiguous matches and repeated rows add no recipients.
 
 **Use matched contacts** creates a manual segment from the matches and selects it for this draft. Cancel keeps the previous audience. The subscribed count reflects the selected topic at preview time. The service checks consent again for the actual send.
+
+To send at the same local time on a particular date, open **Schedule** and choose **Schedule in each recipient’s time zone**. Enter the local date and time (24-hour clock) and select a fallback zone. For example, 09:00 reaches a subscriber in Tokyo before one in New York. The service uses the contact’s `timezone` attribute or the fallback (UTC by default) if the value is missing or invalid.
+
+Selection opens when UTC+14 reaches that time. The service then saves the audience and each recipient’s send time. If you confirm later that day, contacts whose time has passed are eligible immediately. A spring clock gap shifts the send forward by the gap. A repeated autumn time uses its second occurrence. Pausing and resuming keeps the saved times.
