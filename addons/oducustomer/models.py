@@ -1394,6 +1394,9 @@ class Delivery(models.Model):
     detail = fields.Char()
     smtp_code = fields.Integer(string="SMTP code", readonly=True, copy=False)
     smtp_retry_count = fields.Integer(string="Scheduled retries", readonly=True, copy=False)
+    _smtp_retry_monitor = models.Index(
+        "(state, smtp_retry_count, smtp_code) WHERE smtp_retry_count > 0 AND state IN ('pending', 'claimed', 'failed')"
+    )
     smtp_reason = fields.Char(string="SMTP refusal reason", readonly=True, copy=False)
 
     def _worker(self):

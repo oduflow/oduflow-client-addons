@@ -22,13 +22,29 @@
                 </tbody>
             </table>
             <div t-if="this.state.snapshot?.reported_at" class="text-muted mt-2">
-                Last service report <span t-out="this.timestamp"/>
+                Last service report <span t-out="this.timestamp(this.state.snapshot.reported_at)"/>
             </div>
             <div t-if="this.state.failed" class="text-warning">Queue status could not be refreshed.</div>
             <div t-elif="this.state.snapshot?.stale" class="text-warning">Service report is overdue. Showing the last known values.</div>
             <div t-elif="!this.state.snapshot?.reported_at" class="text-muted">
                 <t t-if="this.state.snapshot">Waiting for the first service report.</t>
                 <t t-else="">Loading queue status…</t>
+            </div>
+            <div class="border-top mt-3 pt-3">
+                <h3 class="h5 mb-2">SMTP retries</h3>
+                <dl class="d-flex flex-wrap gap-4 mb-2">
+                    <div>
+                        <dt class="text-muted fw-normal">Waiting to retry</dt>
+                        <dd class="h4 mb-0" t-out="this.number(this.state.snapshot?.retries_reported_at ? this.state.snapshot.retry_waiting : null)"/>
+                    </div>
+                    <div>
+                        <dt class="text-muted fw-normal">Retries exhausted (all time)</dt>
+                        <dd class="h4 mb-0" t-out="this.number(this.state.snapshot?.retries_reported_at ? this.state.snapshot.retry_exhausted : null)"/>
+                    </div>
+                </dl>
+                <small t-if="this.state.snapshot?.retries_reported_at" class="text-muted">
+                    Last retry count <span t-out="this.timestamp(this.state.snapshot.retries_reported_at)"/>
+                </small>
             </div>
         </section>
     </t>

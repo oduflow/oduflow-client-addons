@@ -139,3 +139,5 @@ Upgrade Odoo before replacing the async service with the SMTP diagnostics image.
 Open **Email service → View slowed domains** to see domains currently limited by temporary SMTP refusals. Each row gives the last 4xx code and time, the next allowed send and the end of the slowdown. Matching uses the domain after @ in the envelope address, ignoring case. Another 4xx during slowdown extends it by five minutes. Other domains and stricter per-broadcast limits continue independently.
 
 Retries use the ordinary sending queue, including consent checks, broadcast limits and domain slowdown. The next send may occur later than its due time. Changing the recipient address or withdrawing consent prevents retransmission. Previously finished deliveries keep their recorded outcomes after upgrade.
+
+The async service refreshes the two SMTP retry counts on its regular report, at most once per minute. Last retry count shows the time of that snapshot. Before the first sample, both values are unavailable. If reports stop, the monitor retains the last sample and shows the service warning. Check Delivery log for individual SMTP outcomes.

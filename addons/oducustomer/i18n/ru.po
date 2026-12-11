@@ -1271,3 +1271,27 @@ msgstr "Назначено повторов"
 #: code:addons/oducustomer/models.py:0
 msgid "The journey has left this email step."
 msgstr "Прохождение покинуло этот шаг отправки."
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/tracking_queue/monitor.xml:0
+msgid "SMTP retries"
+msgstr "Повторы SMTP"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/tracking_queue/monitor.xml:0
+msgid "Waiting to retry"
+msgstr "Ожидают повтора"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/tracking_queue/monitor.xml:0
+msgid "Retries exhausted (all time)"
+msgstr "Попытки исчерпаны (за всё время)"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/tracking_queue/monitor.xml:0
+msgid "Last retry count"
+msgstr "Время последнего подсчёта"

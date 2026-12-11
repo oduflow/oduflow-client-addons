@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=b5054b510734 lang=pl -->
+<!-- i18n source=admin_guide.md sha=d8bbf10d6dce lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw publiczny adres HTTPS usługi w Email service. Wszystkie odnośniki modułu przeznaczone dla odbiorców korzystają z tego adresu. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -140,3 +140,5 @@ Przed wymianą obrazu usługi asynchronicznej na wersję rejestrującą odpowied
 Otwórz **Usługa e-mail → Pokaż domeny z ograniczeniem**, aby sprawdzić domeny objęte spowolnieniem po tymczasowych odmowach SMTP. Wiersz pokazuje kod i czas ostatniej odmowy 4xx, termin kolejnej wysyłki i koniec ograniczenia. Porównywana jest domena po znaku @ w adresie odbiorcy koperty, bez uwzględniania wielkości liter. Kolejna odmowa 4xx podczas spowolnienia przedłuża je o pięć minut od tej odmowy. Inne domeny i surowsze limity poszczególnych wysyłek działają niezależnie.
 
 Ponowienia przechodzą przez zwykłą kolejkę, która ponownie sprawdza zgodę, limit wysyłki i ograniczenie domeny odbiorcy. Wysyłka może nastąpić później niż wskazany termin. Zmiana adresu lub cofnięcie zgody zatrzymuje ponowną wysyłkę. Aktualizacja zachowuje wyniki wcześniej zakończonych wysyłek.
+
+Usługa asynchroniczna aktualizuje oba liczniki ponowień SMTP w ramach zwykłego raportu, najwyżej raz na minutę. Pod licznikami widnieje czas ostatniego pomiaru. Przed pierwszym pomiarem wartości są niedostępne. Jeśli raporty przestaną napływać, monitor zachowuje ostatni pomiar i wyświetla ostrzeżenie. Wynik pojedynczej wysyłki można sprawdzić w dzienniku wysyłki.

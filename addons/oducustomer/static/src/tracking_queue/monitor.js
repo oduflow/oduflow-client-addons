@@ -19,7 +19,8 @@ class TrackingQueue extends Component {
             try {
                 const [snapshot] = await this.orm.searchRead("oducustomer.tracking.queue", [],
                     ["reported_at", "pending_events", "stale", "has_processing_metrics",
-                        "oldest_age_seconds", "confirmed_per_minute", "ingress_metrics"], { limit: 1 });
+                        "oldest_age_seconds", "confirmed_per_minute", "ingress_metrics",
+                        "retry_waiting", "retry_exhausted", "retries_reported_at"], { limit: 1 });
                 this.state.snapshot = snapshot;
                 this.state.failed = false;
             } catch {
@@ -73,8 +74,8 @@ class TrackingQueue extends Component {
         return _t("%s h %s min", formatInteger(Math.floor(minutes / 60)), minutes % 60);
     }
 
-    get timestamp() {
-        return formatDateTime(deserializeDateTime(this.state.snapshot.reported_at));
+    timestamp(value) {
+        return formatDateTime(deserializeDateTime(value));
     }
 }
 

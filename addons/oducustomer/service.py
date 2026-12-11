@@ -4,6 +4,7 @@ import json
 from urllib.parse import urlsplit
 from uuid import UUID
 
+from .models import SMTP_RETRY_MINUTES
 from .trace_log import active, scoped
 
 from odoo import api, fields, models
@@ -97,8 +98,27 @@ class TrackingQueue(models.Model):
     confirmed_per_minute = fields.Float(digits=(20, 0), readonly=True)
     has_processing_metrics = fields.Boolean(readonly=True)
     ingress_metrics = fields.Json(readonly=True)
+    retry_waiting = fields.Integer(readonly=True)
+    retry_exhausted = fields.Integer(readonly=True)
+    retries_reported_at = fields.Datetime(readonly=True)
+
     reported_at = fields.Datetime(readonly=True)
     stale = fields.Boolean(compute="_compute_stale")
+
+    def _retry_snapshot_values(self, now):
+        self.ensure_one()
+        if self.retries_reported_at and self.retries_reported_at > now - timedelta(minutes=1):
+            return {}
+        self.env["oducustomer.delivery"].flush_model(["state", "smtp_code", "smtp_retry_count"])
+        self.env.cr.execute("""
+            SELECT count(*) FILTER (WHERE state IN ('pending', 'claimed')),
+                   count(*) FILTER (WHERE state='failed' AND smtp_retry_count >= %s
+                                      AND smtp_code BETWEEN 400 AND 499)
+              FROM oducustomer_delivery
+             WHERE smtp_retry_count > 0 AND state IN ('pending', 'claimed', 'failed')
+        """, [len(SMTP_RETRY_MINUTES)])
+        waiting, exhausted = self.env.cr.fetchone()
+        return dict(retry_waiting=waiting, retry_exhausted=exhausted, retries_reported_at=now)
 
     @api.model
     def _validate_ingress_metrics(self, metrics):
@@ -236,14 +256,17 @@ class Delivery(models.Model):
                 raise ValidationError(
                     self.env._("Tracking event age does not match the queue.")
                 )
-            self.env.ref("oducustomer.tracking_queue").sudo().write(
+            snapshot = self.env.ref("oducustomer.tracking_queue").sudo()
+            now = fields.Datetime.now()
+            snapshot.write(
                 {
                     "pending_events": pending_events,
                     "oldest_age_seconds": oldest_age_seconds or 0,
                     "confirmed_per_minute": confirmed_per_minute or 0,
                     "has_processing_metrics": extended,
                     "ingress_metrics": ingress_metrics or False,
-                    "reported_at": fields.Datetime.now(),
+                    "reported_at": now,
+                    **snapshot._retry_snapshot_values(now),
                 }
             )
         if signup_submissions:

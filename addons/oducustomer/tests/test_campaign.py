@@ -2246,6 +2246,38 @@ class TestEmailCampaign(TransactionCase):
         self.delivery.service_settings(pending_events=7)
         self.assertFalse(snapshot.has_processing_metrics)
 
+    def test_smtp_retry_monitor_snapshot(self):
+        snapshot = self.env.ref("oducustomer.tracking_queue")
+        self.delivery.service_settings(pending_events=0)
+        baseline = (snapshot.retry_waiting, snapshot.retry_exhausted)
+        start = snapshot.retries_reported_at
+        campaign = self.campaign()
+        cases = [
+            ("pending", 0, 0), ("pending", 2, 451), ("claimed", 1, 451),
+            ("sending", 3, 0), ("unknown", 3, 451), ("accepted", 3, 0),
+            ("skipped", 2, 450), ("failed", 2, 450), ("failed", 3, 550), ("failed", 3, 0),
+            ("failed", 3, 452),
+        ]
+        rows = self.env["oducustomer.delivery"].create([
+            dict(campaign_id=campaign.id, profile_id=self.profile.id, subject="Monitor",
+                 body="<p>QA</p>", due=start, state=state, smtp_retry_count=count, smtp_code=code)
+            for state, count, code in cases
+        ])
+        with patch.object(fields.Datetime, "now", return_value=start + timedelta(seconds=59)):
+            self.delivery.service_settings(pending_events=0)
+            self.assertEqual(snapshot.retries_reported_at, start)
+            self.assertEqual((snapshot.retry_waiting, snapshot.retry_exhausted), baseline)
+        with patch.object(fields.Datetime, "now", return_value=start + timedelta(minutes=1)):
+            self.delivery.service_settings()
+            self.assertEqual(snapshot.retries_reported_at, start)
+            self.delivery.service_settings(pending_events=0)
+            self.assertEqual((snapshot.retry_waiting, snapshot.retry_exhausted), (baseline[0]+2, baseline[1]+1))
+        rows[1].state = "accepted"
+        rows[2].write(dict(state="failed", smtp_retry_count=3, smtp_code=451))
+        with patch.object(fields.Datetime, "now", return_value=start + timedelta(minutes=2)):
+            self.delivery.service_settings(pending_events=0)
+            self.assertEqual((snapshot.retry_waiting, snapshot.retry_exhausted), (baseline[0], baseline[1]+2))
+
     def test_ingress_queue_report_and_legacy_worker(self):
         snapshot = self.env.ref("oducustomer.tracking_queue")
         metrics = {

@@ -1271,3 +1271,27 @@ msgstr "Zaplanowane ponowienia"
 #: code:addons/oducustomer/models.py:0
 msgid "The journey has left this email step."
 msgstr "Przebieg kampanii opuścił ten krok wysyłki."
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/tracking_queue/monitor.xml:0
+msgid "SMTP retries"
+msgstr "Ponowienia SMTP"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/tracking_queue/monitor.xml:0
+msgid "Waiting to retry"
+msgstr "Oczekujące na ponowienie"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/tracking_queue/monitor.xml:0
+msgid "Retries exhausted (all time)"
+msgstr "Wyczerpane próby (od początku)"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/tracking_queue/monitor.xml:0
+msgid "Last retry count"
+msgstr "Czas ostatniego pomiaru"
