@@ -62,3 +62,5 @@ Version 20.0.1.50.0 adds the 20 most-clicked destinations to broadcast Results, 
 Version 20.0.1.51.0 displays destination-level click counts in the published email preview, including zero-click URLs and links outside the top-20 table. Repeated placements share counts.
 
 Version 20.0.1.52.0 exposes SMTP refusal codes and server text in the shared delivery log for broadcasts and workflow emails. The transport remains the isolated Mailpit service.
+
+Version 20.0.1.53.0 adds recipient-domain SMTP pacing after three 4xx refusals within one minute. Broadcasts and workflow emails share the same domain allowance; slower broadcast caps still apply.

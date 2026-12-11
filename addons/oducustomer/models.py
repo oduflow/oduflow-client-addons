@@ -1518,13 +1518,16 @@ class Delivery(models.Model):
               AND NOT EXISTS (SELECT 1 FROM oducustomer_broadcast b
                                WHERE b.campaign_id=d.campaign_id
                                  AND (b.state='paused' OR b.pace_resume_at > %s))
+              AND NOT EXISTS (SELECT 1 FROM oducustomer_smtp_pace s
+                               JOIN oducustomer_profile p ON s.domain=lower(btrim(split_part(p.email,'@',2)))
+                               WHERE p.id=d.profile_id AND s.slow_until > %s AND s.next_send > %s)
               AND NOT EXISTS (SELECT 1 FROM oducustomer_delivery prior
                                WHERE prior.campaign_id=d.campaign_id AND prior.profile_id=d.profile_id
                                  AND prior.journey_id IS NOT DISTINCT FROM d.journey_id AND prior.id < d.id
                                  AND (prior.state IN ('pending','claimed','sending') OR (prior.state='unknown' AND prior.routed_unknown_at IS NULL)))
             ORDER BY d.due, d.id LIMIT 16 FOR UPDATE OF d SKIP LOCKED
         """,
-            [now, now],
+            [now, now, now, now],
         )
         batch = []
         for record in deliveries.browse([row[0] for row in self.env.cr.fetchall()]):
@@ -1583,22 +1586,28 @@ class Delivery(models.Model):
     def authorize_send(self, delivery_id, claim):
         self._worker()
         self.flush_model()
-        # Lock the broadcast against Pause until this authorization commits.
+        now = fields.Datetime.now()
+        # Lock the broadcast and any active domain slowdown through authorization.
         self.env.cr.execute(
             """SELECT (SELECT b.state FROM oducustomer_broadcast b
                         WHERE b.campaign_id=d.campaign_id AND COALESCE(b.emails_per_minute,0)=0 FOR SHARE),
                       (SELECT b.id FROM oducustomer_broadcast b
-                        WHERE b.campaign_id=d.campaign_id AND b.emails_per_minute>0 FOR UPDATE)
+                        WHERE b.campaign_id=d.campaign_id AND b.emails_per_minute>0 FOR UPDATE),
+                      (SELECT s.id FROM oducustomer_smtp_pace s
+                        WHERE s.domain=lower(btrim(split_part(d.recipient_email,'@',2)))
+                          AND s.slow_until > %s FOR UPDATE)
                  FROM oducustomer_delivery d
                 WHERE d.id=%s AND d.claim=%s AND d.state='claimed' FOR UPDATE OF d""",
-            [delivery_id, claim],
+            [now, delivery_id, claim],
         )
         row = self.env.cr.fetchone()
         if not row:
             return False
         delivery = self.sudo().browse(delivery_id)
         capped = self.env["oducustomer.broadcast"].sudo().browse(row[1])
-        if row[0] == "paused" or (capped and capped.state == "paused"):
+        pace = self.env["oducustomer.smtp.pace"].sudo().browse(row[2])
+        if (row[0] == "paused" or (capped and capped.state == "paused")
+                or (pace and pace.next_send > now)):
             delivery.write({"state": "pending", "claim": False, "claimed_at": False})
             return False
         if delivery.journey_id._stop_for_segment_exit(lock=True):
@@ -1623,12 +1632,13 @@ class Delivery(models.Model):
                 self.env._("Campaign exit event received."), exit_reason="goal"
             )
             return False
-        now = fields.Datetime.now()
         if not delivery._authorize_policy(now):
             return False
         if capped and not capped._reserve_send_slot(now):
             delivery.write({"state": "pending", "claim": False, "claimed_at": False})
             return False
+        if pace:
+            pace._reserve(now)
         delivery.write(dict(state="sending", claimed_at=now))
         return True
 
@@ -1677,6 +1687,9 @@ class Delivery(models.Model):
         ):
             raise ValidationError(self.env._("Invalid SMTP refusal code."))
         reason = " ".join(smtp_reason.replace("\x00", "").split())[:2048] if smtp_code else None
+        delivery = self.sudo().browse(delivery_id)
+        temporary = smtp_code is not None and smtp_code < 500
+        previous_code = delivery.exists().smtp_code if temporary else 0
         self.env.cr.execute(
             """UPDATE oducustomer_delivery SET state=%s, detail=%s, smtp_code=%s, smtp_reason=%s, finished_at=statement_timestamp() AT TIME ZONE 'UTC'
                                WHERE id=%s AND claim=%s AND (state='sending' OR (state='unknown' AND %s!='unknown') OR (state='claimed' AND %s='skipped')) RETURNING journey_id""",
@@ -1687,6 +1700,10 @@ class Delivery(models.Model):
             ["state", "detail", "smtp_code", "smtp_reason", "finished_at"], flush=False
         )
         if row:
+            if temporary and not 400 <= previous_code < 500:
+                self.env["oducustomer.smtp.pace"].sudo()._record_refusal(
+                    delivery.recipient_email, smtp_code, fields.Datetime.now()
+                )
             scoped(
                 "delivery.finished",
                 delivery=self.sudo().browse(delivery_id),

@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=14441028af2a lang=pl -->
+<!-- i18n source=user_guide.md sha=15e3b9aec5d9 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -380,3 +380,5 @@ Otwórz **Wyniki → Najczęściej klikane linki**, aby zobaczyć do 20 adresów
 W sekcji **Treść → Podgląd wiadomości** po pierwszej aktualizacji statystyk przy każdym śledzonym linku widać liczbę unikalnych odbiorców i wszystkich kliknięć. Przy linku bez kliknięć obie wartości wynoszą zero. Jeśli przycisk i link tekstowy prowadzą do tego samego adresu URL, obok obu widać te same liczby. Podgląd obejmuje również linki spoza pierwszej dwudziestki i korzysta z tych samych statystyk co zakładka Wyniki. Liczniki są widoczne wyłącznie w podglądzie Odoo.
 
 W **Dzienniku wysyłki** sprawdź **Kod SMTP** i **Powód odmowy SMTP** dla wiadomości. Kod 4xx oznacza tymczasową odmowę, a 5xx trwałą odmowę wykonania danej operacji SMTP. Tekst odpowiedzi może wskazywać problem z nadawcą, odbiorcą lub treścią. Otwórz wiersz, aby przeczytać cały zapisany powód. Pola pozostają puste przy wysyłkach przyjętych, przy braku odpowiedzi serwera i w starszych wpisach bez danych SMTP.
+
+Gdy trzy różne wiadomości do tej samej domeny odbiorcy otrzymają tymczasową odmowę SMTP (4xx) w ciągu minuty, kolejne wysyłki do tej domeny są zatwierdzane w odstępach co najmniej dziesięciu sekund. Reguła obejmuje kampanie i wysyłki jednorazowe. Zwykłe tempo wraca po pięciu minutach od ostatniej tymczasowej odmowy. Oczekujące wiadomości pozostają w kolejce. Wiadomość, której wysyłki odmówiono, zachowuje zapisany wynik.

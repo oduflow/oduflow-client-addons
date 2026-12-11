@@ -135,3 +135,5 @@ One-time broadcasts use the existing email service and its private admission and
 An authorized SMTP batch may finish after a pause. A paused broadcast with an audience keeps its pending work across service restarts.
 
 Upgrade Odoo before replacing the async service with the SMTP diagnostics image. To verify refusal reporting, enable Chaos on an isolated Mailpit instance and reject one sender and one recipient, then disable Chaos and confirm a successful capture. Check the code and server text in Delivery log. The existing outcome and retry rules still apply.
+
+Open **Email service → View slowed domains** to see domains currently limited by temporary SMTP refusals. Each row gives the last 4xx code and time, the next allowed send and the end of the slowdown. Matching uses the domain after @ in the envelope address, ignoring case. Another 4xx during slowdown extends it by five minutes. Other domains and stricter per-broadcast limits continue independently.

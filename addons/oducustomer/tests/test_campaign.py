@@ -1861,6 +1861,54 @@ class TestEmailCampaign(TransactionCase):
         self.delivery.finish_batch([{**receipt, "smtp_code": 451, "smtp_reason": "Later"}])
         self.assertEqual(record.smtp_code, 550)
 
+    def test_temporary_smtp_refusals_pace_one_domain(self):
+        additional = self.env["oducustomer.profile"].create([
+            dict(name=key, external_id=key, email=key + "@EXAMPLE.TEST", subscribed=True)
+            for key in ("pace-b", "pace-c", "pace-d", "pace-e")
+        ])
+        self.segment.profile_ids = [Command.link(p.id) for p in additional]
+        free = self.env["oducustomer.profile"].create(dict(
+            name="Other domain", external_id="pace-other", email="free@other.example.test",
+            subscribed=True,
+        ))
+        self.segment.profile_ids = [Command.link(free.id)]
+        c = self.campaign()
+        c.action_schedule()
+        start = fields.Datetime.now()
+        def clock(seconds):
+            return patch.object(fields.Datetime, "now", return_value=start + timedelta(seconds=seconds))
+
+        with clock(0):
+            jobs = self.delivery.claim_batch()
+            same = [j for j in jobs if j["email"].lower().endswith("@example.test")]
+            other, = [j for j in jobs if j not in same]
+            for j in same[:3]:
+                self.assertTrue(self.delivery.authorize_send(j["id"], j["claim"]))
+            first = same[0]
+            self.delivery.finish(first["id"], first["claim"], "unknown", smtp_code=451)
+            self.delivery.finish(first["id"], first["claim"], "failed", smtp_code=451)
+        pace = self.env["oducustomer.smtp.pace"].search([("domain", "=", "example.test")])
+        self.assertFalse(pace.previous_refusal)
+        with clock(12):
+            self.delivery.finish(same[1]["id"], same[1]["claim"], "failed", smtp_code=450)
+            self.assertFalse(pace.slow_until)
+        with clock(35):
+            self.delivery.finish(same[2]["id"], same[2]["claim"], "failed", smtp_code=452)
+            self.assertEqual(pace.slow_until, start + timedelta(seconds=335))
+            self.assertTrue(self.delivery.authorize_send(other["id"], other["claim"]))
+            self.assertFalse(self.delivery.authorize_batch(same[3:]))
+            self.assertFalse(self.delivery.claim_batch())
+        with clock(45):
+            ready = self.delivery.claim_batch()
+            self.assertEqual(len(ready), 2)
+            self.assertEqual(self.delivery.authorize_batch(ready), [ready[0]["id"]])
+            self.assertFalse(self.delivery.claim_batch())
+        with clock(335):
+            last, = self.delivery.claim_batch()
+            self.assertTrue(self.delivery.authorize_send(last["id"], last["claim"]))
+            self.delivery.finish(last["id"], last["claim"], "failed", smtp_code=451)
+            self.assertEqual(pace.slow_until, start + timedelta(seconds=335))
+
     def test_expired_leases(self):
         campaign = self.campaign()
         campaign.action_schedule()

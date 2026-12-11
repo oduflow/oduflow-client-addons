@@ -947,6 +947,13 @@
         <record id="tracking_queue" model="oducustomer.tracking.queue"/>
         <record id="service_config" model="oducustomer.service.config"><field name="name">Email service</field></record>
     </data>
+    <record id="view_smtp_pace_list" model="ir.ui.view">
+        <field name="name">SMTP domain slowdown</field><field name="model">oducustomer.smtp.pace</field>
+        <field name="arch" type="xml"><list create="0" edit="0" delete="0">
+            <field name="domain"/><field name="last_code" width="145px"/><field name="last_refusal" options="{'show_seconds':True}"/>
+            <field name="next_send" options="{'show_seconds':True}"/><field name="slow_until" options="{'show_seconds':True}"/>
+        </list></field>
+    </record>
     <record id="view_service_config" model="ir.ui.view">
         <field name="name">Email service settings</field><field name="model">oducustomer.service.config</field>
         <field name="arch" type="xml">
@@ -958,6 +965,10 @@
                 </group><group string="Odoo workload"><field name="connections"/><field name="batch_size"/><field name="interval"/>
                     <p colspan="2" class="text-muted">One connection processes one batch at a time. Higher limits allow the service to use more Odoo workers.</p>
                 </group></group>
+                <group string="SMTP slowdown">
+                    <p colspan="2" class="text-muted">Three temporary refusals in one minute limit the recipient domain to one send every ten seconds. Normal speed returns five minutes after the last temporary refusal.</p>
+                    <button name="action_slow_domains" type="object" string="View slowed domains"/>
+                </group>
                 <group string="Public form layout"><group><field name="form_logo" widget="image" options="{'size':[160,64], 'accepted_file_extensions':'image/png,image/jpeg'}"/><field name="form_header" placeholder="Organization name"/></group>
                     <group><field name="form_footer" placeholder="Contact information"/></group></group>
             </sheet></form>

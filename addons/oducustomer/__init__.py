@@ -26,3 +26,4 @@ from . import send_time
 from . import email_conversion
 from . import broadcast
 from . import broadcast_csv
+from . import smtp_pacing

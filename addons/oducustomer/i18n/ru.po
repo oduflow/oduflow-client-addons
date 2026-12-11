@@ -1209,3 +1209,54 @@ msgstr "Причина отказа SMTP"
 #: code:addons/oducustomer/models.py:0
 msgid "Invalid SMTP refusal code."
 msgstr "Некорректный код отказа SMTP."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_smtp_pace__domain
+msgid "Recipient domain"
+msgstr "Домен получателя"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_smtp_pace__last_refusal
+msgid "Last temporary refusal"
+msgstr "Последний временный отказ"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_smtp_pace__last_code
+msgid "Last SMTP code"
+msgstr "Последний код SMTP"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_smtp_pace__slow_until
+msgid "Reduced speed until"
+msgstr "Замедление до"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_smtp_pace__next_send
+msgid "Next send allowed"
+msgstr "Следующая отправка"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_service_config
+#: code:addons/oducustomer/smtp_pacing.py:0
+msgid "SMTP slowdown"
+msgstr "Замедление SMTP"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_service_config
+msgid "View slowed domains"
+msgstr "Показать замедленные домены"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_service_config
+msgid "Three temporary refusals in one minute limit the recipient domain to one send every ten seconds. Normal speed returns five minutes after the last temporary refusal."
+msgstr "Три временных отказа за минуту ограничивают отправку домену получателя до одного письма в десять секунд. Обычная скорость возвращается через пять минут после последнего временного отказа."
+
+#. module: oducustomer
+#: model:ir.model,name:oducustomer.model_oducustomer_smtp_pace
+msgid "SMTP slowdown by recipient domain"
+msgstr "Замедление SMTP по домену получателя"
+
+#. module: oducustomer
+#: model:ir.model.constraint,message:oducustomer.constraint_oducustomer_smtp_pace_domain_unique
+msgid "The SMTP domain must be unique."
+msgstr "Домен SMTP должен быть уникальным."
