@@ -1161,6 +1161,7 @@ msgstr "В этой рассылке отслеживание переходов
 #. module: oducustomer
 #. odoo-javascript
 #: code:addons/oducustomer/static/src/broadcast/links.xml:0
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
 msgid "Waiting for link statistics."
 msgstr "Ожидается статистика переходов."
 
@@ -1187,3 +1188,9 @@ msgstr "Всего переходов"
 #: code:addons/oducustomer/static/src/broadcast/links.xml:0
 msgid "Showing the top 20 destinations."
 msgstr "Показаны 20 самых популярных адресов."
+
+#. module: oducustomer
+#: code:addons/oducustomer/broadcast.py:0
+#, python-format
+msgid "Recipients %(recipients)s · Clicks %(clicks)s"
+msgstr "Получатели %(recipients)s · Переходы %(clicks)s"

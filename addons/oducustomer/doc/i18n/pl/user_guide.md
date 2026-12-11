@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=db36389708af lang=pl -->
+<!-- i18n source=user_guide.md sha=9afa17bf9a65 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -376,3 +376,5 @@ Dobór odbiorców rozpoczyna się, gdy w strefie UTC+14 nadejdzie podana godzina
 W sekcji **Harmonogram → Limit wysyłki** wpisz w polu **Wiadomości na minutę**, ile wiadomości tej wysyłki można zacząć wysyłać w ciągu dowolnych 60 sekund. Domyślna wartość 0 pozwala wysyłać bez limitu. Wszystkie procesy wysyłające współdzielą limit. Po jego osiągnięciu pozostali odbiorcy czekają, a ich uprawnienia do otrzymania wiadomości są ponownie sprawdzane przed wysyłką. Wstrzymanie i wznowienie zachowuje wykorzystane miejsca. Inne wysyłki mają własne ustawienia.
 
 Otwórz **Wyniki → Najczęściej klikane linki**, aby zobaczyć do 20 adresów z tej wysyłki. Kolumna **Unikalni odbiorcy** liczy odbiorcę raz dla danego adresu. Kolumna **Łączna liczba kliknięć** uwzględnia kolejne kliknięcia. O kolejności decyduje liczba odbiorców, a przy remisie liczba kliknięć. Ten sam URL użyty kilka razy ma jeden wspólny wiersz. Różne parametry zapytania oznaczają osobne wiersze. Tabela korzysta z aktualizacji statystyk widocznej w wynikach.
+
+W sekcji **Treść → Podgląd wiadomości** po pierwszej aktualizacji statystyk przy każdym śledzonym linku widać liczbę unikalnych odbiorców i wszystkich kliknięć. Przy linku bez kliknięć obie wartości wynoszą zero. Jeśli przycisk i link tekstowy prowadzą do tego samego adresu URL, obok obu widać te same liczby. Podgląd obejmuje również linki spoza pierwszej dwudziestki i korzysta z tych samych statystyk co zakładka Wyniki. Liczniki są widoczne wyłącznie w podglądzie Odoo.

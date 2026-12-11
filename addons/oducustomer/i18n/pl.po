@@ -1161,6 +1161,7 @@ msgstr "Śledzenie kliknięć było wyłączone dla tej wysyłki."
 #. module: oducustomer
 #. odoo-javascript
 #: code:addons/oducustomer/static/src/broadcast/links.xml:0
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
 msgid "Waiting for link statistics."
 msgstr "Oczekiwanie na statystyki linków."
 
@@ -1187,3 +1188,9 @@ msgstr "Łączna liczba kliknięć"
 #: code:addons/oducustomer/static/src/broadcast/links.xml:0
 msgid "Showing the top 20 destinations."
 msgstr "Wyświetlono 20 najpopularniejszych adresów."
+
+#. module: oducustomer
+#: code:addons/oducustomer/broadcast.py:0
+#, python-format
+msgid "Recipients %(recipients)s · Clicks %(clicks)s"
+msgstr "Odbiorcy %(recipients)s · Kliknięcia %(clicks)s"

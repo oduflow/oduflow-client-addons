@@ -1,11 +1,14 @@
 from datetime import UTC, datetime, time, timedelta
 
+from lxml import html
+
 from odoo import Command, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools import SQL
 
 from .conditions import minute_of_day, window_zones
 from .deploy.oducustomer_service.personalization import render_email
+from .tracking import _trackable
 
 
 class Broadcast(models.Model):
@@ -83,6 +86,8 @@ class Broadcast(models.Model):
     skipped = fields.Integer(compute="_results")
     failed = fields.Integer(compute="_results")
     unconfirmed = fields.Integer(compute="_results")
+    preview_link_stats = fields.Json(compute="_results")
+    preview_stats_ready = fields.Boolean(compute="_results")
     ranked_links = fields.Json(string="Most-clicked links", compute="_results")
     opened = fields.Integer(compute="_results")
     clicked = fields.Integer(compute="_results")
@@ -142,12 +147,17 @@ class Broadcast(models.Model):
         "template_id.block_ids.placement",
         "template_id.block_ids.block_id.body",
         "preview_profile_id.name",
+        "preview_link_stats",
+        "track_engagement",
     )
+    @api.depends_context("lang")
     def _preview(self):
         for broadcast in self:
             if broadcast.campaign_id:
                 step = broadcast.campaign_id.revision[0]
                 subject, body = step["subject"], step["body"]
+                if broadcast.track_engagement and broadcast.preview_link_stats:
+                    body = broadcast._annotate_preview_links(body)
             else:
                 template = broadcast.template_id
                 subject = template.subject or ""
@@ -155,6 +165,24 @@ class Broadcast(models.Model):
             broadcast.preview_subject, broadcast.preview_body = render_email(
                 subject, body, broadcast.preview_profile_id.name or "", {}
             )
+
+    def _annotate_preview_links(self, body):
+        # Match the frozen href before personalization, just as SMTP tracking does.
+        counts = {row["destination"]: row for row in self.preview_link_stats["rows"]}
+        root = html.fragment_fromstring(body or "", create_parent="div")
+        for link in root.iter("a"):
+            destination = (link.get("href") or "").strip()
+            if not _trackable(destination):
+                continue
+            row = counts.get(destination, {})
+            badge = html.Element("span", {"class": "badge rounded-pill text-bg-light border ms-1"})
+            badge.text = self.env._(
+                "Recipients %(recipients)s · Clicks %(clicks)s",
+                recipients=row.get("recipients", 0), clicks=row.get("clicks", 0),
+            )
+            badge.tail, link.tail = link.tail, None
+            link.addnext(badge)
+        return html.tostring(root, encoding="unicode", method="html")
 
     def _audience(self):
         domain = self.segment_id._audience_domain()
@@ -392,8 +420,12 @@ class Broadcast(models.Model):
             )
             b.opened = metrics.get("open", 0)
             b.clicked = metrics.get("click", 0)
-            # Keep an empty ranking distinct from a pre-upgrade snapshot.
-            b.ranked_links = {"rows": payload["ranked_links"]} if "ranked_links" in payload else False
+            # Legacy snapshots only cover the top 20, so cannot establish zeros elsewhere.
+            rows = payload.get("broadcast_links")
+            ranking = rows[:20] if rows is not None else payload.get("ranked_links")
+            b.ranked_links = {"rows": ranking} if ranking is not None else False
+            b.preview_stats_ready = rows is not None
+            b.preview_link_stats = {"rows": rows} if rows is not None else False
             b.converted = metrics.get("converted", 0)
 
     def action_recipients(self):
@@ -489,12 +521,11 @@ class WorkflowSummary(models.Model):
                    AND d.journey_id IS NOT NULL AND d.step_sequence=1 AND d.state='accepted'
                  GROUP BY t.destination
                  ORDER BY recipients DESC, clicks DESC, t.destination
-                 LIMIT 20
                 """,
                 [b.campaign_id.id],
             )
             links = self.env.cr.dictfetchall()
-        self.payload = dict(self.payload, broadcast_exits=exits, ranked_links=links)
+        self.payload = dict(self.payload, broadcast_exits=exits, broadcast_links=links)
         metrics = self.payload.get("emails", {}).get("1", {})
         finished = exits + sum(
             metrics.get(k, 0) for k in ("accepted", "failed", "skipped", "unknown")

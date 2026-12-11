@@ -34,6 +34,8 @@
                                 <button name="action_test_email" type="object" string="Send test to Mailpit" invisible="state != 'draft' or not template_id or not preview_profile_id"/>
                             </group></group>
                             <group string="Email preview" invisible="not template_id"><field name="preview_subject"/></group>
+                            <field name="preview_stats_ready" invisible="1"/>
+                            <p class="text-muted" invisible="not captured_at or not track_engagement or preview_stats_ready">Waiting for link statistics.</p>
                             <field name="preview_body" nolabel="1" invisible="not template_id"/>
                         </page>
                         <page string="Recipients">

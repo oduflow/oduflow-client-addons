@@ -5068,6 +5068,50 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual([r["destination"] for r in rows[2:]],
                          [u for u in urls if u not in (urls[9], urls[1])][:18])
 
+        # The preview also covers destinations below the Results table's cut-off.
+        from lxml import html
+        broadcast.invalidate_recordset()
+        preview = html.fragment_fromstring(str(broadcast.preview_body), create_parent=True)
+        self.assertEqual(preview.xpath("//a")[-1].getnext().text, "Recipients 1 · Clicks 1")
+        self.assertNotIn(urls[-1], [row["destination"] for row in rows])
+        self.assertNotIn("Recipients ", self.template.body)
+        self.assertNotIn("Recipients ", broadcast.campaign_id.revision[0]["body"])
+
+        # An older top-20 snapshot can't establish zero clicks on the other links.
+        summary.payload = dict(ranked_links=rows)
+        broadcast.invalidate_recordset()
+        self.assertFalse(broadcast.preview_stats_ready)
+        self.assertNotIn("Recipients ", broadcast.preview_body)
+
+    def test_broadcast_preview_link_eligibility(self):
+        self.template.body = (
+            '<p><a href="https://shop.example.test/p?a=1&amp;b=2"><strong>Details</strong></a> or '
+            '<a href="https://shop.example.test/p?a=1&amp;b=2">More</a></p>'
+            '<p><a href="mailto:help@example.test">Email</a> '
+            '<a href="https://shop.example.test/oducustomer/preferences/demo">Preferences</a></p>'
+        )
+        broadcast = self.env["oducustomer.broadcast"].create(dict(
+            name="Preview links", template_id=self.template.id, segment_id=self.segment.id,
+        ))
+        self.assertNotIn("Recipients ", broadcast.preview_body)
+        broadcast.action_confirm()
+        self.delivery.claim_batch(include_progress=True)
+        summary = self.env["oducustomer.workflow.summary"].search(
+            [("campaign_id", "=", broadcast.campaign_id.id)]
+        )
+        summary._refresh()
+        broadcast.invalidate_recordset()
+        self.assertEqual(broadcast.preview_body.count("Recipients 0 · Clicks 0"), 2)
+        self.assertIn("</span> or ", broadcast.preview_body)
+        self.assertIn("<strong>Details</strong>", broadcast.preview_body)
+        untracked = broadcast.copy({"track_engagement": False})
+        untracked.action_confirm()
+        self.delivery.claim_batch(include_progress=True)
+        self.env["oducustomer.workflow.summary"].search(
+            [("campaign_id", "=", untracked.campaign_id.id)]
+        )._refresh()
+        self.assertNotIn("Recipients ", untracked.preview_body)
+
     def test_broadcast_rolling_send_limit(self):
         extra = self.env["oducustomer.profile"].create([
             dict(name=key, external_id=key, email=key + "@example.test", subscribed=True)
