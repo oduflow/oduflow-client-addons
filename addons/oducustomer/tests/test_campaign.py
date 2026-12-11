@@ -5268,8 +5268,7 @@ class TestEmailCampaign(TransactionCase):
         with clock(90):
             self.assertFalse(self.delivery.claim_batch())
         with clock(91):
-            overflow_ids = {j["id"] for j in same[3:]}
-            last, = [j for j in self.delivery.claim_batch() if j["id"] in overflow_ids]
+            last, = self.delivery.claim_batch()
             self.assertEqual(last["id"], fourth["id"])
             self.assertTrue(self.delivery.authorize_send(last["id"], last["claim"]))
         duplicate = broadcast.copy()
