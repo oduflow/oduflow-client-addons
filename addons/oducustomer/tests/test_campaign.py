@@ -1888,6 +1888,8 @@ class TestEmailCampaign(TransactionCase):
             self.delivery.finish(first["id"], first["claim"], "unknown", smtp_code=451)
             self.delivery.finish(first["id"], first["claim"], "failed", smtp_code=451)
         pace = self.env["oducustomer.smtp.pace"].search([("domain", "=", "example.test")])
+        first_delivery = self.env["oducustomer.delivery"].browse(first["id"])
+        self.assertEqual((first_delivery.state, first_delivery.smtp_retry_count), ("failed", 0))
         self.assertFalse(pace.previous_refusal)
         with clock(12):
             self.delivery.finish(same[1]["id"], same[1]["claim"], "failed", smtp_code=450)
@@ -1904,10 +1906,58 @@ class TestEmailCampaign(TransactionCase):
             self.assertEqual(self.delivery.authorize_batch(ready), [ready[0]["id"]])
             self.assertFalse(self.delivery.claim_batch())
         with clock(335):
-            last, = self.delivery.claim_batch()
+            overflow_ids = {j["id"] for j in same[3:]}
+            last, = [j for j in self.delivery.claim_batch() if j["id"] in overflow_ids]
             self.assertTrue(self.delivery.authorize_send(last["id"], last["claim"]))
             self.delivery.finish(last["id"], last["claim"], "failed", smtp_code=451)
             self.assertEqual(pace.slow_until, start + timedelta(seconds=335))
+
+    def test_smtp_retry_backoff_and_exhaustion(self):
+        campaign = self.campaign()
+        campaign.action_schedule()
+        (job,) = self.delivery.claim_batch()
+        delivery = campaign.delivery_ids
+        notices = []
+        now = fields.Datetime.now()
+        for number, minutes in enumerate((1, 5, 15), start=1):
+            self.assertTrue(self.delivery.authorize_send(job["id"], job["claim"]))
+            with patch.object(fields.Datetime, "now", return_value=now):
+                self.delivery.finish(job["id"], job["claim"], "failed", smtp_code=451, smtp_reason="Busy")
+            notices.append(job["claim"])
+            self.assertEqual(delivery.due, now + timedelta(minutes=minutes))
+            self.assertEqual((delivery.state, delivery.smtp_retry_count, delivery.smtp_reason),
+                             ("pending", number, "Busy"))
+            self.assertEqual(campaign.journey_ids.state, "sending")
+            self.assertFalse(delivery.finished_at)
+            with patch.object(fields.Datetime, "now", return_value=delivery.due - timedelta(seconds=1)):
+                self.assertFalse(self.delivery.claim_batch())
+            with patch.object(fields.Datetime, "now", return_value=delivery.due):
+                (new_job,) = self.delivery.claim_batch()
+            self.assertEqual(new_job["message_ref"], job["message_ref"])
+            self.assertNotEqual(new_job["claim"], job["claim"])
+            job = new_job
+            now = delivery.due
+            for old in notices:
+                self.delivery.finish(job["id"], old, "accepted")
+            self.assertEqual(delivery.state, "claimed")
+        self.assertTrue(self.delivery.authorize_send(job["id"], job["claim"]))
+        self.delivery.finish(job["id"], job["claim"], "failed", smtp_code=452)
+        self.assertEqual((delivery.state, delivery.smtp_code, delivery.smtp_retry_count), ("failed", 452, 3))
+        self.assertTrue(delivery.finished_at)
+        self.assertEqual(campaign.journey_ids.state, "review")
+        self.assertFalse(self.delivery.claim_batch())
+
+    def test_smtp_retry_rechecks_recipient(self):
+        campaign = self.campaign()
+        campaign.action_schedule()
+        (job,) = self.delivery.claim_batch()
+        self.assertTrue(self.delivery.authorize_send(job["id"], job["claim"]))
+        self.delivery.finish(job["id"], job["claim"], "failed", smtp_code=450)
+        self.profile.email = "replacement@example.test"
+        with patch.object(fields.Datetime, "now", return_value=campaign.delivery_ids.due):
+            self.assertFalse(self.delivery.claim_batch())
+        self.assertEqual(campaign.delivery_ids.state, "skipped")
+        self.assertEqual(campaign.journey_ids.exit_reason, "recipient")
 
     def test_expired_leases(self):
         campaign = self.campaign()
@@ -5218,7 +5268,8 @@ class TestEmailCampaign(TransactionCase):
         with clock(90):
             self.assertFalse(self.delivery.claim_batch())
         with clock(91):
-            last, = self.delivery.claim_batch()
+            overflow_ids = {j["id"] for j in same[3:]}
+            last, = [j for j in self.delivery.claim_batch() if j["id"] in overflow_ids]
             self.assertEqual(last["id"], fourth["id"])
             self.assertTrue(self.delivery.authorize_send(last["id"], last["claim"]))
         duplicate = broadcast.copy()

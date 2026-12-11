@@ -20,6 +20,7 @@ from odoo.tools import SQL
 
 DUE_JOURNEY_LIMIT = 64
 EXPIRED_WAIT_LIMIT = 256
+SMTP_RETRY_MINUTES = (1, 5, 15)
 
 BRANCH_REPORT_KINDS = {"branch", "split", "until", "cohort", "experiment"}
 
@@ -1392,6 +1393,7 @@ class Delivery(models.Model):
     routed_unknown_at = fields.Datetime(readonly=True, copy=False)
     detail = fields.Char()
     smtp_code = fields.Integer(string="SMTP code", readonly=True, copy=False)
+    smtp_retry_count = fields.Integer(string="Scheduled retries", readonly=True, copy=False)
     smtp_reason = fields.Char(string="SMTP refusal reason", readonly=True, copy=False)
 
     def _worker(self):
@@ -1531,6 +1533,10 @@ class Delivery(models.Model):
         )
         batch = []
         for record in deliveries.browse([row[0] for row in self.env.cr.fetchall()]):
+            if record.smtp_retry_count and record.journey_id and record.journey_id.state != "sending":
+                record.write(dict(state="skipped", finished_at=now,
+                                  detail=self.env._("The journey has left this email step.")))
+                continue
             if record.journey_id._stop_for_segment_exit():
                 continue
             profile = record.profile_id
@@ -1539,6 +1545,11 @@ class Delivery(models.Model):
             ):
                 record._skip_step(
                     self.env._("Campaign consent withdrawn."), exit_reason="consent"
+                )
+                continue
+            if record.smtp_retry_count and record.recipient_email != profile.email:
+                record._skip_step(
+                    self.env._("Recipient address or campaign consent changed."), exit_reason="recipient"
                 )
                 continue
             token = uuid.uuid4().hex
@@ -1639,7 +1650,7 @@ class Delivery(models.Model):
             return False
         if pace:
             pace._reserve(now)
-        delivery.write(dict(state="sending", claimed_at=now))
+        delivery.write(dict(state="sending", claimed_at=now, smtp_code=False, smtp_reason=False, detail=False))
         return True
 
     @api.model
@@ -1689,7 +1700,8 @@ class Delivery(models.Model):
         reason = " ".join(smtp_reason.replace("\x00", "").split())[:2048] if smtp_code else None
         delivery = self.sudo().browse(delivery_id)
         temporary = smtp_code is not None and smtp_code < 500
-        previous_code = delivery.exists().smtp_code if temporary else 0
+        previous_state = delivery.exists().state if temporary else False
+        already_reported = previous_state == "unknown" and 400 <= delivery.smtp_code < 500
         self.env.cr.execute(
             """UPDATE oducustomer_delivery SET state=%s, detail=%s, smtp_code=%s, smtp_reason=%s, finished_at=statement_timestamp() AT TIME ZONE 'UTC'
                                WHERE id=%s AND claim=%s AND (state='sending' OR (state='unknown' AND %s!='unknown') OR (state='claimed' AND %s='skipped')) RETURNING journey_id""",
@@ -1699,17 +1711,27 @@ class Delivery(models.Model):
         self.browse(delivery_id).invalidate_recordset(
             ["state", "detail", "smtp_code", "smtp_reason", "finished_at"], flush=False
         )
-        if row:
-            if temporary and not 400 <= previous_code < 500:
-                self.env["oducustomer.smtp.pace"].sudo()._record_refusal(
-                    delivery.recipient_email, smtp_code, fields.Datetime.now()
-                )
-            scoped(
-                "delivery.finished",
-                delivery=self.sudo().browse(delivery_id),
-                state=outcome,
+        if not row:
+            return True
+        now = fields.Datetime.now()
+        if temporary and not already_reported:
+            self.env["oducustomer.smtp.pace"].sudo()._record_refusal(
+                delivery.recipient_email, smtp_code, now
             )
-        if row and row[0]:
-            self.sudo().browse(delivery_id)._advance_after_outcome(outcome)
+        if (
+            temporary and outcome == "failed" and previous_state == "sending"
+            and delivery.smtp_retry_count < len(SMTP_RETRY_MINUTES)
+            and (not delivery.journey_id or delivery.journey_id.state == "sending")
+        ):
+            retry = delivery.smtp_retry_count
+            due = now + timedelta(minutes=SMTP_RETRY_MINUTES[retry])
+            delivery.write(dict(state="pending", due=due, claim=False, claimed_at=False,
+                                finished_at=False, smtp_retry_count=retry + 1))
+            scoped("delivery.retry_scheduled", delivery=delivery, retry=retry + 1,
+                   smtp_code=smtp_code, due=fields.Datetime.to_string(due))
+            return True
+        scoped("delivery.finished", delivery=delivery, state=outcome)
+        if row[0]:
+            delivery._advance_after_outcome(outcome)
             self._wake()
         return True

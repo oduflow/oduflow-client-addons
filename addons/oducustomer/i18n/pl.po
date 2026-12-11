@@ -1260,3 +1260,14 @@ msgstr "Spowolnienie SMTP według domeny odbiorcy"
 #: model:ir.model.constraint,message:oducustomer.constraint_oducustomer_smtp_pace_domain_unique
 msgid "The SMTP domain must be unique."
 msgstr "Domena SMTP musi być unikalna."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery__smtp_retry_count
+msgid "Scheduled retries"
+msgstr "Zaplanowane ponowienia"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/models.py:0
+msgid "The journey has left this email step."
+msgstr "Przebieg kampanii opuścił ten krok wysyłki."

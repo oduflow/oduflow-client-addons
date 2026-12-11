@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=15e3b9aec5d9 lang=pl -->
+<!-- i18n source=user_guide.md sha=7a390eed7c11 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -381,4 +381,6 @@ W sekcji **Treść → Podgląd wiadomości** po pierwszej aktualizacji statysty
 
 W **Dzienniku wysyłki** sprawdź **Kod SMTP** i **Powód odmowy SMTP** dla wiadomości. Kod 4xx oznacza tymczasową odmowę, a 5xx trwałą odmowę wykonania danej operacji SMTP. Tekst odpowiedzi może wskazywać problem z nadawcą, odbiorcą lub treścią. Otwórz wiersz, aby przeczytać cały zapisany powód. Pola pozostają puste przy wysyłkach przyjętych, przy braku odpowiedzi serwera i w starszych wpisach bez danych SMTP.
 
-Gdy trzy różne wiadomości do tej samej domeny odbiorcy otrzymają tymczasową odmowę SMTP (4xx) w ciągu minuty, kolejne wysyłki do tej domeny są zatwierdzane w odstępach co najmniej dziesięciu sekund. Reguła obejmuje kampanie i wysyłki jednorazowe. Zwykłe tempo wraca po pięciu minutach od ostatniej tymczasowej odmowy. Oczekujące wiadomości pozostają w kolejce. Wiadomość, której wysyłki odmówiono, zachowuje zapisany wynik.
+Gdy trzy różne wiadomości do tej samej domeny odbiorcy otrzymają tymczasową odmowę SMTP (4xx) w ciągu minuty, kolejne wysyłki do tej domeny są zatwierdzane w odstępach co najmniej dziesięciu sekund. Reguła obejmuje kampanie i wysyłki jednorazowe. Zwykłe tempo wraca po pięciu minutach od ostatniej tymczasowej odmowy. Oczekujące wiadomości pozostają w kolejce.
+
+Po jednoznacznej tymczasowej odmowie SMTP wiadomość wraca do kolejki. Otwórz ją w **Dzienniku wysyłki**, aby sprawdzić **Zaplanowane ponowienia**, ostatnią odmowę i najwcześniejszą kolejną wysyłkę w polu **Termin**. Pierwsze ponowienie następuje po minucie, drugie po pięciu minutach, a trzecie po piętnastu minutach od poprzedniej odmowy. Po czwartej odmowie wiadomość otrzymuje status błędu. Trwała odmowa natychmiast kończy wysyłkę. Niepotwierdzony wynik wymaga sprawdzenia. Przebieg kampanii czeka na wynik ponowienia.

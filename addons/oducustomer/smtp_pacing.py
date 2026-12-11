@@ -42,7 +42,7 @@ class SmtpPace(models.Model):
             previous_refusal=pace.last_refusal, last_refusal=now, last_code=code
         )
         if (
-            pace.previous_refusal and pace.previous_refusal >= now - REFUSAL_WINDOW
+            pace.previous_refusal and pace.previous_refusal > now - REFUSAL_WINDOW
         ) or (pace.slow_until and pace.slow_until > now):
             vals.update(slow_until=now + SLOW_PERIOD, next_send=now + SEND_INTERVAL)
         pace.write(vals)

@@ -191,8 +191,14 @@ async def run():
                         timeout=30,
                     )
                     outcome, detail = "accepted", ""
-                except (aiosmtplib.errors.SMTPRecipientsRefused, aiosmtplib.errors.SMTPSenderRefused,
-                        aiosmtplib.errors.SMTPDataError) as exc:
+                except (
+                    aiosmtplib.errors.SMTPConnectResponseError,
+                    aiosmtplib.errors.SMTPHeloError,
+                    aiosmtplib.errors.SMTPAuthenticationError,
+                    aiosmtplib.errors.SMTPSenderRefused,
+                    aiosmtplib.errors.SMTPRecipientsRefused,
+                    aiosmtplib.errors.SMTPDataError,
+                ) as exc:
                     outcome, detail = "failed", type(exc).__name__
                     refusal = smtp_refusal(exc)
                 except (aiosmtplib.SMTPException, OSError, TimeoutError) as exc:

@@ -137,3 +137,5 @@ An authorized SMTP batch may finish after a pause. A paused broadcast with an au
 Upgrade Odoo before replacing the async service with the SMTP diagnostics image. To verify refusal reporting, enable Chaos on an isolated Mailpit instance and reject one sender and one recipient, then disable Chaos and confirm a successful capture. Check the code and server text in Delivery log. The existing outcome and retry rules still apply.
 
 Open **Email service → View slowed domains** to see domains currently limited by temporary SMTP refusals. Each row gives the last 4xx code and time, the next allowed send and the end of the slowdown. Matching uses the domain after @ in the envelope address, ignoring case. Another 4xx during slowdown extends it by five minutes. Other domains and stricter per-broadcast limits continue independently.
+
+Retries use the ordinary sending queue, including consent checks, broadcast limits and domain slowdown. The next send may occur later than its due time. Changing the recipient address or withdrawing consent prevents retransmission. Previously finished deliveries keep their recorded outcomes after upgrade.

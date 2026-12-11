@@ -64,3 +64,5 @@ Version 20.0.1.51.0 displays destination-level click counts in the published ema
 Version 20.0.1.52.0 exposes SMTP refusal codes and server text in the shared delivery log for broadcasts and workflow emails. The transport remains the isolated Mailpit service.
 
 Version 20.0.1.53.0 adds recipient-domain SMTP pacing after three 4xx refusals within one minute. Broadcasts and workflow emails share the same domain allowance; slower broadcast caps still apply.
+
+Version 20.0.1.54.0 retries a definitive temporary SMTP refusal for the same recipient after 1, 5 and 15 minutes. Each retry observes consent, pauses, broadcast limits and domain pacing. Permanent refusals, ambiguous outcomes and exhausted retries follow the existing terminal outcome rules.

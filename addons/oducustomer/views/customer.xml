@@ -850,6 +850,7 @@
                 <field name="due" />
                 <field name="state" />
                 <field name="smtp_code" invisible="not smtp_code" optional="show" width="115px"/>
+                <field name="smtp_retry_count" optional="hide"/>
                 <field name="smtp_reason" optional="show"/>
                 <field name="detail" />
             </list>
@@ -864,6 +865,7 @@
                 <field name="profile_id" string="Contact"/>
                 <field name="finished_at" string="Outcome time"/>
                 <field name="smtp_code" invisible="not smtp_code" optional="show" width="115px"/>
+                <field name="smtp_retry_count" optional="hide"/>
                 <field name="smtp_reason" optional="show"/>
                 <field name="detail" string="Recorded reason"/>
             </list>
@@ -895,6 +897,7 @@
                             <field name="finished_at" invisible="not finished_at"/>
                             <field name="smtp_code" invisible="not smtp_code"/>
                             <field name="smtp_reason" invisible="not smtp_code"/>
+                            <field name="smtp_retry_count" invisible="not smtp_retry_count"/>
                             <field name="detail" />
                             <field name="arm_id" invisible="not arm_id"/>
                             <field name="reviewed_by" invisible="not reviewed_by"/>
