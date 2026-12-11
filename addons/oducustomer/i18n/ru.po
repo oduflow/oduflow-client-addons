@@ -446,6 +446,7 @@ msgstr "Шаг Email"
 #. module: oducustomer
 #. odoo-javascript
 #: code:addons/oducustomer/static/src/performance/performance.xml:0
+#: code:addons/oducustomer/static/src/broadcast/links.xml:0
 msgid "Unique recipients"
 msgstr "Уникальные получатели"
 
@@ -1145,3 +1146,44 @@ msgstr "Укажите 0 для отправки без ограничения �
 #: model:ir.model.constraint,message:oducustomer.constraint_oducustomer_broadcast_positive_send_rate
 msgid "Emails per minute must be zero or greater."
 msgstr "Число писем в минуту должно быть не меньше нуля."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ranked_links
+msgid "Most-clicked links"
+msgstr "Популярные ссылки"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Click tracking was disabled for this broadcast."
+msgstr "В этой рассылке отслеживание переходов было отключено."
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/broadcast/links.xml:0
+msgid "Waiting for link statistics."
+msgstr "Ожидается статистика переходов."
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/broadcast/links.xml:0
+msgid "No tracked clicks yet."
+msgstr "Пока нет зарегистрированных переходов."
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/broadcast/links.xml:0
+msgid "Destination URL"
+msgstr "Адрес ссылки"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/broadcast/links.xml:0
+msgid "Total clicks"
+msgstr "Всего переходов"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/broadcast/links.xml:0
+msgid "Showing the top 20 destinations."
+msgstr "Показаны 20 самых популярных адресов."

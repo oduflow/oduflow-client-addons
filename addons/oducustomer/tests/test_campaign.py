@@ -5027,6 +5027,47 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual(duplicate.state, "draft")
         self.assertFalse(duplicate.campaign_id)
 
+    def test_broadcast_ranked_link_snapshot(self):
+        urls = [f"https://shop.example.test/list?offer={i:02}" for i in range(23)]
+        self.template.body = "".join(f'<p><a href="{url}">Offer</a></p>' for url in urls)
+        extra = self.env["oducustomer.profile"].create([
+            dict(name=key, external_id=key, email=key + "@example.test", subscribed=True)
+            for key in ("link-second", "link-failed")
+        ])
+        self.segment.profile_ids = [Command.link(p.id) for p in extra]
+        broadcast = self.env["oducustomer.broadcast"].create(dict(
+            name="Link report", template_id=self.template.id, segment_id=self.segment.id,
+        ))
+        broadcast.action_confirm()
+        self.assertEqual(len(self.delivery.claim_batch(include_progress=True)["jobs"]), 3)
+        deliveries = broadcast.campaign_id.delivery_ids
+        deliveries.state = "accepted"
+        summary = self.env["oducustomer.workflow.summary"].search(
+            [("campaign_id", "=", broadcast.campaign_id.id)]
+        )
+        summary._refresh()
+        self.assertEqual(broadcast.ranked_links, {"rows": []})
+        first = deliveries.filtered(lambda d: d.profile_id == self.profile)
+        second = deliveries.filtered(lambda d: d.profile_id == extra[0])
+        failed = deliveries - first - second
+        failed.state = "failed"
+        first.tracker_ids.filtered(lambda t: t.kind == "click").hits = 1
+        first.tracker_ids.filtered(lambda t: t.destination == urls[1]).hits = 5
+        second.tracker_ids.filtered(lambda t: t.destination == urls[9]).hits = 1
+        failed.tracker_ids.filtered(lambda t: t.destination == urls[2]).hits = 20
+        broadcast.invalidate_recordset(["ranked_links"])
+        self.assertEqual(broadcast.ranked_links, {"rows": []})
+        summary._refresh()
+        broadcast.invalidate_recordset(["ranked_links"])
+        rows = broadcast.ranked_links["rows"]
+        self.assertEqual(len(rows), 20)
+        self.assertEqual(rows[:2], [
+            {"destination": urls[9], "recipients": 2, "clicks": 2},
+            {"destination": urls[1], "recipients": 1, "clicks": 5},
+        ])
+        self.assertEqual([r["destination"] for r in rows[2:]],
+                         [u for u in urls if u not in (urls[9], urls[1])][:18])
+
     def test_broadcast_rolling_send_limit(self):
         extra = self.env["oducustomer.profile"].create([
             dict(name=key, external_id=key, email=key + "@example.test", subscribed=True)

@@ -72,6 +72,9 @@
                             <group invisible="not results_at"><group string="Delivery">
                                 <field name="pending"/><field name="accepted"/><field name="skipped"/><field name="failed"/><field name="unconfirmed"/>
                             </group><group string="Engagement"><field name="opened"/><field name="clicked"/><field name="converted" invisible="not conversion_event"/></group></group>
+                            <separator string="Most-clicked links" invisible="not results_at"/>
+                            <p class="text-muted" invisible="not results_at or track_engagement">Click tracking was disabled for this broadcast.</p>
+                            <field name="ranked_links" widget="oc_broadcast_links" nolabel="1" invisible="not results_at or not track_engagement"/>
                         </page>
                     </notebook>
                 </sheet>

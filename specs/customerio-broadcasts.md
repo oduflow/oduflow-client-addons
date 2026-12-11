@@ -56,3 +56,5 @@ Version 20.0.1.47.0 adds reviewed CSV selection by email or external ID in Recip
 Version 20.0.1.48.0 adds recipient-local date and time with a configurable fallback zone. Audience membership and UTC deadlines are frozen at the first worker capture, starting at the UTC+14 boundary.
 
 Version 20.0.1.49.0 adds a shared rolling limit on SMTP authorizations per broadcast. The Schedule tab sets the rate, Review shows the selected cap, and overflow waits for capacity.
+
+Version 20.0.1.50.0 adds the 20 most-clicked destinations to broadcast Results, ranked by distinct recipients with total clicks alongside each URL. Counts are refreshed by the existing statistics worker.

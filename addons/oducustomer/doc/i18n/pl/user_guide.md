@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=11434ed87f87 lang=pl -->
+<!-- i18n source=user_guide.md sha=db36389708af lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -374,3 +374,5 @@ Aby wysłać wiadomość o tej samej godzinie lokalnej w wybranym dniu, otwórz 
 Dobór odbiorców rozpoczyna się, gdy w strefie UTC+14 nadejdzie podana godzina. Usługa zapisuje listę odbiorców i ich terminy wysyłki. Przy późniejszym zatwierdzeniu odbiorcy, których godzina już minęła, kwalifikują się do natychmiastowej wysyłki. Przy zmianie czasu na letni nieistniejąca godzina przesuwa się o długość przerwy. Jesienią obowiązuje drugie wystąpienie powtarzającej się godziny. Wstrzymanie i wznowienie zachowuje zapisane terminy.
 
 W sekcji **Harmonogram → Limit wysyłki** wpisz w polu **Wiadomości na minutę**, ile wiadomości tej wysyłki można zacząć wysyłać w ciągu dowolnych 60 sekund. Domyślna wartość 0 pozwala wysyłać bez limitu. Wszystkie procesy wysyłające współdzielą limit. Po jego osiągnięciu pozostali odbiorcy czekają, a ich uprawnienia do otrzymania wiadomości są ponownie sprawdzane przed wysyłką. Wstrzymanie i wznowienie zachowuje wykorzystane miejsca. Inne wysyłki mają własne ustawienia.
+
+Otwórz **Wyniki → Najczęściej klikane linki**, aby zobaczyć do 20 adresów z tej wysyłki. Kolumna **Unikalni odbiorcy** liczy odbiorcę raz dla danego adresu. Kolumna **Łączna liczba kliknięć** uwzględnia kolejne kliknięcia. O kolejności decyduje liczba odbiorców, a przy remisie liczba kliknięć. Ten sam URL użyty kilka razy ma jeden wspólny wiersz. Różne parametry zapytania oznaczają osobne wiersze. Tabela korzysta z aktualizacji statystyk widocznej w wynikach.

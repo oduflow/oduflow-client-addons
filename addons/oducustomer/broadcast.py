@@ -83,6 +83,7 @@ class Broadcast(models.Model):
     skipped = fields.Integer(compute="_results")
     failed = fields.Integer(compute="_results")
     unconfirmed = fields.Integer(compute="_results")
+    ranked_links = fields.Json(string="Most-clicked links", compute="_results")
     opened = fields.Integer(compute="_results")
     clicked = fields.Integer(compute="_results")
     converted = fields.Integer(compute="_results")
@@ -391,6 +392,8 @@ class Broadcast(models.Model):
             )
             b.opened = metrics.get("open", 0)
             b.clicked = metrics.get("click", 0)
+            # Keep an empty ranking distinct from a pre-upgrade snapshot.
+            b.ranked_links = {"rows": payload["ranked_links"]} if "ranked_links" in payload else False
             b.converted = metrics.get("converted", 0)
 
     def action_recipients(self):
@@ -472,7 +475,26 @@ class WorkflowSummary(models.Model):
                 ("delivery_ids", "=", False),
             ]
         )
-        self.payload = dict(self.payload, broadcast_exits=exits)
+        links = []
+        if b.track_engagement:
+            self.env["oducustomer.tracker"].flush_model(["destination"])
+            self.env.cr.execute(
+                """
+                SELECT t.destination, count(DISTINCT d.profile_id) AS recipients,
+                       sum(t.hits) AS clicks
+                  FROM oducustomer_tracker t
+                  JOIN oducustomer_delivery d ON d.id=t.delivery_id
+                 WHERE t.campaign_id=%s AND d.campaign_id=t.campaign_id
+                   AND t.kind='click' AND t.hits>0 AND t.destination IS NOT NULL
+                   AND d.journey_id IS NOT NULL AND d.step_sequence=1 AND d.state='accepted'
+                 GROUP BY t.destination
+                 ORDER BY recipients DESC, clicks DESC, t.destination
+                 LIMIT 20
+                """,
+                [b.campaign_id.id],
+            )
+            links = self.env.cr.dictfetchall()
+        self.payload = dict(self.payload, broadcast_exits=exits, ranked_links=links)
         metrics = self.payload.get("emails", {}).get("1", {})
         finished = exits + sum(
             metrics.get(k, 0) for k in ("accepted", "failed", "skipped", "unknown")

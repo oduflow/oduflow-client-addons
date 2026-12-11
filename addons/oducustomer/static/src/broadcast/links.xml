@@ -1,0 +1,25 @@
+<templates>
+    <t t-name="oducustomer.BroadcastLinks">
+        <p t-if="!this.rows" class="text-muted">Waiting for link statistics.</p>
+        <p t-elif="!this.rows.length" class="text-muted">No tracked clicks yet.</p>
+        <div t-else="" class="table-responsive">
+            <table class="table table-sm align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">Destination URL</th>
+                        <th scope="col" class="text-end">Unique recipients</th>
+                        <th scope="col" class="text-end">Total clicks</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="this.rows" t-as="row" t-key="row.destination">
+                        <td class="text-break" t-out="row.destination"/>
+                        <td class="text-end" t-out="row.recipients"/>
+                        <td class="text-end" t-out="row.clicks"/>
+                    </tr>
+                </tbody>
+            </table>
+            <p class="text-muted" t-if="this.rows.length === 20">Showing the top 20 destinations.</p>
+        </div>
+    </t>
+</templates>
