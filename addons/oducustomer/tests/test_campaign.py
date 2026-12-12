@@ -5292,6 +5292,97 @@ class TestEmailCampaign(TransactionCase):
         )._refresh()
         self.assertNotIn("Recipients ", untracked.preview_body)
 
+    def _ab_draft(self, **values):
+        other = self.template.copy(dict(name="Alternate", subject="B", body='<a href="https://b.example.test">B</a>'))
+        self.template.body = '<a href="https://a.example.test">A</a>'
+        more = self.env["oducustomer.profile"].create([
+            dict(name=key, external_id=key, email=key + "@example.test", subscribed=True)
+            for key in ("ab-two", "ab-three", "ab-four", "ab-five", "ab-six")
+        ])
+        self.segment.profile_ids = [Command.link(p.id) for p in more]
+        return self.env["oducustomer.broadcast"].create(dict(
+            name="Sample", template_id=self.template.id, segment_id=self.segment.id,
+            ab_enabled=True, ab_template_id=other.id, ab_percent=50, ab_minutes=5, **values,
+        ))
+
+    def _ab_sample(self, b):
+        b.action_confirm()
+        b.ab_template_id.subject = "Changed after confirmation"
+        self.assertEqual(b.ab_subject, "B")
+        for _ in range(2):
+            jobs = self.delivery.claim_batch(include_progress=True)["jobs"]
+            for job in jobs:
+                if job["id"] in b.campaign_id.delivery_ids.ids:
+                    self.assertTrue(self.delivery.authorize_send(job["id"], job["claim"]))
+                    self.delivery.finish(job["id"], job["claim"], "accepted", smtp_code=250)
+        self.assertEqual((b.audience_size, b.ab_sample, b.ab_remaining), (6, 2, 4))
+        self.assertEqual(sorted(b.campaign_id.delivery_ids.mapped("arm_id.variant")), ["A", "B"])
+        summary = self.env["oducustomer.workflow.summary"].search([("campaign_id", "=", b.campaign_id.id)])
+        summary._refresh()
+        self.assertTrue(b.ab_deadline)
+        return b.campaign_id.delivery_ids.filtered(lambda d: d.arm_id.variant == "B")
+
+    def test_broadcast_sample_waits_for_tracking_and_releases_once(self):
+        b = self._ab_draft()
+        variant_b = self._ab_sample(b)
+        link = variant_b.tracker_ids.filtered(lambda t: t.kind == "click")
+        link.write(dict(hits=3, first_at=b.ab_deadline))
+        self.delivery.claim_batch(include_progress=True)
+        self.assertEqual(len(b.campaign_id.delivery_ids), 2)
+        b.action_pause()
+        with patch.object(fields.Datetime, "now", return_value=b.ab_deadline + timedelta(seconds=2)):
+            self.delivery.claim_batch(include_progress=True)
+            self.assertFalse(b.ab_winner)
+            b.action_resume()
+            self.delivery.claim_batch(include_progress=True, tracking_pending_since=b.ab_deadline)
+            self.assertFalse(b.ab_winner)
+            self.delivery.claim_batch(include_progress=True)
+            self.assertEqual((b.ab_winner, b.ab_reason), ("B", "rate"))
+            self.assertEqual(b.ab_scores, {"A": [0, 1], "B": [1, 1]})
+            self.delivery.claim_batch(include_progress=True)
+        deliveries = b.campaign_id.delivery_ids
+        self.assertEqual(len(deliveries), 6)
+        self.assertEqual(len(deliveries.profile_id), 6)
+        self.assertEqual(deliveries.mapped("subject").count("B"), 5)
+        reminder = b.copy(dict(previous_broadcast_id=b.id))
+        self.assertFalse(reminder.ab_winner or reminder.ab_sample or reminder.ab_deadline)
+        self.assertIn("https://b.example.test", reminder.click_options)
+
+    def test_broadcast_winner_uses_matching_conversions(self):
+        b = self._ab_draft(ab_metric="conversion", conversion_event="purchase",
+                           conversion_filter_ids=[Command.create(dict(property_name="sku", expected_value="ABC"))])
+        variant_b = self._ab_sample(b)
+        for delivery in b.campaign_id.delivery_ids:
+            self.env["oducustomer.event"].track(
+                delivery.profile_id.external_id, "purchase-ab-%s" % delivery.id,
+                "purchase", dict(sku="ABC" if delivery == variant_b else "XYZ"),
+            )
+        with patch.object(fields.Datetime, "now", return_value=b.ab_deadline):
+            self.delivery.claim_batch(include_progress=True)
+        self.assertEqual(b.ab_winner, "B")
+
+    def test_broadcast_sample_tie_and_late_open(self):
+        b = self._ab_draft(ab_metric="open")
+        variant_b = self._ab_sample(b)
+        variant_b.tracker_ids.filtered(lambda t: t.kind == "open").write(
+            dict(hits=1, first_at=b.ab_deadline + timedelta(seconds=1))
+        )
+        with patch.object(fields.Datetime, "now", return_value=b.ab_deadline + timedelta(minutes=2)):
+            self.delivery.claim_batch(include_progress=True)
+        self.assertEqual((b.ab_winner, b.ab_reason), ("A", "tie"))
+
+    def test_broadcast_sample_review_and_small_audience(self):
+        b = self._ab_draft()
+        for vals in (dict(ab_percent=100), dict(ab_minutes=0), dict(ab_metric="conversion"),
+                     dict(track_engagement=False), dict(ab_template_id=self.template.id)):
+            with self.assertRaises(ValidationError):
+                b.copy(vals).action_confirm()
+        self.segment.profile_ids = [Command.set([self.profile.id])]
+        b.action_confirm()
+        self.delivery.claim_batch(include_progress=True)
+        self.assertEqual((b.ab_sample, b.ab_winner, b.ab_reason), (0, "A", "small"))
+        self.assertEqual(b.campaign_id.delivery_ids.arm_id.variant, "A")
+
     def test_broadcast_daily_ramp(self):
         profiles = self.env["oducustomer.profile"].create([
             dict(name=key, external_id=key, email=key + "@ramp.example.test", subscribed=True)

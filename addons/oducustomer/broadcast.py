@@ -119,7 +119,8 @@ class Broadcast(models.Model):
     )
     _due = models.Index("(scheduled_at, id) WHERE state='scheduled'")
     _sending = models.Index("(campaign_id) WHERE state='sending'")
-    _managed = {"state", "campaign_id", "captured_at", "audience_size", "pace_buckets", "pace_resume_at",
+    _managed = {"ab_sample", "ab_deadline", "ab_winner", "ab_scores", "ab_reason",
+                "state", "campaign_id", "captured_at", "audience_size", "pace_buckets", "pace_resume_at",
                 "ramp_day", "ramp_stage", "ramp_limit", "ramp_used", "ramp_sample", "ramp_history_ids"}
 
     @api.model_create_multi
@@ -132,6 +133,7 @@ class Broadcast(models.Model):
                     campaign_id=False,
                     captured_at=False,
                     audience_size=0,
+                    ab_sample=0, ab_deadline=False, ab_winner=False, ab_scores=False, ab_reason=False,
                 )
                 for vals in vals_list
             ]
@@ -342,6 +344,7 @@ class Broadcast(models.Model):
                             dict(
                                 kind="email",
                                 template_id=self.template_id.id,
+                                alternate_id=self.ab_template_id.id if self.ab_enabled else False,
                                 frequency_count=self.frequency_count,
                                 frequency_hours=self.frequency_hours,
                                 conversion_event=self.conversion_event,
@@ -494,6 +497,10 @@ class Broadcast(models.Model):
         broadcast = self.browse(rows[0][0])
         if broadcast.timing == "local":
             count = broadcast._freeze_local_audience()
+        elif broadcast.ab_enabled:
+            members = self.env["oducustomer.profile"]._search(broadcast._audience()).select()
+            count = broadcast._freeze_test(SQL("SELECT id, %s::timestamp AS due FROM (%s) eligible",
+                                               fields.Datetime.now(), members))
         else:
             count = broadcast.campaign_id._freeze_audience(domain=broadcast._audience())
         super(Broadcast, broadcast).write(
@@ -521,6 +528,8 @@ class Broadcast(models.Model):
             """,
             self._local_datetime(), self.fallback_zone, members, sorted(window_zones()),
         )
+        if self.ab_enabled:
+            return self._freeze_test(member_times)
         return self.campaign_id._freeze_pages(member_times)
 
     @api.depends("state", "campaign_id", "audience_size")
@@ -681,6 +690,8 @@ class WorkflowSummary(models.Model):
         finished = exits + sum(
             metrics.get(k, 0) for k in ("accepted", "failed", "skipped", "unknown")
         )
+        if b.state == "sending" and b.ab_enabled and not b.ab_winner:
+            b._refresh_test(finished)
         if b.state == "sending" and finished == b.audience_size:
             super(Broadcast, b).write({"state": "complete"})
             if b.daily_ramp and b.ramp_day:

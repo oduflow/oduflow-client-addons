@@ -1081,8 +1081,12 @@ class Journey(models.Model):
         values = dict(subject=step["subject"], body=step["body"])
         experiment = step.get("experiment")
         if experiment:
-            bucket = self._bucket(experiment["seed"], self.profile_id.id)
-            if bucket < experiment["b_share"]:
+            # A broadcast assigns its exact sample and winner at admission.
+            variant = self.ab_variant
+            if not variant:
+                bucket = self._bucket(experiment["seed"], self.profile_id.id)
+                variant = "B" if bucket < experiment["b_share"] else "A"
+            if variant == "B":
                 values.update(
                     subject=experiment["subject"],
                     body=experiment["body"],
@@ -1469,7 +1473,10 @@ class Delivery(models.Model):
     ):
         self._worker()
         self.env.flush_all()
-        more_admissions = self._admission_tick() if include_progress else False
+        more_admissions = False
+        if include_progress:
+            decided = self.env["oducustomer.broadcast"].sudo()._choose_due_winner(tracking_pending_since)
+            more_admissions = self._admission_tick() or decided
         now = fields.Datetime.now()
         deliveries = self.sudo()
         journey_ids = self._claim_due_journeys(now, tracking_pending_since, events_safe_before)

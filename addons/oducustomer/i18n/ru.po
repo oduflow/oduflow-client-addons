@@ -453,6 +453,7 @@ msgstr "Уникальные получатели"
 #. module: oducustomer
 #. odoo-javascript
 #: code:addons/oducustomer/static/src/performance/performance.xml:0
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__ab_metric__conversion
 msgid "Conversion rate"
 msgstr "Процент конверсии"
 
@@ -1720,3 +1721,215 @@ msgstr "Ожидаем статистику отправки."
 #: code:addons/oducustomer/static/src/broadcast/volume.xml:0
 msgid "No emails authorized yet."
 msgstr "Пока нет писем, разрешённых к отправке."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_enabled
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_ab
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_review_ab
+msgid "A/B test"
+msgstr "A/B-тест"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_template_id
+msgid "Template B"
+msgstr "Шаблон B"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_percent
+msgid "Test audience (%)"
+msgstr "Тестовая выборка (%)"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_minutes
+msgid "Observation time (minutes)"
+msgstr "Время наблюдения (минуты)"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_metric
+msgid "Winner metric"
+msgstr "Критерий победы"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_subject
+msgid "Subject B"
+msgstr "Тема B"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_body
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_ab
+msgid "Variant B preview"
+msgstr "Предпросмотр варианта B"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_sample
+msgid "Test recipients"
+msgstr "Участники теста"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_deadline
+msgid "Observation ends"
+msgstr "Конец наблюдения"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_winner
+msgid "Winning variant"
+msgstr "Победитель"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_reason
+msgid "Decision"
+msgstr "Причина выбора"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_group_size
+msgid "Recipients per variant"
+msgstr "Получателей на вариант"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_remaining
+msgid "Winner audience"
+msgstr "Получат победителя"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_result_a
+msgid "Variant A"
+msgstr "Вариант A"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_result_b
+msgid "Variant B"
+msgstr "Вариант B"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__ab_metric__click
+msgid "Click rate"
+msgstr "Доля кликов"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__ab_metric__open
+msgid "Open rate"
+msgstr "Доля открытий"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__ab_reason__rate
+msgid "Higher success rate"
+msgstr "Выше доля успешных писем"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__ab_reason__tie
+msgid "Equal rates, A selected"
+msgstr "При равенстве выбран A"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__ab_reason__one
+msgid "Only one variant had SMTP acceptances"
+msgstr "SMTP принял письма только одного варианта"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__ab_reason__none
+msgid "No SMTP acceptances, A selected"
+msgstr "Нет принятых писем, выбран A"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__ab_reason__small
+msgid "Fewer than three recipients, A selected"
+msgstr "Меньше трёх получателей, выбран A"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast_ab.py:0
+msgid "Choose variant B in a draft A/B test."
+msgstr "Выберите вариант B в черновике A/B-теста."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast_ab.py:0
+msgid "Choose a different email template for variant B."
+msgstr "Выберите другой шаблон письма для варианта B."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast_ab.py:0
+msgid "Enable tracking for the A/B test."
+msgstr "Включите отслеживание для A/B-теста."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast_ab.py:0
+msgid "Choose a test share of 1–99% and an observation time of 1–525600 minutes."
+msgstr "Укажите долю тестовой выборки от 1 до 99% и время наблюдения от 1 до 525600 минут."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast_ab.py:0
+msgid "Set a conversion goal before comparing conversion rates."
+msgstr "Задайте цель для сравнения конверсий."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast_ab.py:0
+msgid "Include a tracked link in each variant to measure clicks."
+msgstr "Добавьте в каждый вариант отслеживаемую ссылку для подсчёта кликов."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast_ab.py:0
+msgid "No SMTP acceptances yet"
+msgstr "Пока нет принятых писем"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast_ab.py:0
+msgid "%(hits)s of %(accepted)s (%(rate)s%%)"
+msgstr "%(hits)s из %(accepted)s (%(rate)s%%)"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_ab
+msgid "Test B in Mailpit"
+msgstr "Проверить B в Mailpit"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_ab
+msgid "Test settings"
+msgstr "Настройки теста"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_ab
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_review_ab
+msgid "Audience split"
+msgstr "Распределение получателей"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_ab
+msgid "The first template is A. Two equal random groups receive A and B. Observation starts when the service confirms all test outcomes. The remaining recipients get the higher-rate variant. A wins ties and is sent directly to audiences smaller than three."
+msgstr "Первый шаблон — A. Две равные случайные группы получают A и B. Когда сервис подведёт итоги доставки всех тестовых писем, начнётся наблюдение. Остальные получат вариант с лучшим показателем. При равенстве побеждает A. Если получателей меньше трёх, всем сразу отправляется A."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_ab
+msgid "Test results"
+msgstr "Результаты теста"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_ab
+msgid "Rates use unique test emails accepted by SMTP. Results freeze when the winner is selected."
+msgstr "Доля считается от числа уникальных тестовых писем, принятых SMTP. При выборе победителя результат фиксируется."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_ab
+msgid "Automatic selection"
+msgstr "Автоматический выбор"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_ab
+msgid "Waiting for test deliveries to finish."
+msgstr "Ожидаем завершения тестовой отправки."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_ab
+msgid "Waiting for the observation period and queued activity."
+msgstr "Ожидаем окончания наблюдения и обработки очереди событий."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_review_ab
+msgid "A wins ties and is sent directly to audiences smaller than three."
+msgstr "При равенстве побеждает A. Если получателей меньше трёх, всем сразу отправляется A."

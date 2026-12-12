@@ -82,3 +82,5 @@ Version 20.0.1.60.0 adds three controls from the inspected broadcast workflow.
 - Recipients can follow up on a previous broadcast by SMTP acceptance, open, click or absence of clicks. A specific published URL can narrow either click condition. A segment or reviewed CSV can further restrict the result.
 - Goal can require exact event properties and count from SMTP acceptance, the first open or the first tracked click.
 - Schedule displays daily volume from the service summary, with an additional new-email count against the cap for ramped sends.
+
+Version 20.0.1.61.0 adds two-template A/B tests to one-time sends. Marketers configure the sample percentage, click, open or conversion rate and observation minutes. A worker selects the winner, freezes the test results and releases the rest of the original audience.

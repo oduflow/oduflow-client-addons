@@ -407,3 +407,11 @@ In **Goal**, enter the event name, choose SMTP acceptance, first open or first c
 ### Read daily send volume
 
 In **Schedule**, compare the bars for distinct emails authorized, accepted by SMTP and refused with a 4xx per UTC day. A successful retry after a temporary refusal appears in both outcome columns. With gradual growth, **New / limit** shows how many new emails used the daily allowance. A retry on a later day counts in that day’s authorized volume without using another place.
+
+### Choose a broadcast winner automatically
+
+On **Content**, select the first template (A), enable **A/B test** and choose a different template B. Preview both messages for a contact and send test copies to Mailpit. Keep tracking on. For a click test, include a tracked link in each variant. For a conversion test, configure **Goal** first.
+
+Open **A/B test**. Choose the percentage to test, the winning metric and the observation time in minutes. The defaults are 20%, click rate and 60 minutes. Check the estimated group sizes in Review. For 100 recipients at 20%, ten receive A, ten receive B and 80 wait. The service randomly assigns two equal groups when it captures the audience. Each group rounds down to a whole person with a minimum of one. With fewer than three recipients, everyone gets A immediately.
+
+The observation timer starts when the service summary confirms all test outcomes, including retries. Interactions since sending count through the deadline. The winner has the higher share of SMTP-accepted test emails with at least one open, click or qualifying conversion. Ties go to A. If only one variant has accepted mail, it wins. If neither does, A is used. **A/B test** shows the deadline, scores, winner and reason. The scores freeze at selection. **Results** includes the entire broadcast.

@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=ed3f651151d2 lang=pl -->
+<!-- i18n source=admin_guide.md sha=d604f8f09dc3 lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw publiczny adres HTTPS usługi w Email service. Wszystkie odnośniki modułu przeznaczone dla odbiorców korzystają z tego adresu. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -156,3 +156,5 @@ Poprzednia wysyłka musi mieć ustaloną grupę odbiorców. Warunki dotyczące o
 Wartości właściwości najwyższego poziomu są porównywane jako tekst z uwzględnieniem wielkości liter. Brak właściwości wyklucza dopasowanie. Domyślnie pomiar rozpoczyna się od przyjęcia przez SMTP, również w przypadku wcześniejszych wysyłek. Pomiar od otwarcia lub kliknięcia wymaga śledzenia. Kliknięcie wymaga także śledzonego linku w wiadomości.
 
 Usługa aktualizuje dzienny wolumen wraz z minutowym podsumowaniem. Po zakończeniu wysyłki wykorzystywane są jej końcowe wyniki. Starszych wiadomości bez czasu rozpoczęcia próby nie można przypisać do dnia.
+
+Testy A/B korzystają ze zwykłego podsumowania i cyklu pobierania zadań usługi. Uwzględnij czas ponowień, harmonogramy lokalne, limity tempa, odświeżanie podsumowania i kolejkę śledzenia. Obserwacja trwa również podczas wstrzymania. Wybór zwycięzcy i nowe wysyłki czekają na wznowienie. Pozostali odbiorcy zachowują pierwotne najwcześniejsze terminy wysyłki i podlegają kontroli zgód oraz limitów. Na wynik wpływają konwersje zgodne z celem do końca testu włącznie. Późniejsze konwersje pozostają w wynikach ogólnych.

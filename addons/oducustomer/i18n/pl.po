@@ -453,6 +453,7 @@ msgstr "Unikalni odbiorcy"
 #. module: oducustomer
 #. odoo-javascript
 #: code:addons/oducustomer/static/src/performance/performance.xml:0
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__ab_metric__conversion
 msgid "Conversion rate"
 msgstr "Współczynnik konwersji"
 
@@ -1720,3 +1721,215 @@ msgstr "Oczekiwanie na statystyki wysyłki."
 #: code:addons/oducustomer/static/src/broadcast/volume.xml:0
 msgid "No emails authorized yet."
 msgstr "Jeszcze żadna wiadomość nie została dopuszczona do wysyłki."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_enabled
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_ab
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_review_ab
+msgid "A/B test"
+msgstr "Test A/B"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_template_id
+msgid "Template B"
+msgstr "Szablon B"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_percent
+msgid "Test audience (%)"
+msgstr "Grupa testowa (%)"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_minutes
+msgid "Observation time (minutes)"
+msgstr "Czas obserwacji (minuty)"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_metric
+msgid "Winner metric"
+msgstr "Kryterium wyboru"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_subject
+msgid "Subject B"
+msgstr "Temat B"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_body
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_ab
+msgid "Variant B preview"
+msgstr "Podgląd wariantu B"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_sample
+msgid "Test recipients"
+msgstr "Odbiorcy testowi"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_deadline
+msgid "Observation ends"
+msgstr "Koniec obserwacji"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_winner
+msgid "Winning variant"
+msgstr "Zwycięski wariant"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_reason
+msgid "Decision"
+msgstr "Powód wyboru"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_group_size
+msgid "Recipients per variant"
+msgstr "Odbiorcy na wariant"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_remaining
+msgid "Winner audience"
+msgstr "Odbiorcy zwycięzcy"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_result_a
+msgid "Variant A"
+msgstr "Wariant A"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_result_b
+msgid "Variant B"
+msgstr "Wariant B"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__ab_metric__click
+msgid "Click rate"
+msgstr "Wskaźnik kliknięć"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__ab_metric__open
+msgid "Open rate"
+msgstr "Wskaźnik otwarć"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__ab_reason__rate
+msgid "Higher success rate"
+msgstr "Wyższy wskaźnik sukcesu"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__ab_reason__tie
+msgid "Equal rates, A selected"
+msgstr "Remis, wybrano A"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__ab_reason__one
+msgid "Only one variant had SMTP acceptances"
+msgstr "SMTP przyjął tylko jeden wariant"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__ab_reason__none
+msgid "No SMTP acceptances, A selected"
+msgstr "Brak przyjętych wiadomości, wybrano A"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__ab_reason__small
+msgid "Fewer than three recipients, A selected"
+msgstr "Mniej niż trzech odbiorców, wybrano A"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast_ab.py:0
+msgid "Choose variant B in a draft A/B test."
+msgstr "Wybierz wariant B w wersji roboczej testu A/B."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast_ab.py:0
+msgid "Choose a different email template for variant B."
+msgstr "Wybierz inny szablon wiadomości dla wariantu B."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast_ab.py:0
+msgid "Enable tracking for the A/B test."
+msgstr "Włącz śledzenie dla testu A/B."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast_ab.py:0
+msgid "Choose a test share of 1–99% and an observation time of 1–525600 minutes."
+msgstr "Wybierz grupę testową od 1 do 99% i czas obserwacji od 1 do 525600 minut."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast_ab.py:0
+msgid "Set a conversion goal before comparing conversion rates."
+msgstr "Określ cel przed porównaniem konwersji."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast_ab.py:0
+msgid "Include a tracked link in each variant to measure clicks."
+msgstr "Dodaj śledzony link do obu wariantów, aby mierzyć kliknięcia."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast_ab.py:0
+msgid "No SMTP acceptances yet"
+msgstr "Brak przyjętych wiadomości"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast_ab.py:0
+msgid "%(hits)s of %(accepted)s (%(rate)s%%)"
+msgstr "%(hits)s z %(accepted)s (%(rate)s%%)"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_ab
+msgid "Test B in Mailpit"
+msgstr "Testuj B w Mailpit"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_ab
+msgid "Test settings"
+msgstr "Ustawienia testu"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_ab
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_review_ab
+msgid "Audience split"
+msgstr "Podział odbiorców"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_ab
+msgid "The first template is A. Two equal random groups receive A and B. Observation starts when the service confirms all test outcomes. The remaining recipients get the higher-rate variant. A wins ties and is sent directly to audiences smaller than three."
+msgstr "Pierwszy szablon to A. Dwie równe losowe grupy otrzymują A i B. Obserwacja zaczyna się po ustaleniu wyników wszystkich prób testowych. Pozostali otrzymają wariant z wyższym wskaźnikiem. Przy remisie wygrywa A. Gdy odbiorców jest mniej niż trzech, wszyscy od razu otrzymają A."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_ab
+msgid "Test results"
+msgstr "Wyniki testu"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_ab
+msgid "Rates use unique test emails accepted by SMTP. Results freeze when the winner is selected."
+msgstr "Podstawą obliczeń są unikalne wiadomości testowe przyjęte przez SMTP. Wyniki są utrwalane przy wyborze zwycięzcy."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_ab
+msgid "Automatic selection"
+msgstr "Wybór automatyczny"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_ab
+msgid "Waiting for test deliveries to finish."
+msgstr "Oczekiwanie na zakończenie wysyłki testowej."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_ab
+msgid "Waiting for the observation period and queued activity."
+msgstr "Oczekiwanie na koniec obserwacji i przetworzenie zdarzeń."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_review_ab
+msgid "A wins ties and is sent directly to audiences smaller than three."
+msgstr "Przy remisie wygrywa A. Gdy odbiorców jest mniej niż trzech, wszyscy od razu otrzymają A."

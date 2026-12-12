@@ -155,3 +155,5 @@ For follow-ups, the source must have a captured audience. Open and click conditi
 A broadcast goal uses exact, case-sensitive text matches on top-level event properties. A missing property fails the match. The default window starts at SMTP acceptance, including for upgraded broadcasts. Open and click goals require tracking, and click goals require a trackable link.
 
 The service updates daily volume with the existing minute summary. Completed broadcasts reuse their final volume. Older emails without a recorded attempt start time cannot be assigned to a day.
+
+Broadcast A/B tests use the regular service summary and claim cycle. Allow time for sample retries, local schedules, pacing, summary refresh and queued tracking. The observation period runs in wall-clock time, including pauses. While paused, winner selection and new sends wait for resumption. Remaining recipients keep their original earliest send times and pass the usual consent and rate checks. A conversion must meet the goal and occur by the test deadline to influence selection. Later conversions still appear in overall results.

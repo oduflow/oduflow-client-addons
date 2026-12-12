@@ -22,6 +22,7 @@ class AdmissionPage(models.Model):
         "oducustomer.campaign", required=True, ondelete="cascade"
     )
     request_id = fields.Many2one("oducustomer.send.request", ondelete="cascade")
+    ab_group = fields.Selection([("A", "A"), ("B", "B"), ("rest", "Waiting for winner")])
     members = fields.Json(required=True)
     due = fields.Datetime(required=True)
 
@@ -212,14 +213,15 @@ class Campaign(models.Model):
         entry_date=None,
         segment_entries=False,
         signup_entry=None,
+        ab_variant=None,
     ):
         self.env["oducustomer.profile"].flush_model(["trace_enabled", "trace_until"])
         [(count, traced)] = self.env.execute_query(
             SQL(
                 """
                 WITH added AS (
-                    INSERT INTO oducustomer_journey (campaign_id,profile_id,position,due,state,request_id,entry_event_id,entry_date,repeat_event_id,segment_entry_id,segment_single,signup_entry,create_date)
-                    SELECT %s,id,0,%s,'waiting',%s,%s,%s,%s,%s,%s,%s::jsonb,statement_timestamp() AT TIME ZONE 'UTC' FROM (%s) members
+                    INSERT INTO oducustomer_journey (campaign_id,profile_id,position,due,state,request_id,entry_event_id,entry_date,repeat_event_id,segment_entry_id,segment_single,signup_entry,ab_variant,create_date)
+                    SELECT %s,id,0,%s,'waiting',%s,%s,%s,%s,%s,%s,%s::jsonb,%s,statement_timestamp() AT TIME ZONE 'UTC' FROM (%s) members
                     ON CONFLICT DO NOTHING RETURNING id,profile_id
                 )
                 SELECT count(*), json_agg(json_build_array(id,profile_id)) FILTER (
@@ -237,6 +239,7 @@ class Campaign(models.Model):
                 SQL("members.segment_entry_id") if segment_entries else SQL("NULL"),
                 segment_entries and self.segment_frequency == "once",
                 json.dumps(signup_entry) if signup_entry is not None else None,
+                ab_variant,
                 members,
                 active(self),
                 fields.Datetime.now(),
@@ -309,19 +312,23 @@ class Delivery(models.Model):
     def _admission_tick(self):
         cr = self.env.cr
         cr.execute(
-            """SELECT id,campaign_id,request_id,due,members FROM oducustomer_admission_page p
-               WHERE NOT EXISTS (SELECT 1 FROM oducustomer_broadcast b
-                                 WHERE b.campaign_id=p.campaign_id AND b.state='paused')
-               ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED"""
+            """SELECT p.id,p.campaign_id,p.request_id,p.due,p.members,
+                      CASE WHEN p.ab_group='rest' THEN b.ab_winner ELSE p.ab_group END
+                 FROM oducustomer_admission_page p
+                 LEFT JOIN oducustomer_broadcast b ON b.campaign_id=p.campaign_id
+                WHERE b.state IS DISTINCT FROM 'paused'
+                  AND (p.ab_group IS DISTINCT FROM 'rest' OR b.ab_winner IS NOT NULL)
+                ORDER BY p.id LIMIT 1 FOR UPDATE OF p SKIP LOCKED"""
         )
         page = cr.fetchone()
         campaigns = self.env["oducustomer.campaign"].sudo()
         if page:
-            page_id, cid, request_id, due, members = page
+            page_id, cid, request_id, due, members, variant = page
             campaigns.browse(cid)._insert_members(
                 SQL("SELECT id FROM oducustomer_profile WHERE id=ANY(%s)", members),
                 due,
                 request_id,
+                ab_variant=variant,
             )
             cr.execute("DELETE FROM oducustomer_admission_page WHERE id=%s", [page_id])
         segment_entries = self.env["oducustomer.segment.entry"]._consume_page()
