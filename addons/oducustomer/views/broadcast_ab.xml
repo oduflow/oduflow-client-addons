@@ -32,7 +32,19 @@
                             <field name="ab_remaining"/>
                         </group>
                     </group>
-                    <p class="text-muted">The first template is A. Two equal random groups receive A and B. Observation starts when the service confirms all test outcomes. The remaining recipients get the higher-rate variant. A wins ties and is sent directly to audiences smaller than three.</p>
+                    <group string="Decision rule">
+                        <group>
+                            <field name="ab_significance" readonly="state != 'draft'"/>
+                            <field name="ab_fallback" invisible="not ab_significance" readonly="state != 'draft'"/>
+                            <field name="ab_extra_minutes" invisible="not ab_significance" readonly="state != 'draft'"/>
+                        </group>
+                        <group invisible="not ab_significance">
+                            <p colspan="2" class="text-muted" invisible="ab_extra_minutes">One two-sided Fisher test at p ≤ 0.05. If the result is inconclusive, send the fallback. Set extra minutes for a second check.</p>
+                            <p colspan="2" class="text-muted" invisible="not ab_extra_minutes">Two-sided Fisher test at p ≤ 0.025 per check. If the first result is inconclusive, extend once. If the second is also inconclusive, send the fallback.</p>
+                            <p colspan="2" class="text-muted">The fallback also applies to fewer than three recipients or a variant with no SMTP acceptances.</p>
+                        </group>
+                    </group>
+                    <p class="text-muted" invisible="ab_significance">The first template is A. Two equal random groups receive A and B. Observation starts when the service confirms all test outcomes. The remaining recipients get the higher-rate variant. A wins ties and is sent directly to audiences smaller than three.</p>
                     <group invisible="not captured_at">
                         <group string="Test results">
                             <field name="ab_result_a"/>
@@ -41,10 +53,15 @@
                         </group>
                         <group string="Automatic selection">
                             <field name="ab_deadline" invisible="not ab_deadline"/>
-                            <field name="ab_winner" widget="badge" decoration-success="ab_winner" invisible="not ab_winner"/>
+                            <field name="ab_first_check" invisible="not ab_first_check"/>
+                            <field name="ab_last_check" invisible="not ab_last_check"/>
+                            <field name="ab_winner" widget="badge" invisible="not ab_winner"
+                                   decoration-success="ab_reason in ('rate','significant')"
+                                   decoration-warning="ab_reason not in ('rate','significant')"/>
                             <field name="ab_reason" invisible="not ab_winner"/>
                             <p colspan="2" invisible="ab_winner or ab_deadline or not audience_size">Waiting for test deliveries to finish.</p>
-                            <p colspan="2" invisible="ab_winner or not ab_deadline">Waiting for the observation period and queued activity.</p>
+                            <p colspan="2" invisible="ab_winner or not ab_first_check">Observation extended once. Remaining recipients are waiting.</p>
+                            <p colspan="2" invisible="ab_winner or not ab_deadline or ab_first_check">Waiting for the observation period and queued activity.</p>
                         </group>
                     </group>
                 </page>
@@ -72,7 +89,10 @@
                         <field name="ab_percent" readonly="1"/>
                         <field name="ab_group_size"/>
                         <field name="ab_remaining"/>
-                        <p colspan="2" class="text-muted">A wins ties and is sent directly to audiences smaller than three.</p>
+                        <field name="ab_significance" readonly="1"/>
+                        <field name="ab_fallback" readonly="1" invisible="not ab_significance"/>
+                        <field name="ab_extra_minutes" readonly="1" invisible="not ab_significance"/>
+                        <p colspan="2" class="text-muted" invisible="ab_significance">A wins ties and is sent directly to audiences smaller than three.</p>
                     </group>
                 </group>
             </xpath>

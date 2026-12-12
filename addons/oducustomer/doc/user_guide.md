@@ -415,3 +415,11 @@ On **Content**, select the first template (A), enable **A/B test** and choose a 
 Open **A/B test**. Choose the percentage to test, the winning metric and the observation time in minutes. The defaults are 20%, click rate and 60 minutes. Check the estimated group sizes in Review. For 100 recipients at 20%, ten receive A, ten receive B and 80 wait. The service randomly assigns two equal groups when it captures the audience. Each group rounds down to a whole person with a minimum of one. With fewer than three recipients, everyone gets A immediately.
 
 The observation timer starts when the service summary confirms all test outcomes, including retries. Interactions since sending count through the deadline. The winner has the higher share of SMTP-accepted test emails with at least one open, click or qualifying conversion. Ties go to A. If only one variant has accepted mail, it wins. If neither does, A is used. **A/B test** shows the deadline, scores, winner and reason. The scores freeze at selection. **Results** includes the entire broadcast.
+
+### Require a significant difference
+
+To use a fallback when a higher rate could be due to chance, enable **Require statistical significance** on the **A/B test** tab. Select A or B as the fallback. The option starts off, so the usual higher-rate and tie rules apply until you enable it.
+
+Set **One extension (minutes)** to zero for a single decision. A result with p ≤ 0.05 selects the higher rate. Otherwise the remaining audience receives the fallback. Enter a positive duration to allow one extra observation period with the same sample. Each of the two planned checks then uses p ≤ 0.025. If the first result is inconclusive, recipients wait through the extension. If the second result is also inconclusive, the fallback is sent.
+
+The tab shows the p-value for each completed check, the current deadline, the selected variant and the reason. With fewer than three recipients or no SMTP acceptances in either group, the service uses the fallback directly.

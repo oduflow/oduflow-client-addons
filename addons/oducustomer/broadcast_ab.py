@@ -1,4 +1,5 @@
 from datetime import timedelta
+from math import fsum
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError
@@ -11,6 +12,36 @@ from .tracking import _email_parts
 
 
 VARIANTS = [("A", "A"), ("B", "B")]
+
+
+def _fisher_probability(hits_a, accepted_a, hits_b, accepted_b):
+    """Two-sided Fisher test conditional on the observed margins."""
+    if not accepted_a or not accepted_b:
+        return None
+    hits = hits_a + hits_b
+    total = accepted_a + accepted_b
+    mode = (hits + 1) * (accepted_a + 1) // (total + 2)
+    # Start at the most likely table. Ratios of adjacent hypergeometric
+    # weights avoid enormous factorials and underflow at the starting point.
+    # Avoid walking a tail of subnormal floats that can stop shrinking.
+    # This cutoff is far below the smallest displayed probability.
+    min_weight = 1e-300
+    weights = {mode: 1.0}
+    weight = 1.0
+    for x in range(mode, max(0, hits - accepted_b), -1):
+        weight *= x * (accepted_b - hits + x) / ((accepted_a - x + 1) * (hits - x + 1))
+        if weight < min_weight:
+            break
+        weights[x - 1] = weight
+    weight = 1.0
+    for x in range(mode, min(accepted_a, hits)):
+        weight *= (accepted_a - x) * (hits - x) / ((x + 1) * (accepted_b - hits + x + 1))
+        if weight < min_weight:
+            break
+        weights[x + 1] = weight
+    # Symmetric tables can have slightly different floating point weights.
+    observed = weights.get(hits_a, 0.0) * (1 + 1e-12)
+    return fsum(w for w in weights.values() if w <= observed) / fsum(weights.values())
 
 
 class Journey(models.Model):
@@ -29,12 +60,22 @@ class BroadcastTest(models.Model):
     ab_metric = fields.Selection([
         ("click", "Click rate"), ("open", "Open rate"), ("conversion", "Conversion rate"),
     ], string="Winner metric", required=True, default="click")
+    ab_significance = fields.Boolean(string="Require statistical significance")
+    ab_extra_minutes = fields.Integer(string="One extension (minutes)", default=0)
+    ab_fallback = fields.Selection(VARIANTS, string="Fallback variant", required=True, default="A")
+    ab_checks = fields.Json(readonly=True, copy=False)
+    ab_first_check = fields.Char(string="First check", compute="_check_labels")
+    ab_last_check = fields.Char(string="Second check", compute="_check_labels")
     ab_subject = fields.Char(string="Subject B", compute="_preview_b")
     ab_body = fields.Html(string="Variant B preview", compute="_preview_b")
     ab_sample = fields.Integer(string="Test recipients", readonly=True, copy=False)
     ab_deadline = fields.Datetime(string="Observation ends", readonly=True, copy=False)
-    ab_winner = fields.Selection(VARIANTS, string="Winning variant", readonly=True, copy=False)
+    ab_winner = fields.Selection(VARIANTS, string="Selected variant", readonly=True, copy=False)
     ab_reason = fields.Selection([
+        ("significant", "Statistically significant difference"),
+        ("fallback", "No significant difference, fallback selected"),
+        ("missing", "Missing SMTP acceptances, fallback selected"),
+        ("small_fallback", "Fewer than three recipients, fallback selected"),
         ("rate", "Higher success rate"), ("tie", "Equal rates, A selected"),
         ("one", "Only one variant had SMTP acceptances"),
         ("none", "No SMTP acceptances, A selected"),
@@ -69,6 +110,7 @@ class BroadcastTest(models.Model):
         return self.ab_template_id._test_for_profile(self.preview_profile_id)
 
     @api.depends("ab_enabled", "ab_template_id", "ab_percent", "ab_minutes", "ab_metric",
+                 "ab_significance", "ab_extra_minutes",
                  "ab_template_id.body", "ab_template_id.block_ids.block_id.body")
     def _review_issue(self):
         super()._review_issue()
@@ -83,6 +125,8 @@ class BroadcastTest(models.Model):
             return self.env._("Enable tracking for the A/B test.")
         if not 1 <= self.ab_percent <= 99 or not 1 <= self.ab_minutes <= 525600:
             return self.env._("Choose a test share of 1–99% and an observation time of 1–525600 minutes.")
+        if self.ab_significance and not 0 <= self.ab_extra_minutes <= 525600:
+            return self.env._("Choose an extension from 0 to 525600 minutes.")
         if self.ab_metric == "conversion" and not self.conversion_event:
             return self.env._("Set a conversion goal before comparing conversion rates.")
         if self.ab_metric == "click" or (self.conversion_event and self.conversion_start == "click"):
@@ -117,6 +161,21 @@ class BroadcastTest(models.Model):
                     hits=hits, accepted=accepted, rate=round(100 * hits / accepted, 2),
                 )
 
+    @api.depends("ab_checks")
+    @api.depends_context("lang")
+    def _check_labels(self):
+        for b in self:
+            checks = b.ab_checks or []
+            for index, field in enumerate(("ab_first_check", "ab_last_check")):
+                if index >= len(checks):
+                    b[field] = False
+                    continue
+                probability = checks[index]["p"]
+                if probability is None:
+                    b[field] = self.env._("Insufficient SMTP acceptances")
+                else:
+                    b[field] = "p < 0.0001" if probability < 0.0001 else f"p = {probability:.6g}"
+
     def _freeze_test(self, member_times):
         # Rank once across all time zones. Pages keep the original local deadlines.
         pages = self.env.execute_query(SQL("""
@@ -140,7 +199,10 @@ class BroadcastTest(models.Model):
         sample = sum(size for group, size in pages if group != "rest")
         values = dict(ab_sample=sample)
         if count and not sample:
-            values.update(ab_winner="A", ab_reason="small")
+            if self.ab_significance:
+                values.update(ab_winner=self.ab_fallback, ab_reason="small_fallback")
+            else:
+                values.update(ab_winner="A", ab_reason="small")
         super(Broadcast, self).write(values)
         self.flush_recordset(["ab_winner"])
         return count
@@ -193,15 +255,33 @@ class BroadcastTest(models.Model):
             return False
         b = self.browse(rows[0][0])
         scores = b._sample_scores(b.ab_deadline)
+        values = b._test_decision(scores)
+        super(Broadcast, b).write(dict(ab_scores=scores, **values))
+        b.flush_recordset(["ab_winner", "ab_deadline"])
+        return True
+
+    def _test_decision(self, scores):
         hits_a, accepted_a = scores["A"]
         hits_b, accepted_b = scores["B"]
+        difference = hits_b * accepted_a - hits_a * accepted_b
+        if self.ab_significance:
+            probability = _fisher_probability(hits_a, accepted_a, hits_b, accepted_b)
+            checks = list(self.ab_checks or [])
+            checks.append(dict(deadline=fields.Datetime.to_string(self.ab_deadline), scores=scores, p=probability))
+            # Bonferroni: split the 5% error budget over the planned looks.
+            threshold = 0.025 if self.ab_extra_minutes else 0.05
+            if probability is None:
+                return dict(ab_checks=checks, ab_winner=self.ab_fallback, ab_reason="missing")
+            if probability <= threshold:
+                winner = "B" if difference > 0 else "A"
+                return dict(ab_checks=checks, ab_winner=winner, ab_reason="significant")
+            if self.ab_extra_minutes and len(checks) == 1:
+                return dict(ab_checks=checks, ab_deadline=self.ab_deadline + timedelta(minutes=self.ab_extra_minutes))
+            return dict(ab_checks=checks, ab_winner=self.ab_fallback, ab_reason="fallback")
         if not accepted_a or not accepted_b:
             winner = "B" if accepted_b else "A"
             reason = "one" if accepted_a or accepted_b else "none"
         else:
-            difference = hits_b * accepted_a - hits_a * accepted_b
             winner = "B" if difference > 0 else "A"
             reason = "rate" if difference else "tie"
-        super(Broadcast, b).write(dict(ab_scores=scores, ab_winner=winner, ab_reason=reason))
-        b.flush_recordset(["ab_winner"])
-        return True
+        return dict(ab_winner=winner, ab_reason=reason)

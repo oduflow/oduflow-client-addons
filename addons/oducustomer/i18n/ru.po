@@ -1772,8 +1772,8 @@ msgstr "Конец наблюдения"
 
 #. module: oducustomer
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_winner
-msgid "Winning variant"
-msgstr "Победитель"
+msgid "Selected variant"
+msgstr "Выбранный вариант"
 
 #. module: oducustomer
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_reason
@@ -1933,3 +1933,85 @@ msgstr "Ожидаем окончания наблюдения и обработ
 #: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_review_ab
 msgid "A wins ties and is sent directly to audiences smaller than three."
 msgstr "При равенстве побеждает A. Если получателей меньше трёх, всем сразу отправляется A."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_significance
+msgid "Require statistical significance"
+msgstr "Требовать статистической значимости"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_extra_minutes
+msgid "One extension (minutes)"
+msgstr "Разовое продление (минуты)"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_fallback
+msgid "Fallback variant"
+msgstr "Резервный вариант"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_first_check
+msgid "First check"
+msgstr "Первая проверка"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ab_last_check
+msgid "Second check"
+msgstr "Вторая проверка"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__ab_reason__significant
+msgid "Statistically significant difference"
+msgstr "Статистически значимая разница"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__ab_reason__fallback
+msgid "No significant difference, fallback selected"
+msgstr "Разница незначима, выбран резервный вариант"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__ab_reason__missing
+msgid "Missing SMTP acceptances, fallback selected"
+msgstr "Для одного или обоих вариантов нет принятых писем, выбран резервный вариант"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__ab_reason__small_fallback
+msgid "Fewer than three recipients, fallback selected"
+msgstr "Меньше трёх получателей, выбран резервный вариант"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast_ab.py:0
+msgid "Choose an extension from 0 to 525600 minutes."
+msgstr "Укажите продление от 0 до 525600 минут."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast_ab.py:0
+msgid "Insufficient SMTP acceptances"
+msgstr "Недостаточно принятых писем"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_ab
+msgid "Decision rule"
+msgstr "Правило выбора"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_ab
+msgid "One two-sided Fisher test at p ≤ 0.05. If the result is inconclusive, send the fallback. Set extra minutes for a second check."
+msgstr "Одна проверка по двустороннему критерию Фишера с порогом p ≤ 0,05. Если разница незначима, получателям уйдёт резервный вариант. Чтобы провести вторую проверку, задайте время продления."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_ab
+msgid "Two-sided Fisher test at p ≤ 0.025 per check. If the first result is inconclusive, extend once. If the second is also inconclusive, send the fallback."
+msgstr "Двусторонний критерий Фишера с порогом p ≤ 0,025 на каждом этапе. Если разница незначима, сервис один раз продлит наблюдение. Если и вторая проверка не выявит значимой разницы, сервис отправит резервный вариант."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_ab
+msgid "The fallback also applies to fewer than three recipients or a variant with no SMTP acceptances."
+msgstr "Резервный вариант также используется, если получателей меньше трёх или SMTP не принял ни одного письма хотя бы в одной группе."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_ab
+msgid "Observation extended once. Remaining recipients are waiting."
+msgstr "Наблюдение продлено один раз. Остальные получатели ждут."

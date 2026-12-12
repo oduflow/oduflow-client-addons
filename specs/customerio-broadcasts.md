@@ -84,3 +84,5 @@ Version 20.0.1.60.0 adds three controls from the inspected broadcast workflow.
 - Schedule displays daily volume from the service summary, with an additional new-email count against the cap for ramped sends.
 
 Version 20.0.1.61.0 adds two-template A/B tests to one-time sends. Marketers configure the sample percentage, click, open or conversion rate and observation minutes. A worker selects the winner, freezes the test results and releases the rest of the original audience.
+
+Version 20.0.1.62.0 adds an optional two-sided significance check to the broadcast A/B decision. Marketers specify a fallback and may allow one extra period for the original sample. The test records the two possible cutoffs and explains whether evidence or the fallback determined the final variant.

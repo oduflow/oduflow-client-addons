@@ -5383,6 +5383,55 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual((b.ab_sample, b.ab_winner, b.ab_reason), (0, "A", "small"))
         self.assertEqual(b.campaign_id.delivery_ids.arm_id.variant, "A")
 
+    def test_broadcast_significance_thresholds(self):
+        b = self._ab_draft(ab_significance=True, ab_fallback="B")
+        self._ab_sample(b)
+        scores = {"A": [4, 4], "B": [0, 4]}
+        result = b._test_decision(scores)
+        self.assertAlmostEqual(result["ab_checks"][0]["p"], 2 / 70)
+        self.assertEqual((result["ab_winner"], result["ab_reason"]), ("A", "significant"))
+        result = b._test_decision({"A": [1, 2], "B": [0, 2]})
+        self.assertEqual((result["ab_winner"], result["ab_reason"]), ("B", "fallback"))
+        self.assertEqual(b._test_decision({"A": [1, 1], "B": [0, 0]})["ab_reason"], "missing")
+        result = b._test_decision({"A": [6, 8], "B": [1, 5]})
+        self.assertAlmostEqual(result["ab_checks"][0]["p"], 0.10256410256410256)
+
+    def test_broadcast_significance_extension_and_fallback(self):
+        b = self._ab_draft(ab_significance=True, ab_extra_minutes=15, ab_fallback="B")
+        self._ab_sample(b)
+        first = b.ab_deadline
+        first_decision = b._test_decision({"A": [4, 4], "B": [0, 4]})
+        self.assertNotIn("ab_winner", first_decision)
+        with patch.object(fields.Datetime, "now", return_value=first):
+            self.delivery.claim_batch(include_progress=True)
+            self.delivery.claim_batch(include_progress=True)
+        self.assertEqual(b.ab_deadline, first + timedelta(minutes=15))
+        self.assertEqual(len(b.ab_checks), 1)
+        self.assertFalse(b.ab_winner)
+        self.assertEqual(len(b.campaign_id.delivery_ids), 2)
+        result = b._test_decision({"A": [5, 5], "B": [0, 5]})
+        self.assertEqual((result["ab_winner"], result["ab_reason"]), ("A", "significant"))
+        with patch.object(fields.Datetime, "now", return_value=b.ab_deadline):
+            self.delivery.claim_batch(include_progress=True, tracking_pending_since=b.ab_deadline)
+            self.assertFalse(b.ab_winner)
+            self.delivery.claim_batch(include_progress=True)
+            self.delivery.claim_batch(include_progress=True)
+        self.assertEqual((b.ab_winner, b.ab_reason), ("B", "fallback"))
+        self.assertEqual(len(b.ab_checks), 2)
+        self.assertEqual(len(b.campaign_id.delivery_ids), 6)
+        self.assertEqual(b.campaign_id.delivery_ids.mapped("subject").count("B"), 5)
+        self.assertFalse(b.copy().ab_checks)
+
+    def test_broadcast_significance_small_audience(self):
+        b = self._ab_draft(ab_significance=True, ab_extra_minutes=10, ab_fallback="B")
+        with self.assertRaises(ValidationError):
+            b.copy(dict(ab_extra_minutes=-1)).action_confirm()
+        self.segment.profile_ids = [Command.set([self.profile.id])]
+        b.action_confirm()
+        self.delivery.claim_batch(include_progress=True)
+        self.assertEqual((b.ab_winner, b.ab_reason), ("B", "small_fallback"))
+        self.assertEqual(b.campaign_id.delivery_ids.arm_id.variant, "B")
+
     def test_broadcast_daily_ramp(self):
         profiles = self.env["oducustomer.profile"].create([
             dict(name=key, external_id=key, email=key + "@ramp.example.test", subscribed=True)

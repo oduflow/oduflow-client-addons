@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=f3aa0a723b90 lang=pl -->
+<!-- i18n source=user_guide.md sha=f55dff725d44 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -416,3 +416,11 @@ Na karcie **Treść** wybierz pierwszy szablon (A), włącz **Test A/B** i wybie
 Otwórz kartę **Test A/B**. Wybierz procent grupy testowej, kryterium wyboru i czas obserwacji w minutach. Domyślne wartości to 20%, wskaźnik kliknięć i 60 minut. Sprawdź przewidywane wielkości grup przed potwierdzeniem. Przy 100 odbiorcach i grupie testowej 20% dziesięć osób otrzyma A, dziesięć B, a 80 poczeka. Usługa losuje dwie równe grupy podczas ustalania odbiorców. Wielkość każdej grupy jest zaokrąglana w dół do pełnej osoby, co najmniej jednej. Jeśli odbiorców jest mniej niż trzech, wszyscy od razu otrzymują A.
 
 Czas obserwacji rozpoczyna się, gdy podsumowanie usługi potwierdzi wyniki wszystkich wysyłek testowych wraz z ponowieniami. Liczą się działania od wysłania do końca obserwacji. Wygrywa wariant o wyższym odsetku wiadomości przyjętych przez SMTP z co najmniej jednym otwarciem, kliknięciem lub dopasowaną konwersją. Przy remisie wygrywa A. Jeśli SMTP przyjął tylko jeden wariant, wygrywa ten wariant. Jeśli żaden, wybierany jest A. Karta **Test A/B** pokazuje termin, wskaźniki, zwycięzcę i powód wyboru. Wyniki testu są utrwalane przy wyborze. Karta **Wyniki** obejmuje całą wysyłkę.
+
+### Wymaganie istotnej różnicy
+
+Aby przy niewystarczających danych skorzystać z wariantu rezerwowego, na karcie **Test A/B** włącz **Wymagaj istotności statystycznej**. Wybierz A lub B jako wariant rezerwowy. Domyślnie opcja jest wyłączona i obowiązują zwykłe zasady porównywania wskaźników oraz rozstrzygania remisów.
+
+Aby przeprowadzić jedną ocenę, ustaw zero w polu **Jednorazowe przedłużenie (minuty)**. Przy p ≤ 0,05 wygrywa wariant z wyższym wskaźnikiem. W przeciwnym razie pozostali odbiorcy otrzymają wariant rezerwowy. Podaj dodatnią liczbę minut, aby umożliwić dodatkową obserwację tej samej grupy. Wtedy każda z dwóch zaplanowanych ocen stosuje próg p ≤ 0,025. Jeśli wynik pierwszej oceny jest nierozstrzygający, pozostali odbiorcy czekają do końca przedłużenia. Jeśli druga ocena także nie rozstrzygnie testu, usługa wyśle wariant rezerwowy.
+
+Na karcie widoczne są wartość p każdej zakończonej oceny, bieżący termin, wybrany wariant i powód wyboru. Gdy odbiorców jest mniej niż trzech lub w co najmniej jednej grupie SMTP nie przyjął żadnej wiadomości, usługa od razu wybiera wariant rezerwowy.

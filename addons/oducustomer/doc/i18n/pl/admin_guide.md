@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=d604f8f09dc3 lang=pl -->
+<!-- i18n source=admin_guide.md sha=e97482ce24d4 lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw publiczny adres HTTPS usługi w Email service. Wszystkie odnośniki modułu przeznaczone dla odbiorców korzystają z tego adresu. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -158,3 +158,5 @@ Wartości właściwości najwyższego poziomu są porównywane jako tekst z uwzg
 Usługa aktualizuje dzienny wolumen wraz z minutowym podsumowaniem. Po zakończeniu wysyłki wykorzystywane są jej końcowe wyniki. Starszych wiadomości bez czasu rozpoczęcia próby nie można przypisać do dnia.
 
 Testy A/B korzystają ze zwykłego podsumowania i cyklu pobierania zadań usługi. Uwzględnij czas ponowień, harmonogramy lokalne, limity tempa, odświeżanie podsumowania i kolejkę śledzenia. Obserwacja trwa również podczas wstrzymania. Wybór zwycięzcy i nowe wysyłki czekają na wznowienie. Pozostali odbiorcy zachowują pierwotne najwcześniejsze terminy wysyłki i podlegają kontroli zgód oraz limitów. Na wynik wpływają konwersje zgodne z celem do końca testu włącznie. Późniejsze konwersje pozostają w wynikach ogólnych.
+
+Istotność statystyczną można włączyć dla każdej wysyłki osobno. Domyślny wariant rezerwowy to A, a przedłużenie wynosi zero minut. Przed potwierdzeniem można ustawić do 525600 dodatkowych minut. Usługa porównuje grupy tylko w zaplanowanych terminach. Przedłużenie liczy się od pierwotnego terminu, nawet przy opóźnieniu kolejki lub wstrzymaniu wysyłki. Ci sami odbiorcy mają więcej czasu na reakcję. Wielkość grupy testowej i okres pomiaru konwersji pozostają takie same.

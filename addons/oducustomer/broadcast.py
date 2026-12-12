@@ -119,7 +119,7 @@ class Broadcast(models.Model):
     )
     _due = models.Index("(scheduled_at, id) WHERE state='scheduled'")
     _sending = models.Index("(campaign_id) WHERE state='sending'")
-    _managed = {"ab_sample", "ab_deadline", "ab_winner", "ab_scores", "ab_reason",
+    _managed = {"ab_checks", "ab_sample", "ab_deadline", "ab_winner", "ab_scores", "ab_reason",
                 "state", "campaign_id", "captured_at", "audience_size", "pace_buckets", "pace_resume_at",
                 "ramp_day", "ramp_stage", "ramp_limit", "ramp_used", "ramp_sample", "ramp_history_ids"}
 
@@ -133,7 +133,7 @@ class Broadcast(models.Model):
                     campaign_id=False,
                     captured_at=False,
                     audience_size=0,
-                    ab_sample=0, ab_deadline=False, ab_winner=False, ab_scores=False, ab_reason=False,
+                    ab_checks=False, ab_sample=0, ab_deadline=False, ab_winner=False, ab_scores=False, ab_reason=False,
                 )
                 for vals in vals_list
             ]
