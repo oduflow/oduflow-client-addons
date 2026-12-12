@@ -1,0 +1,87 @@
+<templates>
+    <t t-name="oducustomer.UseCases">
+        <div class="o_action"><ControlPanel/>
+            <t t-set="s" t-value="this.state"/>
+            <t t-set="r" t-value="this.results"/>
+            <main class="o_content o_oc_cases">
+                <header class="o_oc_cases_toolbar">
+                    <h1 class="h4 mb-0"><svg class="o_oc_icon me-2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21"/></svg><t t-out="this.doc.title"/></h1>
+                    <div class="o_oc_cases_search" role="search">
+                        <svg class="o_oc_icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0a7 7 0 1 1 14 0 M15 15L21 21"/></svg>
+                        <input type="search" class="form-control" t-att-value="s.query" placeholder="Search use cases or enter #12"
+                               aria-label="Search use cases" t-on-input="(ev) => this.filter(ev.target.value)"/>
+                    </div>
+                </header>
+                <div class="o_oc_cases_layout">
+                    <nav class="o_oc_cases_topics" aria-label="Topics">
+                        <button type="button" t-att-aria-pressed="!s.topic ? 'true' : 'false'" t-on-click="() => this.filter(s.query)">
+                            <svg class="o_oc_icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3H10V10H3Z M14 3H21V10H14Z M3 14H10V21H3Z M14 14H21V21H14Z"/></svg>All topics<span t-out="r.total"/>
+                        </button>
+                        <button t-foreach="r.groups" t-as="group" t-key="group.title" type="button"
+                                t-att-aria-pressed="s.topic === group.title ? 'true' : 'false'" t-att-disabled="!group.entries.length"
+                                t-att-title="group.description" t-on-click="() => this.filter(s.query,group.title)">
+                            <svg class="o_oc_icon" viewBox="0 0 24 24" aria-hidden="true"><path t-att-d="group.icon"/></svg>
+                            <t t-out="group.title"/><span t-out="group.entries.length"/>
+                        </button>
+                        <select class="form-select" aria-label="Topics" t-on-change="(ev) => this.filter(s.query,ev.target.value)">
+                            <option value="" t-att-selected="!s.topic">All topics</option>
+                            <option t-foreach="r.groups" t-as="group" t-key="group.title"
+                                    t-att-selected="group.title === s.topic" t-att-disabled="!group.entries.length" t-att-value="group.title">
+                                <t t-out="group.title"/> (<t t-out="group.entries.length"/>)
+                            </option>
+                        </select>
+                    </nav>
+                    <div class="o_oc_cases_content" t-ref="this.content">
+                        <div class="o_oc_cases_reading">
+                            <div class="o_oc_cases_options">
+                                <span aria-live="polite">Use cases <strong t-out="r.entries.length"/></span>
+                                <button t-if="r.entries.length" class="btn btn-link p-0" type="button"
+                                        t-on-click="() => this.expand(r.entries,!r.allOpen)">
+                                    <t t-if="r.allOpen">Collapse all</t><t t-else="">Expand all</t>
+                                </button>
+                            </div>
+                            <div t-if="!s.query.trim() and !s.topic" class="o_oc_cases_intro">
+                                <p t-foreach="this.doc.intro" t-as="parts" t-key="parts_index">
+                                    <t t-call="oducustomer.UseCaseText"/>
+                                </p>
+                            </div>
+                            <div class="text-center p-4" t-if="!r.entries.length">
+                                <p class="text-muted">No use cases match this search.</p>
+                                <button t-if="s.query" class="btn btn-secondary" type="button" t-on-click="() => this.filter('')">Clear search</button>
+                            </div>
+                            <section t-foreach="r.visible" t-as="group" t-key="group.title">
+                                <h2 class="h4 mb-1"><svg class="o_oc_icon" viewBox="0 0 24 24" aria-hidden="true"><path t-att-d="group.icon"/></svg><t t-out="group.title"/></h2>
+                                <p class="text-muted mb-3" t-out="group.description"/>
+                                <article t-foreach="group.entries" t-as="item" t-key="item.number">
+                                    <h3 class="m-0">
+                                        <button type="button" class="o_oc_cases_item" t-att-aria-expanded="s.open[item.number] ? 'true' : 'false'"
+                                                t-att-aria-controls="'oc-case-' + item.number" t-on-click="() => s.open[item.number] = !s.open[item.number]">
+                                            <span t-out="item.number"/><t t-out="item.title"/>
+                                            <svg class="o_oc_icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9L12 16L19 9"/></svg>
+                                        </button>
+                                    </h3>
+                                    <div class="o_oc_cases_example" t-att-id="'oc-case-' + item.number" t-att-hidden="!s.open[item.number]">
+                                        <t t-if="s.open[item.number]">
+                                            <t t-foreach="item.paragraphs" t-as="block" t-key="block_index">
+                                                <pre t-if="block.code"><code t-out="block.code"/></pre>
+                                                <p t-else=""><t t-set="parts" t-value="block.parts"/><t t-call="oducustomer.UseCaseText"/></p>
+                                            </t>
+                                        </t>
+                                    </div>
+                                </article>
+                            </section>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </t>
+
+    <t t-name="oducustomer.UseCaseText">
+        <t t-foreach="parts" t-as="part" t-key="part_index">
+            <code t-if="part.kind === 'code'" t-out="part.text"/>
+            <strong t-elif="part.kind === 'strong'" t-out="part.text"/>
+            <t t-else="" t-out="part.text"/>
+        </t>
+    </t>
+</templates>

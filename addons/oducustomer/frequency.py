@@ -26,13 +26,16 @@ class ServiceConfig(models.Model):
         "Use 0–1000 emails, a gap of 0–10080 minutes and a wait of 1–744 hours.",
     )
 
-    def _marketing_slot(self, delivery, now):
-        """Return the first permissible time under all active rolling limits."""
-        windows = [(count, duration) for count, duration in (
+    def _marketing_windows(self):
+        return [(count, duration) for count, duration in (
             (self.marketing_day, timedelta(days=1)),
             (self.marketing_week, timedelta(days=7)),
             (1, timedelta(minutes=self.marketing_gap)),
         ) if count and duration]
+
+    def _marketing_slot(self, delivery, now):
+        """Return the first permissible time under all active rolling limits."""
+        windows = self._marketing_windows()
         if not windows:
             return now
         # The Nth most recent reservation determines the N-message window.

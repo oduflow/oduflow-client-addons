@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=eadf1594fc17 lang=pl -->
+<!-- i18n source=admin_guide.md sha=1916ecb2247f lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw publiczny adres HTTPS usługi w Email service. Wszystkie odnośniki modułu przeznaczone dla odbiorców korzystają z tego adresu. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -248,3 +248,9 @@ Najpierw zaktualizuj moduł, potem odpowiedni obraz usługi i zachowaj wolumen S
 ## Rezygnacja jednym kliknięciem
 
 Zaktualizuj moduł i usługę razem. Zachowaj istniejące przekierowanie publicznego prefiksu ustawień subskrypcji do usługi. W Mailpit sprawdź obecność nagłówków `List-Unsubscribe` i `List-Unsubscribe-Post` w źródle wiadomości marketingowej. Zachowaj adres URL w tajemnicy. Dla testowego kontaktu wyślij na ten adres żądanie POST z wartością formularza `List-Unsubscribe=One-Click`. Sprawdź, czy wysyłka jest wyłączona, tematy pozostały zaznaczone, a historia zgód zawiera tylko jedno wycofanie zgody mimo powtórzenia żądania. Konfiguracja Mailpit nie obejmuje podpisywania DKIM i nie gwarantuje wyświetlenia przycisku rezygnacji w aplikacji pocztowej.
+
+## Symulator ścieżki i przykłady zastosowań
+
+Oba narzędzia są dostępne dla grupy **Customer Marketing**. Zapytania w symulatorze uwzględniają prawa odczytu bieżącego użytkownika i wybraną firmę. Opublikowane zapytania wymagają również zachowania dostępu przez osobę publikującą. Jeśli zapytanie jest niedostępne, sprawdź pola, firmę i uprawnienia do zamówień, kontaktów lub kolekcji. Podczas prezentacji korzystaj z kontaktu testowego i przykładowych wartości.
+
+Symulator działa w Odoo bez usługi wysyłkowej, konta SMTP czy adresu publicznego. Scenariusz jest przechowywany tylko w bieżącym widoku. Aby osobno sprawdzić wysyłkę, skieruj całą pocztę z bazy testowej do Mailpit i wybierz polecenie wysyłki testowej. Strona **Przykłady zastosowań** wyświetla poradnik z zainstalowanego modułu w języku użytkownika, a przy braku tłumaczenia po angielsku.

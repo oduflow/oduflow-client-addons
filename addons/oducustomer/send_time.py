@@ -48,7 +48,10 @@ class Profile(models.Model):
 
     def _send_time(self, fallback, arrival, window=None):
         self.ensure_one()
-        zone = self._send_zone()
+        return self._recommended_time(fallback, arrival, window, profile_window_zone(self))
+
+    def _recommended_time(self, fallback, arrival, window, contact_zone):
+        zone = contact_zone if contact_zone in window_zones() else "UTC"
         cache = self.sudo().click_time_cache or {}
         samples = cache.get("samples", [])
         hour, source = fallback, "fallback"
@@ -58,7 +61,7 @@ class Profile(models.Model):
         daily = dict(zone=zone, days=range(7), start=hour * 60, end=(hour + 1) * 60)
         _, due = window_passage(daily, arrival, zone)
         if window:
-            _, due = window_passage(window, due, profile_window_zone(self))
+            _, due = window_passage(window, due, contact_zone)
         return dict(
             due=due,
             send_time_source=source,

@@ -57,3 +57,7 @@ Event-triggered campaigns can route a waiting participant by a timestamp in the 
 Each Email card has independent open and click settings. Campaign tracking gates both. The preferences link remains available in all four combinations.
 
 The email service handles engagement HTTP traffic on its public origin. A durable queue smooths writes into Odoo, with an administrator-configurable concurrency limit of one by default.
+
+## Workflow rehearsal and examples in 20.0.1.65.0
+
+The designer supports a read-only contact simulation with example email outcomes, virtual time and highlighted paths. The user can test a trigger or branch in a saved draft before publishing. **Use cases** contains 45 worked examples in English, Polish and Russian. See the [request coverage map](../docs/oducustomer-use-cases.md).

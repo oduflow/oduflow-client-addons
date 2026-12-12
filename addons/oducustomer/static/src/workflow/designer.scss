@@ -71,3 +71,15 @@
 }
 
 .o_oc_designer .o_oc_node.o_oc_selected { outline: 3px solid var(--o-brand-primary, #71639e); }
+
+.o_oc_designer .o_oc_icon, .o_oc_cases .o_oc_icon {
+    width: 1.15em;
+    height: 1.15em;
+    flex: none;
+    vertical-align: -.16em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}

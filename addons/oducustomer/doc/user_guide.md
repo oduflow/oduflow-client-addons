@@ -1,5 +1,7 @@
 # Email campaigns
 
+For a practical example, open **OduCustomer → Use cases**. Choose a topic or search for a phrase such as **Wait Until**. Enter `#12` to open the workflow simulation example. Numbers beside topics count matching cases. Select a title to read the steps and expected result, or choose **Expand all** to compare examples.
+
 ## Audience and consent
 
 In OduCustomer → People, add a profile with a unique external ID and an email address. Turn on Email consent only for an opted-in recipient. Choose topics when applicable. In Odoo’s standard import, reuse the record’s Odoo External ID. The dedicated Import CSV wizard matches the profile’s business identifier instead. In Activity, choose Consent to see changes to the email flag and topics.
@@ -13,6 +15,27 @@ In Email templates, compose the subject and HTML body. Insert `{{name}}` to pers
 In Campaigns, choose an audience, start time and trigger. Current audience creates a one-time enrollment. Enter segment admits matching profiles on periodic checks. Profile event admits matching profiles when the named event arrives. Add ordered email and wait steps. Equal bounds give a fixed delay; different bounds give a random delay in minutes. Use Only after event on a step for conditional execution. Set Exit on event to end a journey when its goal occurs.
 
 Schedule publishes the revision. Open Participants to inspect the current step and deadline. Deliveries shows the outcome of each email. SMTP accepted means the capture server accepted it. Needs review identifies an uncertain handoff. Duplicate a scheduled campaign to prepare a new revision. Recipients change email and topic consent through the preferences link in a captured message.
+
+## Simulate a contact’s journey without sending email
+
+Open a saved draft or published campaign with at least one step in **Campaigns → Workflow designer → Simulate**. This mode requires **Customer Marketing** access. It creates no enrollment, delivery or tracking event, sends nothing to SMTP or Mailpit and leaves profiles, segments and campaign statistics unchanged.
+
+1. Find a **Contact** by name, email or external ID. Set **Virtual start** in the displayed time zone. The clock advances through waits immediately.
+2. Supply any trigger values as a JSON object. For a purchase campaign, enter `{"order_number":"SO-A"}` in **Trigger event data**. Other triggers can offer initial journey data, signup source attributes or source record fields.
+3. Use **Contact attributes** to try values for this run only. For a **Branch** testing whether points are at least 100, enter `{"points":99}`. Choose **Run simulation** and check **No**. Choose **Edit scenario**, try `{"points":100}` and check **Yes**.
+4. To test later events, add up to 20 **Simulated events**. Measure each delay in whole minutes from the virtual start. For example, add `purchase` at minute 30 to test a wait for a purchase.
+
+### Compare a click with a timeout
+
+Use an immediate **Email** followed by **Wait Until** for a click on its registration link, with a 60-minute timeout. Under **Email outcomes**, choose **Clicked**, select the exact tracked URL and enter 10 in **Minutes after email**. Expect the click path ten minutes after the simulated email. Repeat with **SMTP accepted** alone to see the timeout. A disabled tracker or an absent link cannot produce a click.
+
+### Read the result
+
+Select a highlighted card or a timeline row, or use **Play** and the arrows. The numbered badges give the visit order. The step label keeps its original workflow number. A position of 2 / 4 means the second of four visited steps. Check the arrival and departure times, condition results, selected output and **Plain text preview**. **Replay** repeats the same result. **Exit simulation** discards the scenario.
+
+Check **Simulation notes** for assumptions. The run checks consent, campaign topic and event entry filters. It can assume entry outside the audience with a warning. A required approval or unresolved delivery can pause the path. Review the reason shown above the timeline.
+
+The simulator reads existing history and accessible records. Advanced segment rules use saved membership. **Batch Update** considers only the selected contact. Random outcomes are examples. A run cannot predict live queue delays or confirm an actual send.
 
 ## Opens and clicks
 

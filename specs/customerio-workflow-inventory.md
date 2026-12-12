@@ -170,3 +170,9 @@ The designer now includes manual zoom, a reset to 100% and automatic fit to widt
 The earlier inventory records the observed interface and implementation at discovery time. Record triggers now cover creation, changes, relationship transitions and relative dates on supported Odoo models. The designer shows the source and opens the trigger preview. Entry rules evaluate source values before admission. Only published properties become shared journey attributes. Query Objects can restrict the order lookup to the trigger record.
 
 Campaigns can pause and resume, stop on a deadline, complete existing journeys, exit immediately, archive and copy to a new revision. Shared goal attribution covers all email steps and exposes the credited events. Links excluded from rewriting drop out of exact-click selection and click-based goal eligibility. Review validates the full published message graph at schedule time.
+
+## 20.0.1.65.0
+
+**Simulate** opens a private scenario inside Workflow designer. The user selects an existing contact, changes a few example attributes, models events or a specific email outcome and follows numbered cards and colored arrows. The timeline explains which rule passed and when the virtual clock advanced. The same scenario can be edited and compared with a timeout. Automatic sending, manual approvals, suppression and review have separate outcomes. No test delivery is created.
+
+For a reproducible exercise, open **Use cases** and search for `#12`. The [case library](../addons/oducustomer/doc/use_cases.md) also covers the other workflow features above. The [coverage map](../docs/oducustomer-use-cases.md) connects earlier requests to the current behavior.

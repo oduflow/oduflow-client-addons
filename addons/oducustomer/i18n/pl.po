@@ -153,6 +153,8 @@ msgid "Arrival at step"
 msgstr "Czas dotarcia do kroku"
 
 #. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.xml:0
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_branch_contact__profile_id
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_exit_contact__profile_id
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment_explain__profile_id
@@ -163,6 +165,7 @@ msgstr "Czas dotarcia do kroku"
 #: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_design_block__data_source__profile
 #: model_terms:ir.ui.view,arch_db:oducustomer.view_email_outcome_list
 #: model_terms:ir.ui.view,arch_db:oducustomer.view_exit_journey_list
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_goal_credit
 msgid "Contact"
 msgstr "Kontakt"
 
@@ -819,6 +822,7 @@ msgstr "Oczekujące"
 #: code:addons/oducustomer/static/src/segment/rules.xml:0
 #: code:addons/oducustomer/static/src/studio/studio.xml:0
 #: code:addons/oducustomer/static/src/workflow/designer.js:0
+#: code:addons/oducustomer/static/src/workflow/simulator.js:0
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__accepted
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_transactional__accepted_count
 #: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__previous_metric__accepted
@@ -830,19 +834,41 @@ msgid "SMTP accepted"
 msgstr "Przyjęte przez SMTP"
 
 #. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/segment/rules.xml:0
+#: code:addons/oducustomer/static/src/workflow/designer.js:0
+#: code:addons/oducustomer/static/src/workflow/simulator.js:0
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__skipped
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_condition__metric__skipped
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_delivery__pdf_status__skipped
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_delivery__state__skipped
 #: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_delivery_attempt__outcome__skipped
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_visit__outcome__skipped
 msgid "Skipped"
 msgstr "Pominięte"
 
 #. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/people/history.js:0
+#: code:addons/oducustomer/static/src/segment/rules.xml:0
+#: code:addons/oducustomer/static/src/workflow/designer.js:0
+#: code:addons/oducustomer/static/src/workflow/simulator.js:0
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__failed
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_condition__metric__failed
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_delivery__state__failed
 #: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_delivery_attempt__outcome__failed
 msgid "Failed"
 msgstr "Nieudane"
 
 #. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/people/history.js:0
+#: code:addons/oducustomer/static/src/segment/rules.xml:0
+#: code:addons/oducustomer/static/src/workflow/designer.js:0
+#: code:addons/oducustomer/static/src/workflow/simulator.js:0
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__unconfirmed
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_condition__metric__unknown
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_delivery__state__unknown
 #: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_delivery_attempt__outcome__unknown
 msgid "Unconfirmed"
 msgstr "Niepotwierdzone"
@@ -854,6 +880,7 @@ msgstr "Niepotwierdzone"
 #: code:addons/oducustomer/static/src/segment/rules.xml:0
 #: code:addons/oducustomer/static/src/studio/studio.xml:0
 #: code:addons/oducustomer/static/src/workflow/designer.js:0
+#: code:addons/oducustomer/static/src/workflow/simulator.js:0
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_arm__opened
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__opened
 #: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__previous_metric__open
@@ -868,6 +895,7 @@ msgstr "Otwarte"
 #: code:addons/oducustomer/static/src/segment/rules.xml:0
 #: code:addons/oducustomer/static/src/studio/studio.xml:0
 #: code:addons/oducustomer/static/src/workflow/designer.js:0
+#: code:addons/oducustomer/static/src/workflow/simulator.js:0
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_arm__clicked
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__clicked
 #: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__previous_metric__click
@@ -3119,6 +3147,9 @@ msgid "Otherwise show"
 msgstr "W przeciwnym razie pokaż"
 
 #. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.xml:0
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_control_campaign
 #: model_terms:ir.ui.view,arch_db:oducustomer.view_transactional_form
 msgid "Pause"
 msgstr "Wstrzymaj"
@@ -7018,3 +7049,785 @@ msgstr ""
 "<span invisible=\"cadence != 'daily'\">dni</span>\n"
 "                                        <span invisible=\"cadence != 'weekly'\">tyg.</span>\n"
 "                                        <span invisible=\"cadence != 'monthly'\">mies.</span>"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "Advanced segment rules use saved membership at the time of this check."
+msgstr ""
+"Zaawansowane reguły segmentu korzystają z zapisanych danych z chwili "
+"sprawdzania."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "Assumed SMTP acceptance."
+msgstr "Zakładamy, że serwer SMTP przyjął wiadomość."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "Exit event observed: %s"
+msgstr "Wystąpiło zdarzenie wyjścia: %s"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "Reached Finish."
+msgstr "Kontakt dotarł do końca schematu."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "Choose an existing contact."
+msgstr "Wybierz istniejący kontakt."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid ""
+"Entry is assumed. The simulation does not forecast record or date changes."
+msgstr ""
+"Zakładamy wejście do kampanii. Symulacja nie przewiduje zmian rekordów ani "
+"dat."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "Random selections are examples, repeatable for the same start time."
+msgstr ""
+"Losowy wybór jest przykładowy i powtarzalny dla tej samej godziny "
+"rozpoczęcia."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "Recommended hour %s in %s"
+msgstr "Zalecana godzina wysyłki to %s w strefie %s"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "Email variant %s"
+msgstr "Wariant wiadomości %s"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "Step condition not met."
+msgstr "Warunek kroku nie został spełniony."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "Delay in minutes: %s"
+msgstr "Opóźnienie w minutach: %s"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "Time window in %s"
+msgstr "Okno czasowe w strefie %s"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "Simulated data action."
+msgstr "Symulacja operacji na danych."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "Add a workflow step first."
+msgstr "Najpierw dodaj krok do schematu."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "Missing email consent or campaign topic subscription."
+msgstr "Brakuje zgody na e-maile lub subskrypcji tematu kampanii."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "Outside the audience. This scenario assumes the contact has entered."
+msgstr ""
+"Kontakt jest poza grupą odbiorców. Ten scenariusz zakłada wejście do "
+"kampanii."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "Reload the workflow and check its saved steps."
+msgstr "Odśwież schemat i sprawdź zapisane kroki."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "Check the simulation inputs, dates and email steps."
+msgstr "Sprawdź dane scenariusza, daty i kroki wysyłki wiadomości."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "Waited for a marketing slot."
+msgstr "Kontakt poczekał na zwolnienie miejsca w limicie wysyłek."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "This email requires approval."
+msgstr "Wiadomość czeka na zatwierdzenie."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "The skipped email ends this journey."
+msgstr "Pominięcie wiadomości kończy ścieżkę."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "This result requires manual review."
+msgstr "Ten wynik wymaga ręcznego sprawdzenia."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "This interaction cannot be tracked on the selected email."
+msgstr "Nie można śledzić tej czynności w wybranej wiadomości."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "Condition met."
+msgstr "Warunek spełniony."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "Condition not met."
+msgstr "Warunek niespełniony."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "Trigger event does not match the entry filter."
+msgstr "Zdarzenie uruchamiające nie spełnia warunków filtra wejścia."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "The contact is outside the entry segment."
+msgstr "Kontakt jest poza segmentem wejściowym."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "Existing experiment assignment."
+msgstr "Zachowano wcześniejszy przydział w eksperymencie."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "Winning path."
+msgstr "Wybrano zwycięską gałąź."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "Simulated failure."
+msgstr "Symulowany błąd wysyłki."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "Simulated skip."
+msgstr "Symulowane pominięcie wysyłki."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "Delivery unconfirmed."
+msgstr "Dostarczenie niepotwierdzone."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "Click at %s UTC on %s"
+msgstr "Kliknięcie o %s UTC w link %s"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "Open at %s UTC"
+msgstr "Otwarcie o %s UTC"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "Deadline reached."
+msgstr "Upłynął czas oczekiwania."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+msgid "Wait condition met."
+msgstr "Warunek oczekiwania spełniony."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation_actions.py:0
+msgid "No source values were available."
+msgstr "Brak dostępnych wartości źródłowych."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation_actions.py:0
+msgid "Batch Update covers only the selected contact in this simulation."
+msgstr "W symulacji aktualizacja zbiorcza dotyczy tylko wybranego kontaktu."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation_actions.py:0
+msgid "The contact is unsubscribed or outside the target segment."
+msgstr ""
+"Kontakt nie ma aktywnej subskrypcji lub nie należy do segmentu docelowego."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation_actions.py:0
+msgid "Items: %s"
+msgstr "Liczba elementów: %s"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation_actions.py:0
+msgid "Missing external contact ID."
+msgstr "Brak zewnętrznego identyfikatora kontaktu."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation_actions.py:0
+msgid ""
+"Another contact is targeted. Its changes are excluded from this journey."
+msgstr ""
+"Krok dotyczy innego kontaktu. Zmiany jego danych nie wpływają na ten "
+"przebieg."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation_actions.py:0
+msgid "No valid email address for the new contact."
+msgstr "Brak prawidłowego adresu e-mail dla nowego kontaktu."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation_actions.py:0
+msgid "Contact attributes are unchanged."
+msgstr "Atrybuty kontaktu pozostają bez zmian."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation_actions.py:0
+msgid "Only manual segment membership can be changed."
+msgstr "Można zmieniać tylko skład segmentów ręcznych."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation_actions.py:0
+msgid "Added to %s."
+msgstr "Dodano do segmentu „%s”."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation_actions.py:0
+msgid "Removed from %s."
+msgstr "Usunięto z segmentu „%s”."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation.py:0
+#: code:addons/oducustomer/simulation_actions.py:0
+msgid "The contact left the entry segment."
+msgstr "Kontakt opuścił segment, który uruchomił kampanię."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation_actions.py:0
+msgid "Event for another contact. It does not affect this journey."
+msgstr "Zdarzenie innego kontaktu nie wpływa na ten przebieg."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation_actions.py:0
+msgid "Simulated event: %s"
+msgstr "Symulowane zdarzenie: %s"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation_actions.py:0
+msgid "The query is unavailable with the current access rights."
+msgstr "Obecne uprawnienia nie pozwalają wykonać zapytania."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation_actions.py:0
+msgid "Matching records returned: %s"
+msgstr "Liczba zwróconych rekordów: %s"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/simulation_actions.py:0
+msgid "Simulated events use temporary external IDs."
+msgstr "Symulowane zdarzenia mają tymczasowe identyfikatory zewnętrzne."
+
+#. module: oducustomer
+#. odoo-javascript
+#. odoo-python
+#: code:addons/oducustomer/models.py:0
+#: code:addons/oducustomer/static/src/workflow/designer.js:0
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_step_form
+msgid "All others"
+msgstr "Pozostali"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/email_policy.py:0
+#: code:addons/oducustomer/simulation.py:0
+msgid "Customer Marketing access required."
+msgstr "Wymagany jest dostęp Customer Marketing."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/email_policy.py:0
+#: code:addons/oducustomer/simulation.py:0
+msgid "Email frequency limit reached."
+msgstr "Osiągnięto limit częstotliwości wysyłki."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/models.py:0 code:addons/oducustomer/simulation.py:0
+msgid "Invalid published workflow transition."
+msgstr "Nieprawidłowe przejście w opublikowanym schemacie."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/email_policy.py:0
+#: code:addons/oducustomer/models.py:0 code:addons/oducustomer/simulation.py:0
+msgid "Required email topic is not subscribed."
+msgstr "Brak subskrypcji wymaganego tematu wiadomości."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/models.py:0 code:addons/oducustomer/simulation.py:0
+msgid "Suppressed by the email step."
+msgstr "Wysyłkę wyłączono w ustawieniach kroku."
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/designer.js:0
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_step_form
+msgid "Finish"
+msgstr "Koniec"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/designer.js:0
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_visit__outcome__matched
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_step_form
+msgid "Condition met"
+msgstr "Spełniono"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/designer.js:0
+msgid "Timeout"
+msgstr "Upłynął czas"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/people/history.xml:0
+#: code:addons/oducustomer/static/src/workflow/designer.js:0
+msgid "Next"
+msgstr "Dalej"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/designer.js:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_path_result__is_control
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_route__is_control
+msgid "Holdout"
+msgstr "Grupa kontrolna"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/designer.js:0
+msgid "Treatment"
+msgstr "Grupa testowa"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.xml:0
+msgid "Add event"
+msgstr "Dodaj zdarzenie"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/use_cases.xml:0
+msgid "All topics"
+msgstr "Wszystkie tematy"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.xml:0
+msgid "Change contact"
+msgstr "Zmień kontakt"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.js:0
+msgid "Choose a delay between 0 and 525600 whole minutes."
+msgstr "Podaj liczbę całkowitą minut od 0 do 525600."
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.js:0
+msgid "Choose a valid local start time."
+msgstr ""
+"Podaj prawidłową datę i godzinę rozpoczęcia w swojej strefie czasowej."
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/use_cases.xml:0
+msgid "Clear search"
+msgstr "Wyczyść wyszukiwanie"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.xml:0
+msgid "Clicked URL"
+msgstr "Adres klikniętego łącza"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/use_cases.xml:0
+msgid "Collapse all"
+msgstr "Zwiń wszystko"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.js:0
+#: code:addons/oducustomer/static/src/workflow/simulator.xml:0
+msgid "Contact attributes"
+msgstr "Atrybuty kontaktu"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.js:0
+msgid "Contact search failed. Try again."
+msgstr "Wyszukiwanie kontaktów nie powiodło się. Spróbuj ponownie."
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.xml:0
+msgid "Edit scenario"
+msgstr "Edytuj scenariusz"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.xml:0
+msgid "Email outcomes"
+msgstr "Wyniki wysyłki wiadomości"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.js:0
+msgid "Enter a JSON object in %s."
+msgstr "Wpisz obiekt JSON w polu „%s”."
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.js:0
+msgid "Entry blocked"
+msgstr "Wejście zablokowane"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.xml:0
+msgid "Event data (JSON)"
+msgstr "Dane zdarzenia (JSON)"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/segment/rules.xml:0
+#: code:addons/oducustomer/static/src/workflow/simulator.xml:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_step__branch_event
+#: model:oducustomer.query.field,name:oducustomer.query_event_name
+msgid "Event name"
+msgstr "Nazwa zdarzenia"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/designer.xml:0
+msgid "Exit simulation"
+msgstr "Zamknij symulator"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/use_cases.xml:0
+msgid "Expand all"
+msgstr "Rozwiń wszystko"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.js:0
+msgid "Give each simulated event a name."
+msgstr "Nadaj nazwę każdemu symulowanemu zdarzeniu."
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.js:0
+msgid "Initial journey data"
+msgstr "Początkowe dane ścieżki"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.js:0
+msgid "Journey ended early"
+msgstr "Wcześniejsze wyjście"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.js:0
+msgid "Journey finished"
+msgstr "Ścieżka zakończona"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.js:0
+msgid "Journey paused"
+msgstr "Ścieżka wstrzymana"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.xml:0
+msgid "Minutes after email"
+msgstr "Minuty od wysłania wiadomości"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.xml:0
+msgid "Minutes after start"
+msgstr "Minuty od rozpoczęcia"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.xml:0
+msgid "Name, email or external ID"
+msgstr "Imię, e-mail lub zewnętrzny ID"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.xml:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_step__next_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_visit__destination
+msgid "Next step"
+msgstr "Następny krok"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.xml:0
+msgid "No contacts found"
+msgstr "Nie znaleziono kontaktów"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.xml:0
+msgid "No email consent"
+msgstr "Brak zgody na wysyłkę"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/designer.xml:0
+msgid "No emails or profile changes"
+msgstr "Bez wysyłki e-maili i zmian w profilu"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/use_cases.xml:0
+msgid "No use cases match this search."
+msgstr "Nie znaleziono pasujących przykładów."
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.xml:0
+msgid "Override values for this run only (JSON)"
+msgstr "Zastąp wartości tylko w tej symulacji (JSON)"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.xml:0
+msgid "Plain text preview"
+msgstr "Podgląd tekstu wiadomości"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.xml:0
+msgid "Play"
+msgstr "Odtwórz"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.xml:0
+msgid "Previous step"
+msgstr "Poprzedni krok"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.xml:0
+msgid "Remove event"
+msgstr "Usuń zdarzenie"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.xml:0
+msgid "Replay"
+msgstr "Odtwórz ponownie"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.xml:0
+msgid "Run simulation"
+msgstr "Uruchom symulację"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.xml:0
+msgid "Scenario"
+msgstr "Scenariusz"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/use_cases.xml:0
+msgid "Search use cases"
+msgstr "Szukaj przykładów"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/use_cases.xml:0
+msgid "Search use cases or enter #12"
+msgstr "Znajdź przykład lub wpisz #12"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.xml:0
+msgid "Searching…"
+msgstr "Wyszukiwanie…"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.js:0
+msgid "Signup source attributes"
+msgstr "Atrybuty źródła zapisu"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/designer.xml:0
+msgid "Simulate"
+msgstr "Symulator"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.xml:0
+msgid "Simulated events"
+msgstr "Symulowane zdarzenia"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.xml:0
+msgid "Simulated journey"
+msgstr "Symulowana ścieżka"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.js:0
+msgid "Simulation failed. Check the scenario and try again."
+msgstr "Symulacja nie powiodła się. Sprawdź scenariusz i spróbuj ponownie."
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.xml:0
+msgid "Simulation notes"
+msgstr "Uwagi do symulacji"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.js:0
+msgid "Source record fields"
+msgstr "Pola rekordu źródłowego"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.js:0
+msgid "The workflow changed. Reload the designer and try again."
+msgstr "Schemat się zmienił. Odśwież edytor i spróbuj ponownie."
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/use_cases.xml:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_consent__topics
+msgid "Topics"
+msgstr "Tematy"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.js:0
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_campaign_form
+msgid "Trigger event data"
+msgstr "Dane zdarzenia wyzwalającego"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/use_cases.xml:0
+#: model:ir.actions.client,name:oducustomer.action_use_cases
+#: model:ir.ui.menu,name:oducustomer.menu_use_cases
+msgid "Use cases"
+msgstr "Przykłady zastosowań"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.xml:0
+msgid "Virtual start"
+msgstr "Wirtualny czas rozpoczęcia"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/designer.xml:0
+#: code:addons/oducustomer/static/src/workflow/simulator.xml:0
+msgid "Workflow simulator"
+msgstr "Symulator ścieżki"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.xml:0
+msgid "{\"amount\": 125}"
+msgstr "{\"amount\": 125}"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.xml:0
+msgid "{\"plan\": \"pro\"}"
+msgstr "{\"plan\": \"pro\"}"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.xml:0
+msgid "· JSON"
+msgstr "· JSON"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/simulator.xml:0
+msgid "First tracked link"
+msgstr "Pierwsze śledzone łącze"

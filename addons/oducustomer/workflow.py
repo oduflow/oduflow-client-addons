@@ -251,6 +251,8 @@ class Campaign(models.Model):
         return dict(
             name=self.name,
             draft=self.state == "draft",
+            trigger=self.trigger,
+            trigger_event=self.trigger_event,
             nodes=nodes,
             refreshed_at=refreshed_at,
             view_id=self.env.ref("oducustomer.view_workflow_step_form").id,

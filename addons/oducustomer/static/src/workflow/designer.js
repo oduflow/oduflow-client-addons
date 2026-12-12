@@ -6,6 +6,7 @@ import { useService } from "@web/core/utils/hooks";
 import { formatPercentage } from "@web/views/fields/formatters";
 import { FormViewDialog } from "@web/views/view_dialogs/form_view_dialog";
 import { ControlPanel } from "@web/search/control_panel/control_panel";
+import { WorkflowSimulation } from "./simulator";
 import { standardActionServiceProps } from "@web/webclient/actions/action_plugin";
 
 const ZOOM_LEVELS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2];
@@ -153,6 +154,7 @@ class WorkflowDesigner extends Component {
         this.action = useService("action");
         this.dialog = useService("dialog");
         this.campaign = this.props.resId || this.props.action.params?.campaign_id;
+        this.sim = new WorkflowSimulation(this.orm, this.campaign, this.viewport);
         this.props.updateActionState({ resId: this.campaign });
         this.state = proxy({ graph: null, linking: null, busy: false, copying: false, selected: [], zoom: 1, viewportWidth: 0 });
         onWillStart(() => this.reload());
@@ -165,7 +167,7 @@ class WorkflowDesigner extends Component {
                 return;
             }
             const poll = async () => {
-                if (document.visibilityState === "visible") {
+                if (!this.sim.active && document.visibilityState === "visible") {
                     try {
                         await this.reload();
                     } catch {
@@ -180,6 +182,7 @@ class WorkflowDesigner extends Component {
         });
         onWillDestroy(() => {
             this.destroyed = true;
+            this.sim.close();
             this.resize?.disconnect();
             clearTimeout(this.timer);
         });
@@ -200,8 +203,32 @@ class WorkflowDesigner extends Component {
         this.state.linking = null;
     }
 
+    get graph() {
+        return this.sim.state.layout || this.state.graph;
+    }
+
+    toggleSimulation() {
+        if (this.sim.active) {
+            this.sim.close();
+            this.state.zoom = this.originalZoom;
+            return;
+        }
+        // Render a separate compact layout, free of live counts and editing controls.
+        this.originalZoom = this.state.zoom;
+        this.state.zoom = null;
+        this.state.linking = null;
+        const graph = this.state.graph;
+        const steps = graph.nodes.filter(n => n.id).map(n => ({
+            ...n, passed_counts: null, email_stats: null, exited_count: null,
+            // Reserve room for translated fallback labels as well as named paths.
+            port_labels: Object.fromEntries(Object.keys(n.outputs).map(port => [port, this.portName(n, port) || port])),
+        }));
+        this.sim.open({ ...graph, ...arrange(steps, true) });
+    }
+
     get scale() {
-        const { zoom, viewportWidth, graph } = this.state;
+        const { zoom, viewportWidth } = this.state;
+        const graph = this.graph;
         return zoom ?? Math.min(1, (viewportWidth || graph.width) / graph.width);
     }
 
@@ -359,6 +386,10 @@ class WorkflowDesigner extends Component {
     }
 
     async select(node) {
+        if (this.sim.active) {
+            this.sim.go(this.sim.state.order[node.id]);
+            return;
+        }
         if (this.state.copying) {
             const ids = this.state.selected;
             this.state.selected = ids.includes(node.id) ? ids.filter((id) => id !== node.id) : [...ids, node.id];

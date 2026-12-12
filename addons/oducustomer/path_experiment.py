@@ -155,8 +155,6 @@ class Step(models.Model):
             raise ValidationError(
                 self.env._("Choose a destination for every treatment path.")
             )
-        if self.success_event != event:
-            self.success_event = event
         spec.update(
             success_event=event,
             attribution_days=self.attribution_days,

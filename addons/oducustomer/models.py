@@ -696,7 +696,14 @@ class Campaign(models.Model):
             raise ValidationError(self.env._("Choose a trigger event."))
         if self.trigger == "date":
             self._validate_date_trigger()
+        # Compiling a draft is read-only. Only actual publication materializes
+        # experiment records and normalizes the editable step fields.
         revision = self._publish_workflow()
+        for position, (node, spec) in enumerate(zip(self.step_ids, revision), 1):
+            if "experiment" in spec:
+                spec["experiment"].update(node._create_email_arms(position))
+            if spec["kind"] == "experiment" and node.success_event != spec["success_event"]:
+                node.success_event = spec["success_event"]
         super(Campaign, self).write(
             {
                 "state": "running",
@@ -786,33 +793,34 @@ class Step(models.Model):
                         "Enable open or click tracking on this email to compare variants."
                     )
                 )
-            arms = (
-                self.env["oducustomer.arm"]
-                .sudo()
-                .create(
-                    [
-                        dict(
-                            campaign_id=self.campaign_id.id,
-                            position=position,
-                            variant=variant,
-                            name=template.name,
-                            share=share,
-                        )
-                        for variant, template, share in [
-                            ("A", self.template_id, 100 - self.b_share),
-                            ("B", self.alternate_id, self.b_share),
-                        ]
-                    ]
-                )
-            )
             spec["experiment"] = dict(
                 seed=self.id,
                 b_share=self.b_share,
-                a=arms[0].id,
-                b=arms[1].id,
                 **self.alternate_id._email_snapshot(),
             )
         return spec
+
+    def _create_email_arms(self, position):
+        arms = (
+            self.env["oducustomer.arm"]
+            .sudo()
+            .create(
+                [
+                    dict(
+                        campaign_id=self.campaign_id.id,
+                        position=position,
+                        variant=variant,
+                        name=template.name,
+                        share=share,
+                    )
+                    for variant, template, share in [
+                        ("A", self.template_id, 100 - self.b_share),
+                        ("B", self.alternate_id, self.b_share),
+                    ]
+                ]
+            )
+        )
+        return dict(a=arms[0].id, b=arms[1].id)
 
     condition_event = fields.Char(string="Only after event")
     summary = fields.Char(compute="_summary")

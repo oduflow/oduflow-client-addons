@@ -1,5 +1,7 @@
-<!-- i18n source=user_guide.md sha=cffed841d7a9 lang=pl -->
+<!-- i18n source=user_guide.md sha=5a583a1114c4 lang=pl -->
 # Kampanie e-mail
+
+Praktyczne przykłady znajdziesz w **OduCustomer → Przykłady zastosowań**. Wybierz temat lub wyszukaj frazę, na przykład **Wait Until**. Wpisz `#12`, aby otworzyć przykład symulacji ścieżki. Liczby obok tematów wskazują, ile przykładów pasuje do wyszukiwania. Kliknij tytuł, aby zobaczyć kroki i oczekiwany wynik, lub wybierz **Rozwiń wszystko**, aby porównać przykłady.
 
 ## Odbiorcy i zgody
 
@@ -14,6 +16,27 @@ W Email templates przygotuj temat i treść HTML. Wstaw `{{name}}`, aby je spers
 W Campaigns wybierz odbiorców, czas rozpoczęcia i wyzwalacz. Current audience jednorazowo zapisuje uczestników. Enter segment dodaje pasujące profile podczas okresowych kontroli. Profile event dodaje profil po otrzymaniu wskazanego zdarzenia. Ułóż kroki wysyłki i oczekiwania. Równe granice oznaczają stałe opóźnienie, różne granice oznaczają losowe opóźnienie w minutach. Użyj Only after event, aby wykonać krok warunkowo. Ustaw Exit on event, aby zakończyć ścieżkę po osiągnięciu celu.
 
 Schedule publikuje wersję. W Participants sprawdź bieżący krok i termin. Deliveries pokazuje wynik każdej wysyłki. SMTP accepted oznacza przyjęcie przez serwer testowy. Needs review wskazuje niepewny wynik. Powiel zaplanowaną kampanię, aby przygotować nową wersję. Odbiorca może zmienić zgodę i wybrane tematy przez odnośnik w przechwyconej wiadomości.
+
+## Jak sprawdzić ścieżkę kontaktu bez wysyłania wiadomości
+
+W sekcji **Kampanie** otwórz zapisany szkic lub opublikowaną kampanię z co najmniej jednym krokiem. Wybierz **Workflow designer → Symulator**. Potrzebujesz uprawnień **Customer Marketing**. Symulator nie rejestruje uczestnictwa, dostarczenia ani zdarzeń śledzenia. Niczego nie wysyła do serwera SMTP ani do Mailpit. Profile, segmenty i statystyki kampanii pozostają bez zmian.
+
+1. W polu **Kontakt** wyszukaj osobę według nazwy, adresu e-mail lub identyfikatora zewnętrznego. Ustaw **Wirtualny czas rozpoczęcia** w wyświetlanej strefie czasowej. Zegar od razu przechodzi do końca każdego oczekiwania.
+2. Podaj wartości wyzwalacza jako obiekt JSON. W kampanii uruchamianej przez zakup wpisz `{"order_number":"SO-A"}` w polu **Dane zdarzenia wyzwalającego**. Inne wyzwalacze mogą udostępniać początkowe dane ścieżki, atrybuty źródła zapisu lub pola rekordu źródłowego.
+3. W sekcji **Atrybuty kontaktu** zmień wartości tylko na czas tej symulacji. Jeśli **Branch** sprawdza, czy kontakt ma co najmniej 100 punktów, wpisz `{"points":99}`. Wybierz **Uruchom symulację** i sprawdź wyjście **No**. Wybierz **Edytuj scenariusz**, podaj `{"points":100}` i sprawdź wyjście **Yes**.
+4. W sekcji **Symulowane zdarzenia** dodaj do 20 zdarzeń. Podaj opóźnienie każdego z nich w pełnych minutach od rozpoczęcia symulacji. Aby sprawdzić oczekiwanie na zakup, dodaj na przykład `purchase` w 30. minucie.
+
+### Porównanie kliknięcia z upływem czasu oczekiwania
+
+Ustaw krok **Email** z natychmiastową wysyłką, a za nim **Wait Until** z oczekiwaniem na kliknięcie linku rejestracyjnego w tej wiadomości i limitem 60 minut. W sekcji **Wyniki wysyłki wiadomości** wybierz **Kliknięcia**, wskaż dokładny adres śledzonego linku i wpisz 10 w polu **Minuty od wysłania wiadomości**. Ścieżka kliknięcia powinna zostać wybrana dziesięć minut po symulowanej wysyłce. Powtórz próbę z samym wynikiem **Przyjęte przez SMTP**, aby zobaczyć upływ limitu czasu. Wyłączone śledzenie lub brak linku w wiadomości uniemożliwia zarejestrowanie kliknięcia.
+
+### Jak odczytać wynik
+
+Kliknij wyróżnioną kartę albo wiersz na osi czasu lub użyj przycisku **Odtwórz** i strzałek. Liczby na znacznikach wskazują kolejność odwiedzania kroków. Etykieta kroku zachowuje jego pierwotny numer na schemacie. Pozycja 2 / 4 oznacza drugi z czterech odwiedzonych kroków. Sprawdź czas wejścia i wyjścia, wyniki warunków, wybraną gałąź i **Podgląd tekstu wiadomości**. Przycisk **Odtwórz ponownie** pokazuje ten sam wynik. Przycisk **Zamknij symulator** usuwa scenariusz.
+
+Otwórz **Uwagi do symulacji**, aby sprawdzić założenia. Symulator sprawdza zgodę, subskrypcję tematu kampanii i filtry zdarzenia przy wejściu. W przypadku kontaktu spoza grupy odbiorców może założyć wejście i wyświetlić ostrzeżenie. Konieczność zatwierdzenia lub sprawdzenia dostarczenia może wstrzymać ścieżkę. Powód znajdziesz nad osią czasu.
+
+Symulator odczytuje istniejącą historię i dostępne rekordy. Zaawansowane reguły segmentów korzystają z zapisanego członkostwa. **Batch Update** uwzględnia tylko wybrany kontakt. Wyniki losowania służą jako przykłady. Symulacja nie przewiduje opóźnień w rzeczywistej kolejce ani nie potwierdza wysłania wiadomości.
 
 ## Otwarcia i kliknięcia
 

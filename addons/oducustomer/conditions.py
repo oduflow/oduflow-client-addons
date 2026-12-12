@@ -593,6 +593,40 @@ class WindowPreview(models.TransientModel):
             )
 
 
+def wait_decision(step, now, deadline, payload, matches):
+    """Choose the first applicable route and the next live polling instant."""
+    cutoff = deadline if now >= deadline else None
+    next_check = deadline
+    if "wait_paths" in step:
+        for path in step["wait_paths"]:
+            if "rules" in path:
+                next_check = min(next_check, now + timedelta(seconds=30))
+                if not matches(path, cutoff):
+                    continue
+            else:
+                if "elapsed_minutes" in path:
+                    target = deadline - timedelta(
+                        minutes=step["timeout_minutes"] - path["elapsed_minutes"]
+                    )
+                else:
+                    target = event_time_target(
+                        payload,
+                        path["time_key"],
+                        path["offset_minutes"],
+                    )
+                if target is None or target > deadline:
+                    continue
+                if target > now:
+                    next_check = min(next_check, target)
+                    continue
+            return (path["port"], path["name"]), now
+    else:
+        if matches(step, cutoff):
+            return ("matched", False), now
+        next_check = min(deadline, now + timedelta(seconds=30))
+    return (("timeout", False) if now >= deadline else None), next_check
+
+
 def event_queue_only(step):
     """Can this event-based wait decide without pending opens and clicks?"""
     rules = [r for path in step.get("wait_paths", [step]) for r in path.get("rules", [])]
@@ -709,50 +743,26 @@ class Journey(models.Model):
         deadline = self.wait_deadline or now + timedelta(
             minutes=step["timeout_minutes"]
         )
-        cutoff = deadline if now >= deadline else None
-        next_check = deadline
-        if "wait_paths" in step:
-            for path in step["wait_paths"]:
-                if "rules" in path:
-                    next_check = min(next_check, now + timedelta(seconds=30))
-                    if not self._matches_rules(path, cutoff, position=offset + 1, wait_page=wait_page):
-                        continue
-                else:
-                    if "elapsed_minutes" in path:
-                        target = deadline - timedelta(
-                            minutes=step["timeout_minutes"] - path["elapsed_minutes"]
-                        )
-                    else:
-                        target = event_time_target(
-                            self.entry_event_id.payload,
-                            path["time_key"],
-                            path["offset_minutes"],
-                        )
-                    if target is None or target > deadline:
-                        continue
-                    if target > now:
-                        next_check = min(next_check, target)
-                        continue
-                self.wait_deadline = False
-                return path["port"], path["name"]
-        else:
-            if self._matches_rules(step, cutoff, position=offset + 1, wait_page=wait_page):
-                self.wait_deadline = False
-                return "matched", False
-            next_check = min(deadline, now + timedelta(seconds=30))
-        if now < deadline:
-            self.write(
-                dict(
-                    position=offset,
-                    parked_step=offset + 1,
-                    wait_deadline=deadline,
-                    wait_event_queue_only=event_queue_only(step),
-                    due=next_check,
-                )
+        route, next_check = wait_decision(
+            step, now, deadline,
+            self.entry_event_id.payload if step.get("wait_paths") else None,
+            lambda path, cutoff: self._matches_rules(
+                path, cutoff, position=offset + 1, wait_page=wait_page
+            ),
+        )
+        if route:
+            self.wait_deadline = False
+            return route
+        self.write(
+            dict(
+                position=offset,
+                parked_step=offset + 1,
+                wait_deadline=deadline,
+                wait_event_queue_only=event_queue_only(step),
+                due=next_check,
             )
-            return None
-        self.wait_deadline = False
-        return "timeout", False
+        )
+        return None
 
     @api.model
     def _notify_waiters(self, *, journey=None, profile=None):

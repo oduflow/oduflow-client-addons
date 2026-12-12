@@ -13,3 +13,5 @@ from . import test_recurrence
 from . import test_people_csv
 from . import test_identify
 from . import test_one_click
+from . import test_simulation_actions
+from . import test_simulation

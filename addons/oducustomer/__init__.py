@@ -45,3 +45,4 @@ from . import people_csv
 from . import recurrence
 from . import identify
 from . import one_click
+from . import simulation

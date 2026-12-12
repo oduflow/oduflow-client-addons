@@ -247,3 +247,9 @@ Upgrade the addon before the matching service image and keep the SQLite volume. 
 ## One-click unsubscribe
 
 Upgrade the addon and service together. Keep the existing public preferences prefix routed to the service. In Mailpit inspect the raw marketing message for `List-Unsubscribe` and `List-Unsubscribe-Post`. Treat the URL as private. On a synthetic test contact, send the form value `List-Unsubscribe=One-Click` by POST to that URL. Confirm that email is disabled, topics remain selected and consent history has one withdrawal even after a retry. The Mailpit setup has no DKIM signing and does not guarantee that a mail app displays an unsubscribe button.
+
+## Workflow simulator and use cases
+
+The **Customer Marketing** group can open both tools. Simulator queries use the current user's read access and the configured company. For a published query, the stored publisher must retain access as well. If the query is unavailable, check the selected fields, company and access to Sales, contacts or collections. Use a test contact and sample values when sharing a screen.
+
+The simulator runs inside Odoo and needs no worker, SMTP account, or public endpoint. A scenario exists for the current view only. To verify transport separately, keep a test database connected exclusively to Mailpit and use the explicit test-send operation. The **Use cases** page reads the installed module's guide in the user's language with English as fallback.
