@@ -7384,6 +7384,12 @@ msgstr "У событий в симуляции временные внешни�
 
 #. module: oducustomer
 #. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/use_cases.xml:0
+msgid "Guide language"
+msgstr "Язык руководства"
+
+#. module: oducustomer
+#. odoo-javascript
 #. odoo-python
 #: code:addons/oducustomer/models.py:0
 #: code:addons/oducustomer/static/src/workflow/designer.js:0

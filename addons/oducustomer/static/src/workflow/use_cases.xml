@@ -6,6 +6,12 @@
             <main class="o_content o_oc_cases">
                 <header class="o_oc_cases_toolbar">
                     <h1 class="h4 mb-0"><svg class="o_oc_icon me-2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21"/></svg><t t-out="this.doc.title"/></h1>
+                    <select class="form-select w-auto ms-auto" aria-label="Guide language" title="Guide language"
+                            t-att-disabled="s.loading" t-on-change="(ev) => this.loadLanguage(ev.target.value)">
+                        <option value="en" t-att-selected="s.language === 'en'" t-translation="off">English</option>
+                        <option value="ru" t-att-selected="s.language === 'ru'" t-translation="off">Русский</option>
+                        <option value="pl" t-att-selected="s.language === 'pl'" t-translation="off">Polski</option>
+                    </select>
                     <div class="o_oc_cases_search" role="search">
                         <svg class="o_oc_icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0a7 7 0 1 1 14 0 M15 15L21 21"/></svg>
                         <input type="search" class="form-control" t-att-value="s.query" placeholder="Search use cases or enter #12"

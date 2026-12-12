@@ -54,10 +54,11 @@ class Campaign(models.Model):
             raise AccessError(self.env._("Customer Marketing access required."))
 
     @api.model
-    def workflow_use_cases(self):
+    def workflow_use_cases(self, language=None):
         self._require_marketer()
         root = Path(__file__).parent / "doc"
-        lang = (self.env.lang or "en").split("_")[0]
+        # Bundled guides are available even if Odoo has only one active language.
+        lang = (self.env.lang or "en").split("_")[0] if language is None else language
         if lang in ("ru", "pl") and (root / "i18n" / lang / "use_cases.md").is_file():
             root = root / "i18n" / lang
         return (root / "use_cases.md").read_text(encoding="utf-8")

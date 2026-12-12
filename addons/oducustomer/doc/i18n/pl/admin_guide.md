@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=1916ecb2247f lang=pl -->
+<!-- i18n source=admin_guide.md sha=727cc07b0007 lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw publiczny adres HTTPS usługi w Email service. Wszystkie odnośniki modułu przeznaczone dla odbiorców korzystają z tego adresu. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -253,4 +253,4 @@ Zaktualizuj moduł i usługę razem. Zachowaj istniejące przekierowanie publicz
 
 Oba narzędzia są dostępne dla grupy **Customer Marketing**. Zapytania w symulatorze uwzględniają prawa odczytu bieżącego użytkownika i wybraną firmę. Opublikowane zapytania wymagają również zachowania dostępu przez osobę publikującą. Jeśli zapytanie jest niedostępne, sprawdź pola, firmę i uprawnienia do zamówień, kontaktów lub kolekcji. Podczas prezentacji korzystaj z kontaktu testowego i przykładowych wartości.
 
-Symulator działa w Odoo bez usługi wysyłkowej, konta SMTP czy adresu publicznego. Scenariusz jest przechowywany tylko w bieżącym widoku. Aby osobno sprawdzić wysyłkę, skieruj całą pocztę z bazy testowej do Mailpit i wybierz polecenie wysyłki testowej. Strona **Przykłady zastosowań** wyświetla poradnik z zainstalowanego modułu w języku użytkownika, a przy braku tłumaczenia po angielsku.
+Symulator działa w Odoo bez usługi wysyłkowej, konta SMTP czy adresu publicznego. Scenariusz jest przechowywany tylko w bieżącym widoku. Aby osobno sprawdzić wysyłkę, skieruj całą pocztę z bazy testowej do Mailpit i wybierz polecenie wysyłki testowej. Strona **Przykłady zastosowań** wyświetla poradnik z zainstalowanego modułu w języku użytkownika, a przy braku tłumaczenia po angielsku. Przełącznik języka korzysta z dołączonych tłumaczeń, nawet jeśli w Odoo włączony jest tylko angielski.

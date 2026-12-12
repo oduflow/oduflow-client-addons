@@ -1,7 +1,7 @@
-<!-- i18n source=user_guide.md sha=5a583a1114c4 lang=pl -->
+<!-- i18n source=user_guide.md sha=87c5ecdeb2cc lang=pl -->
 # Kampanie e-mail
 
-Praktyczne przykłady znajdziesz w **OduCustomer → Przykłady zastosowań**. Wybierz temat lub wyszukaj frazę, na przykład **Wait Until**. Wpisz `#12`, aby otworzyć przykład symulacji ścieżki. Liczby obok tematów wskazują, ile przykładów pasuje do wyszukiwania. Kliknij tytuł, aby zobaczyć kroki i oczekiwany wynik, lub wybierz **Rozwiń wszystko**, aby porównać przykłady.
+Praktyczne przykłady znajdziesz w **OduCustomer → Przykłady zastosowań**. Wybierz temat lub wyszukaj frazę, na przykład **Wait Until**. Wpisz `#12`, aby otworzyć przykład symulacji ścieżki. Liczby obok tematów wskazują, ile przykładów pasuje do wyszukiwania. Kliknij tytuł, aby zobaczyć kroki i oczekiwany wynik, lub wybierz **Rozwiń wszystko**, aby porównać przykłady. W nagłówku strony wybierz English, Русский lub Polski. Zmiana języka dotyczy tylko poradnika, a wybrany numer przykładu pozostaje otwarty.
 
 ## Odbiorcy i zgody
 

@@ -1,6 +1,6 @@
 # OduCustomer use cases and decision history
 
-Open **OduCustomer → Use cases** and search by subject or number. The same examples are available as standalone pages in [English](../addons/oducustomer/doc/use_cases.md), [Русский](../addons/oducustomer/doc/i18n/ru/use_cases.md) and [Polski](../addons/oducustomer/doc/i18n/pl/use_cases.md).
+Open **OduCustomer → Use cases** and search by subject or number. Choose the reading language in the header, even if Odoo has only English enabled. The same examples are available as standalone pages in [English](../addons/oducustomer/doc/use_cases.md), [Русский](../addons/oducustomer/doc/i18n/ru/use_cases.md) and [Polski](../addons/oducustomer/doc/i18n/pl/use_cases.md).
 
 For a first rehearsal, start at **#12**. A customer with 99 points receives a simulated welcome. Changing that single value to 100 unlocks rewards. A purchase after 30 minutes leads to thanks, while two hours of silence lead to a reminder. Compare the selected outputs and times, then leave the simulator. No delivery should appear.
 

@@ -1,6 +1,6 @@
 # Email campaigns
 
-For a practical example, open **OduCustomer → Use cases**. Choose a topic or search for a phrase such as **Wait Until**. Enter `#12` to open the workflow simulation example. Numbers beside topics count matching cases. Select a title to read the steps and expected result, or choose **Expand all** to compare examples.
+For a practical example, open **OduCustomer → Use cases**. Choose a topic or search for a phrase such as **Wait Until**. Enter `#12` to open the workflow simulation example. Numbers beside topics count matching cases. Select a title to read the steps and expected result, or choose **Expand all** to compare examples. Choose English, Russian or Polish in the page header. The guide language changes for this view only and the selected case number stays open.
 
 ## Audience and consent
 

@@ -1,4 +1,5 @@
 import { Component, onWillStart, proxy, signal, useProps } from "@odoo/owl";
+import { user } from "@web/core/user";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { ControlPanel } from "@web/search/control_panel/control_panel";
@@ -82,11 +83,26 @@ class UseCases extends Component {
     content = signal.ref();
 
     setup() {
-        const orm = useService("orm");
-        this.state = proxy({ query: "", topic: "", open: {} });
-        onWillStart(async () => {
-            this.doc = readCases(await orm.call("oducustomer.campaign", "workflow_use_cases", []));
-        });
+        this.orm = useService("orm");
+        const lang = (user.context.lang || "en").split("_")[0];
+        this.state = proxy({ query: "", topic: "", open: {}, loading: false,
+            language: ["ru", "pl"].includes(lang) ? lang : "en" });
+        onWillStart(() => this.loadLanguage(this.state.language));
+    }
+
+    async loadLanguage(language) {
+        this.state.loading = true;
+        try {
+            const text = await this.orm.call("oducustomer.campaign", "workflow_use_cases", [language]);
+            this.doc = readCases(text);
+            this.state.language = language;
+            if (this.content()) {
+                // Topic names and case numbers are stable across the three editions.
+                this.content().scrollTop = 0;
+            }
+        } finally {
+            this.state.loading = false;
+        }
     }
 
     get results() {

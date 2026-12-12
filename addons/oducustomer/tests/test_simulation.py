@@ -405,3 +405,17 @@ class TestSimulation(TransactionCase):
                 c.workflow_simulate(self.person.id, opts)
         self.assertIn("### 12.", c.workflow_use_cases())
         self.assertIn("### 45.", c.workflow_use_cases())
+
+    def test_select_guide_independently_of_odoo_languages(self):
+        campaign = self.env["oducustomer.campaign"].with_user(self.user)
+        for lang, title in (
+            ("ru", "Кейсы применения"),
+            ("pl", "Przykłady zastosowań"),
+            ("en", "OduCustomer use cases"),
+        ):
+            text = campaign.workflow_use_cases(lang)
+            self.assertIn(title, text)
+            self.assertEqual(text.count("### "), 45)
+        self.assertEqual(
+            campaign.workflow_use_cases("../fr"), campaign.workflow_use_cases("en")
+        )

@@ -7384,6 +7384,12 @@ msgstr "Symulowane zdarzenia mają tymczasowe identyfikatory zewnętrzne."
 
 #. module: oducustomer
 #. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/use_cases.xml:0
+msgid "Guide language"
+msgstr "Język poradnika"
+
+#. module: oducustomer
+#. odoo-javascript
 #. odoo-python
 #: code:addons/oducustomer/models.py:0
 #: code:addons/oducustomer/static/src/workflow/designer.js:0
