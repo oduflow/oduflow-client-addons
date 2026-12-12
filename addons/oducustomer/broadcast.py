@@ -48,6 +48,23 @@ class Broadcast(models.Model):
     frequency_hours = fields.Integer(string="Rolling period (hours)", default=24)
     track_engagement = fields.Boolean(string="Track opens and clicks", default=True)
     emails_per_minute = fields.Integer(string="Emails per minute", default=0)
+    daily_ramp = fields.Boolean(string="Gradually increase daily volume")
+    ramp_start = fields.Integer(string="Starting daily limit", default=500)
+    ramp_target = fields.Integer(string="Target daily limit", default=2000)
+    ramp_days = fields.Integer(string="Growth days", default=4)
+    ramp_threshold = fields.Integer(string="4xx hold threshold (%)", default=5)
+    ramp_preview = fields.Char(string="Planned daily limits", compute="_compute_ramp_preview")
+    ramp_day = fields.Date(string="Sending day (UTC)", readonly=True, copy=False)
+    ramp_stage = fields.Integer(readonly=True, copy=False)
+    ramp_limit = fields.Integer(string="Active daily limit", readonly=True, copy=False)
+    ramp_used = fields.Integer(string="New emails authorized", readonly=True, copy=False)
+    ramp_note = fields.Char(string="Daily limit decision", compute="_compute_ramp_note")
+    ramp_sample = fields.Json(readonly=True, copy=False)
+    _valid_daily_ramp = models.Constraint(
+        "CHECK (NOT daily_ramp OR (ramp_start > 0 AND ramp_target > ramp_start "
+        "AND ramp_days BETWEEN 2 AND 365 AND ramp_threshold BETWEEN 0 AND 100))",
+        "Choose a positive starting limit, a higher target, 2–365 growth days and a threshold from 0 to 100%.",
+    )
     pace_buckets = fields.Json(readonly=True, copy=False, groups="base.group_system")
     pace_resume_at = fields.Datetime(readonly=True, copy=False)
     _positive_send_rate = models.Constraint(
@@ -98,7 +115,8 @@ class Broadcast(models.Model):
     )
     _due = models.Index("(scheduled_at, id) WHERE state='scheduled'")
     _sending = models.Index("(campaign_id) WHERE state='sending'")
-    _managed = {"state", "campaign_id", "captured_at", "audience_size", "pace_buckets", "pace_resume_at"}
+    _managed = {"state", "campaign_id", "captured_at", "audience_size", "pace_buckets", "pace_resume_at",
+                "ramp_day", "ramp_stage", "ramp_limit", "ramp_used", "ramp_sample"}
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -324,10 +342,80 @@ class Broadcast(models.Model):
             )
         return dict(type="ir.actions.act_window_close")
 
-    def _reserve_send_slot(self, now):
-        """The caller holds the capped broadcast row lock through SMTP authorization."""
+    def _stage_limit(self, stage):
+        return self.ramp_start + (self.ramp_target - self.ramp_start) * (stage - 1) // (self.ramp_days - 1)
+
+    @api.depends("ramp_start", "ramp_target", "ramp_days")
+    def _compute_ramp_preview(self):
+        for b in self:
+            b.ramp_preview = " → ".join(str(b._stage_limit(i)) for i in range(1, b.ramp_days + 1)) if (
+                2 <= b.ramp_days <= 365 and 0 < b.ramp_start < b.ramp_target
+            ) else False
+
+    @api.depends("ramp_sample", "ramp_day")
+    @api.depends_context("lang")
+    def _compute_ramp_note(self):
+        for b in self:
+            sample = b.ramp_sample
+            if not sample:
+                b.ramp_note = self.env._("Starting daily limit.") if b.ramp_day else False
+                continue
+            status = sample["decision"]
+            if status == "refusals":
+                decision = self.env._("Growth paused because the 4xx rate exceeded the threshold.")
+            elif status == "incomplete":
+                decision = self.env._("Limit held pending confirmed SMTP results.")
+            elif status == "target":
+                decision = self.env._("Target daily limit reached.")
+            else:
+                decision = self.env._("Daily limit advanced.")
+            b.ramp_note = self.env._(
+                "%(decision)s %(day)s UTC: %(refused)s of %(total)s emails received a 4xx (%(rate)s%%).",
+                decision=decision, day=sample["day"], refused=sample["refused"], total=sample["total"],
+                rate=round(100 * sample["refused"] / sample["total"], 2) if sample["total"] else 0,
+            )
+
+    def _start_ramp_day(self, today):
+        stage = self.ramp_stage or 1
+        sample = False
+        if self.ramp_day:
+            # One indexed observation per active day, shared by every service worker.
+            self.env["oducustomer.delivery.attempt"].flush_model()
+            self.env.cr.execute("""
+                SELECT count(DISTINCT a.delivery_id),
+                       count(DISTINCT a.delivery_id) FILTER (WHERE a.smtp_code BETWEEN 400 AND 499),
+                       count(*) FILTER (WHERE a.outcome IN ('sending','unknown'))
+                  FROM oducustomer_delivery_attempt a
+                  JOIN oducustomer_delivery d ON d.id=a.delivery_id
+                 WHERE d.campaign_id=%s AND a.started_at >= %s AND a.started_at < %s
+            """, [self.campaign_id.id, self.ramp_day, self.ramp_day + timedelta(days=1)])
+            total, refused, incomplete = self.env.cr.fetchone()
+            if stage >= self.ramp_days:
+                decision = "target"
+            elif refused * 100 > total * self.ramp_threshold:
+                decision = "refusals"
+            elif not total or incomplete:
+                decision = "incomplete"
+            else:
+                stage += 1
+                decision = "advance"
+            sample = dict(day=self.ramp_day.isoformat(), decision=decision, total=total, refused=refused)
+        super().write(dict(ramp_day=today, ramp_stage=stage, ramp_limit=self._stage_limit(stage),
+                           ramp_used=0, ramp_sample=sample))
+
+    def _reserve_send_slot(self, now, *, retry=False):
+        """The caller holds the broadcast row lock through authorization and reservation."""
         if self.pace_resume_at and self.pace_resume_at > now:
             return False
+        if self.daily_ramp:
+            if self.ramp_day != now.date():
+                self._start_ramp_day(now.date())
+            if not retry:
+                if self.ramp_used >= self.ramp_limit:
+                    return False
+                super().write({"ramp_used": self.ramp_used + 1})
+        if not self.emails_per_minute:
+            return True
         second = int(now.replace(tzinfo=UTC).timestamp())
         # UTC seconds round down. Keep the last bucket until every reservation
         # in it is at least 60 seconds old, including one made near its end.

@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=caea2fee80fb lang=pl -->
+<!-- i18n source=admin_guide.md sha=005a3a581db5 lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw publiczny adres HTTPS usługi w Email service. Wszystkie odnośniki modułu przeznaczone dla odbiorców korzystają z tego adresu. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -146,3 +146,5 @@ Usługa asynchroniczna aktualizuje oba liczniki ponowień SMTP w ramach zwykłeg
 Licznik otwiera szczegóły dostaw administratorom z uprawnieniem do odczytu dziennika wysyłki. Zwykle uprawnienie to nadaje grupa Customer Marketing. Administratorzy mający dostęp tylko do monitora nadal widzą oba liczniki.
 
 Przed wdrożeniem usługi zgłaszającej kod przyjęcia zaktualizuj moduł Odoo. Dla wcześniejszych wiadomości aktualizacja przenosi ostatnią próbę możliwą do ustalenia z zachowanych danych. Wcześniejszych odpowiedzi ani brakujących znaczników czasu nie można odtworzyć. Spóźnione potwierdzenie aktualizuje odpowiednią niepotwierdzoną próbę.
+
+Stopniowy wzrost jest opcjonalny dla każdej wysyłki. Doby liczone są według UTC niezależnie od stref czasowych odbiorców. Pierwsze zatwierdzenie w nowym dniu wysyłki sprawdza poprzedni aktywny dzień. Każda wiadomość, której wysyłki próbowano tego dnia, liczona jest raz, także przy ponowieniach. Jeśli odsetek wiadomości z co najmniej jedną odmową 4xx przekroczy próg (domyślnie 5%), limit pozostaje na tym samym poziomie. Brak danych lub niepotwierdzone wyniki również wstrzymują wzrost. Po dniu z dobrym wynikiem limit rośnie o jeden poziom, również po przerwie. Ponowienia nie zajmują kolejnych miejsc w limicie dziennym. Limit minutowy i ograniczenia domenowe dotyczą każdej próby.

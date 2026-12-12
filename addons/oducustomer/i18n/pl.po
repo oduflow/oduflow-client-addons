@@ -1360,3 +1360,104 @@ msgstr "Wynik"
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery_attempt__reason
 msgid "Reason"
 msgstr "Przyczyna"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__daily_ramp
+msgid "Gradually increase daily volume"
+msgstr "Stopniowo zwiększaj dzienny wolumen"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ramp_start
+msgid "Starting daily limit"
+msgstr "Początkowy limit dzienny"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ramp_target
+msgid "Target daily limit"
+msgstr "Docelowy limit dzienny"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ramp_days
+msgid "Growth days"
+msgstr "Dni wzrostu"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ramp_threshold
+msgid "4xx hold threshold (%)"
+msgstr "Próg odmów 4xx (%)"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ramp_preview
+msgid "Planned daily limits"
+msgstr "Plan limitów dziennych"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ramp_day
+msgid "Sending day (UTC)"
+msgstr "Dzień wysyłki (UTC)"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ramp_limit
+msgid "Active daily limit"
+msgstr "Aktywny limit dzienny"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ramp_used
+msgid "New emails authorized"
+msgstr "Zatwierdzone nowe wiadomości"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ramp_note
+msgid "Daily limit decision"
+msgstr "Decyzja o limicie"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Daily volume (UTC)"
+msgstr "Dzienny wolumen (UTC)"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Current sending day"
+msgstr "Bieżący dzień wysyłki"
+
+#. module: oducustomer
+#: model:ir.model.constraint,message:oducustomer.constraint_oducustomer_broadcast_valid_daily_ramp
+msgid "Choose a positive starting limit, a higher target, 2–365 growth days and a threshold from 0 to 100%."
+msgstr "Wybierz dodatni limit początkowy, wyższy docelowy, 2–365 dni wzrostu i próg od 0 do 100%."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast.py:0
+msgid "Starting daily limit."
+msgstr "Obowiązuje limit początkowy."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast.py:0
+msgid "Growth paused because the 4xx rate exceeded the threshold."
+msgstr "Wzrost wstrzymany z powodu przekroczenia progu odmów 4xx."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast.py:0
+msgid "Limit held pending confirmed SMTP results."
+msgstr "Limit utrzymany w oczekiwaniu na potwierdzone wyniki SMTP."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast.py:0
+msgid "Target daily limit reached."
+msgstr "Osiągnięto docelowy limit dzienny."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast.py:0
+msgid "Daily limit advanced."
+msgstr "Zwiększono limit dzienny."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast.py:0
+msgid "%(decision)s %(day)s UTC: %(refused)s of %(total)s emails received a 4xx (%(rate)s%%)."
+msgstr "%(decision)s Dnia %(day)s UTC odmowę 4xx otrzymało %(refused)s z %(total)s wiadomości (%(rate)s%%)."

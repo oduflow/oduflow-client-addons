@@ -5292,6 +5292,79 @@ class TestEmailCampaign(TransactionCase):
         )._refresh()
         self.assertNotIn("Recipients ", untracked.preview_body)
 
+    def test_broadcast_daily_ramp(self):
+        profiles = self.env["oducustomer.profile"].create([
+            dict(name=key, external_id=key, email=key + "@ramp.example.test", subscribed=True)
+            for key in ("ramp-two", "ramp-three", "ramp-four", "ramp-five", "ramp-six")
+        ])
+        self.segment.profile_ids = [Command.link(p.id) for p in profiles]
+        b = self.env["oducustomer.broadcast"].create(dict(
+            name="Daily ramp", template_id=self.template.id, segment_id=self.segment.id,
+            daily_ramp=True, ramp_start=2, ramp_target=4, ramp_days=3, ramp_threshold=50,
+            emails_per_minute=2,
+        ))
+        self.assertEqual(b.ramp_preview, "2 → 3 → 4")
+        now = fields.Datetime.now().replace(hour=10, minute=0, second=0)
+        with patch.object(fields.Datetime, "now", return_value=now):
+            b.action_confirm()
+            jobs = self.delivery.claim_batch(include_progress=True)["jobs"]
+            first, second = jobs[:2]
+            self.assertEqual(self.delivery.authorize_batch(jobs), [first["id"], second["id"]])
+            self.delivery.finish(first["id"], first["claim"], "failed", smtp_code=451)
+            self.delivery.finish(second["id"], second["claim"], "failed", smtp_code=550)
+        with patch.object(fields.Datetime, "now", return_value=now + timedelta(minutes=2)):
+            retry, = self.delivery.claim_batch()
+            self.assertEqual(retry["id"], first["id"])
+            self.assertTrue(self.delivery.authorize_send(retry["id"], retry["claim"]))
+            self.delivery.finish(retry["id"], retry["claim"], "failed", smtp_code=450)
+            self.assertEqual(b.ramp_used, 2)
+            self.assertFalse(self.delivery.claim_batch())
+            b.action_pause()
+            b.action_resume()
+            self.assertEqual(b.ramp_used, 2)
+        with patch.object(fields.Datetime, "now", return_value=now + timedelta(days=4)):
+            jobs = self.delivery.claim_batch()
+            allowed = self.delivery.authorize_batch(jobs)
+            self.assertEqual(len(allowed), 2)
+            self.assertEqual((b.ramp_limit, b.ramp_stage), (3, 2))
+            self.assertEqual(b.ramp_sample, dict(day=now.date().isoformat(), decision="advance", total=2, refused=1))
+            new_count = sum(j["id"] != first["id"] for j in jobs if j["id"] in allowed)
+            self.assertEqual(b.ramp_used, new_count)
+        # One unconfirmed/in-flight day cannot advance even after several idle dates.
+        with patch.object(fields.Datetime, "now", return_value=now + timedelta(days=5)):
+            self.assertTrue(self.delivery.authorize_batch(self.delivery.claim_batch()))
+            self.assertEqual((b.ramp_limit, b.ramp_sample["decision"]), (3, "incomplete"))
+        duplicate = b.copy()
+        self.assertTrue(duplicate.daily_ramp)
+        self.assertFalse(duplicate.ramp_day)
+        self.assertEqual(duplicate.ramp_used, 0)
+
+    def test_daily_ramp_resumes_after_healthy_day(self):
+        profiles = self.env["oducustomer.profile"].create([
+            dict(name=key, external_id=key, email=key + "@ramp.example.test", subscribed=True)
+            for key in ("recover-two", "recover-three", "recover-four")
+        ])
+        self.segment.profile_ids = [Command.link(p.id) for p in profiles]
+        b = self.env["oducustomer.broadcast"].create(dict(
+            name="Recovering", template_id=self.template.id, segment_id=self.segment.id,
+            daily_ramp=True, ramp_start=1, ramp_target=2, ramp_days=2, ramp_threshold=0,
+        ))
+        now = fields.Datetime.now().replace(hour=10, minute=0, second=0)
+        with patch.object(fields.Datetime, "now", return_value=now):
+            b.action_confirm()
+            jobs = self.delivery.claim_batch(include_progress=True)["jobs"]
+            first, = self.delivery.authorize_batch(jobs)
+            self.delivery.finish(first, jobs[0]["claim"], "failed", smtp_code=451)
+        for day, expected, decision in [(1, 1, "refusals"), (2, 2, "advance")]:
+            with patch.object(fields.Datetime, "now", return_value=now + timedelta(days=day)):
+                jobs = self.delivery.claim_batch()
+                allowed = self.delivery.authorize_batch(jobs)
+                self.assertEqual((b.ramp_limit, b.ramp_used, b.ramp_sample["decision"]), (expected, expected, decision))
+                for job in jobs:
+                    if job["id"] in allowed:
+                        self.delivery.finish(job["id"], job["claim"], "accepted", smtp_code=250)
+                self.assertFalse(self.delivery.claim_batch())
+
     def test_broadcast_rolling_send_limit(self):
         extra = self.env["oducustomer.profile"].create([
             dict(name=key, external_id=key, email=key + "@example.test", subscribed=True)

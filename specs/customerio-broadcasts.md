@@ -72,3 +72,5 @@ Version 20.0.1.55.0 adds global SMTP retry counts to Email service for broadcast
 Version 20.0.1.56.0 links both SMTP retry counters in Email service to the current matching delivery log entries across broadcasts and campaigns. The minute snapshot retains its own timestamp.
 
 Version 20.0.1.57.0 adds a read-only Send attempts tab to the common delivery form. A successful retry keeps all preceding refusals in the same email history.
+
+Version 20.0.1.58.0 adds a per-broadcast UTC daily ramp with equal planned increments and a configurable 4xx hold threshold. The Schedule tab shows the planned progression and the actual daily decision.

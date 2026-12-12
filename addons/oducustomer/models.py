@@ -1530,7 +1530,9 @@ class Delivery(models.Model):
             WHERE d.state='pending' AND d.due <= %s
               AND NOT EXISTS (SELECT 1 FROM oducustomer_broadcast b
                                WHERE b.campaign_id=d.campaign_id
-                                 AND (b.state='paused' OR b.pace_resume_at > %s))
+                                 AND (b.state='paused' OR b.pace_resume_at > %s
+                                      OR (b.daily_ramp AND b.ramp_day=%s AND b.ramp_used>=b.ramp_limit
+                                          AND COALESCE(d.smtp_retry_count,0)=0)))
               AND NOT EXISTS (SELECT 1 FROM oducustomer_smtp_pace s
                                JOIN oducustomer_profile p ON s.domain=lower(btrim(split_part(p.email,'@',2)))
                                WHERE p.id=d.profile_id AND s.slow_until > %s AND s.next_send > %s)
@@ -1540,7 +1542,7 @@ class Delivery(models.Model):
                                  AND (prior.state IN ('pending','claimed','sending') OR (prior.state='unknown' AND prior.routed_unknown_at IS NULL)))
             ORDER BY d.due, d.id LIMIT 16 FOR UPDATE OF d SKIP LOCKED
         """,
-            [now, now, now, now],
+            [now, now, now.date(), now, now],
         )
         batch = []
         for record in deliveries.browse([row[0] for row in self.env.cr.fetchall()]):
@@ -1612,9 +1614,9 @@ class Delivery(models.Model):
         # Lock the broadcast and any active domain slowdown through authorization.
         self.env.cr.execute(
             """SELECT (SELECT b.state FROM oducustomer_broadcast b
-                        WHERE b.campaign_id=d.campaign_id AND COALESCE(b.emails_per_minute,0)=0 FOR SHARE),
+                        WHERE b.campaign_id=d.campaign_id AND COALESCE(b.emails_per_minute,0)=0 AND b.daily_ramp IS NOT TRUE FOR SHARE),
                       (SELECT b.id FROM oducustomer_broadcast b
-                        WHERE b.campaign_id=d.campaign_id AND b.emails_per_minute>0 FOR UPDATE),
+                        WHERE b.campaign_id=d.campaign_id AND (b.emails_per_minute>0 OR b.daily_ramp) FOR UPDATE),
                       (SELECT s.id FROM oducustomer_smtp_pace s
                         WHERE s.domain=lower(btrim(split_part(d.recipient_email,'@',2)))
                           AND s.slow_until > %s FOR UPDATE)
@@ -1656,7 +1658,7 @@ class Delivery(models.Model):
             return False
         if not delivery._authorize_policy(now):
             return False
-        if capped and not capped._reserve_send_slot(now):
+        if capped and not capped._reserve_send_slot(now, retry=bool(delivery.smtp_retry_count)):
             delivery.write({"state": "pending", "claim": False, "claimed_at": False})
             return False
         if pace:

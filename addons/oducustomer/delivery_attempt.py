@@ -10,7 +10,7 @@ class DeliveryAttempt(models.Model):
 
     delivery_id = fields.Many2one("oducustomer.delivery", required=True, ondelete="cascade")
     number = fields.Integer(string="Attempt", required=True)
-    started_at = fields.Datetime(string="Started")
+    started_at = fields.Datetime(string="Started", index=True)
     ended_at = fields.Datetime(string="Finished")
     outcome = fields.Selection([
         ("sending", "Sending"), ("accepted", "SMTP accepted"), ("failed", "Failed"),

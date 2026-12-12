@@ -56,6 +56,17 @@
                                 <field name="emails_per_minute" readonly="state != 'draft'"/>
                                 <p class="text-muted" colspan="2">Set to 0 for unlimited sending. Remaining emails wait for the next available slot.</p>
                             </group></group>
+                            <group><group string="Daily volume (UTC)">
+                                <field name="daily_ramp" readonly="state != 'draft'"/>
+                                <field name="ramp_start" invisible="not daily_ramp" readonly="state != 'draft'"/>
+                                <field name="ramp_target" invisible="not daily_ramp" readonly="state != 'draft'"/>
+                                <field name="ramp_days" invisible="not daily_ramp" readonly="state != 'draft'"/>
+                                <field name="ramp_threshold" invisible="not daily_ramp" readonly="state != 'draft'"/>
+                                <field name="ramp_preview" invisible="not daily_ramp"/>
+                            </group><group string="Current sending day" invisible="not ramp_day">
+                                <field name="ramp_day"/><field name="ramp_limit"/><field name="ramp_used"/>
+                                <field name="ramp_note"/>
+                            </group></group>
                             <group><group string="Audience selection" invisible="not captured_at">
                                 <field name="captured_at"/><field name="audience_size"/>
                             </group></group>
@@ -90,7 +101,7 @@
             <group><group string="Email"><field name="name" readonly="1"/><field name="preview_subject"/><field name="track_engagement" readonly="1"/></group>
                 <group string="Recipients"><field name="segment_id" readonly="1"/><field name="topic_id" readonly="1"/><field name="estimate"/>
                 <field name="frequency_count" readonly="1" invisible="not frequency_count"/><field name="frequency_hours" readonly="1" invisible="not frequency_count"/></group></group>
-            <group><group string="Schedule"><field name="timing" readonly="1"/><field name="emails_per_minute" readonly="1" invisible="not emails_per_minute"/><field name="scheduled_at" readonly="1" invisible="timing != 'later'"/><field name="review_timezone" invisible="timing != 'later'"/>
+            <group><group string="Schedule"><field name="timing" readonly="1"/><field name="emails_per_minute" readonly="1" invisible="not emails_per_minute"/><field name="scheduled_at" readonly="1" invisible="timing != 'later'"/><field name="daily_ramp" invisible="1"/><field name="ramp_preview" invisible="not daily_ramp"/><field name="ramp_threshold" readonly="1" invisible="not daily_ramp"/><field name="review_timezone" invisible="timing != 'later'"/>
                                 <field name="local_date" invisible="timing != 'local'" readonly="1"/>
                                 <field name="local_clock" placeholder="09:00" invisible="timing != 'local'" readonly="1"/>
                                 <field name="fallback_zone" invisible="timing != 'local'" readonly="1"/></group>
