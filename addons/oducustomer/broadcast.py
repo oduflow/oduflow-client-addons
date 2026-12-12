@@ -60,6 +60,9 @@ class Broadcast(models.Model):
     ramp_used = fields.Integer(string="New emails authorized", readonly=True, copy=False)
     ramp_note = fields.Char(string="Daily limit decision", compute="_compute_ramp_note")
     ramp_sample = fields.Json(readonly=True, copy=False)
+    ramp_history_ids = fields.One2many(
+        "oducustomer.broadcast.ramp.day", "broadcast_id", string="Daily limit history", readonly=True, copy=False,
+    )
     _valid_daily_ramp = models.Constraint(
         "CHECK (NOT daily_ramp OR (ramp_start > 0 AND ramp_target > ramp_start "
         "AND ramp_days BETWEEN 2 AND 365 AND ramp_threshold BETWEEN 0 AND 100))",
@@ -116,7 +119,7 @@ class Broadcast(models.Model):
     _due = models.Index("(scheduled_at, id) WHERE state='scheduled'")
     _sending = models.Index("(campaign_id) WHERE state='sending'")
     _managed = {"state", "campaign_id", "captured_at", "audience_size", "pace_buckets", "pace_resume_at",
-                "ramp_day", "ramp_stage", "ramp_limit", "ramp_used", "ramp_sample"}
+                "ramp_day", "ramp_stage", "ramp_limit", "ramp_used", "ramp_sample", "ramp_history_ids"}
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -375,21 +378,36 @@ class Broadcast(models.Model):
                 rate=round(100 * sample["refused"] / sample["total"], 2) if sample["total"] else 0,
             )
 
+    def _ramp_day_counts(self):
+        self.env["oducustomer.delivery.attempt"].flush_model()
+        self.env.cr.execute("""
+            SELECT count(DISTINCT a.delivery_id),
+                   count(DISTINCT a.delivery_id) FILTER (WHERE a.smtp_code BETWEEN 400 AND 499),
+                   count(*) FILTER (WHERE a.outcome IN ('sending','unknown'))
+              FROM oducustomer_delivery_attempt a
+              JOIN oducustomer_delivery d ON d.id=a.delivery_id
+             WHERE d.campaign_id=%s AND a.started_at >= %s AND a.started_at < %s
+        """, [self.campaign_id.id, self.ramp_day, self.ramp_day + timedelta(days=1)])
+        return self.env.cr.fetchone()
+
+    def _save_ramp_day(self, day, limit, **values):
+        # The worker holds the broadcast lock at rollover and completion.
+        history = self.env["oducustomer.broadcast.ramp.day"].sudo()
+        entry = history.search([("broadcast_id", "=", self.id), ("day", "=", day)], limit=1)
+        if entry:
+            entry.write(values)
+        else:
+            history.create(dict(broadcast_id=self.id, day=day, daily_limit=limit, **values))
+
+    def _finish_ramp_history(self):
+        total, refused, _ = self._ramp_day_counts()
+        self._save_ramp_day(self.ramp_day, self.ramp_limit, total=total, refused=refused, decision="complete")
+
     def _start_ramp_day(self, today):
         stage = self.ramp_stage or 1
         sample = False
         if self.ramp_day:
-            # One indexed observation per active day, shared by every service worker.
-            self.env["oducustomer.delivery.attempt"].flush_model()
-            self.env.cr.execute("""
-                SELECT count(DISTINCT a.delivery_id),
-                       count(DISTINCT a.delivery_id) FILTER (WHERE a.smtp_code BETWEEN 400 AND 499),
-                       count(*) FILTER (WHERE a.outcome IN ('sending','unknown'))
-                  FROM oducustomer_delivery_attempt a
-                  JOIN oducustomer_delivery d ON d.id=a.delivery_id
-                 WHERE d.campaign_id=%s AND a.started_at >= %s AND a.started_at < %s
-            """, [self.campaign_id.id, self.ramp_day, self.ramp_day + timedelta(days=1)])
-            total, refused, incomplete = self.env.cr.fetchone()
+            total, refused, incomplete = self._ramp_day_counts()
             if stage >= self.ramp_days:
                 decision = "target"
             elif refused * 100 > total * self.ramp_threshold:
@@ -400,6 +418,9 @@ class Broadcast(models.Model):
                 stage += 1
                 decision = "advance"
             sample = dict(day=self.ramp_day.isoformat(), decision=decision, total=total, refused=refused)
+            self._save_ramp_day(self.ramp_day, self.ramp_limit, total=total, refused=refused,
+                                next_limit=self._stage_limit(stage), decision=decision)
+        self._save_ramp_day(today, self._stage_limit(stage), decision="open")
         super().write(dict(ramp_day=today, ramp_stage=stage, ramp_limit=self._stage_limit(stage),
                            ramp_used=0, ramp_sample=sample))
 
@@ -537,6 +558,34 @@ class Broadcast(models.Model):
         return action
 
 
+class BroadcastRampDay(models.Model):
+    _name = "oducustomer.broadcast.ramp.day"
+    _description = "Broadcast daily limit history"
+    _rec_name = "day"
+    _order = "day desc"
+    _log_access = False
+
+    broadcast_id = fields.Many2one("oducustomer.broadcast", required=True, ondelete="cascade")
+    day = fields.Date(string="Sending day (UTC)", required=True)
+    daily_limit = fields.Integer(string="Daily limit", required=True)
+    total = fields.Integer(string="Emails attempted")
+    refused = fields.Integer(string="Emails with 4xx")
+    rate = fields.Float(string="4xx rate (%)", digits=(5, 2), compute="_compute_rate")
+    next_limit = fields.Integer(string="Next daily limit")
+    decision = fields.Selection([
+        ("open", "Day in progress"), ("advance", "Growth approved"),
+        ("refusals", "Growth paused: 4xx threshold exceeded"),
+        ("incomplete", "Growth paused: insufficient confirmed results"),
+        ("target", "Target limit maintained"), ("complete", "Broadcast complete"),
+    ], string="Growth decision", required=True)
+    _unique_day = models.Constraint("UNIQUE(broadcast_id, day)", "Each broadcast has one limit per sending day.")
+
+    @api.depends("total", "refused")
+    def _compute_rate(self):
+        for row in self:
+            row.rate = 100 * row.refused / row.total if row.total else 0
+
+
 class Campaign(models.Model):
     _inherit = "oducustomer.campaign"
 
@@ -620,3 +669,5 @@ class WorkflowSummary(models.Model):
         )
         if b.state == "sending" and finished == b.audience_size:
             super(Broadcast, b).write({"state": "complete"})
+            if b.daily_ramp and b.ramp_day:
+                b._finish_ramp_history()

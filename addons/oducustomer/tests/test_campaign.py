@@ -5339,7 +5339,14 @@ class TestEmailCampaign(TransactionCase):
         with patch.object(fields.Datetime, "now", return_value=now + timedelta(days=5)):
             self.assertTrue(self.delivery.authorize_batch(claim_jobs()))
             self.assertEqual((b.ramp_limit, b.ramp_sample["decision"]), (3, "incomplete"))
+        first_day, held_day, active_day = b.ramp_history_ids.sorted("day")
+        self.assertEqual((first_day.day, first_day.daily_limit, first_day.total, first_day.refused,
+                          first_day.rate, first_day.decision, first_day.next_limit),
+                         (now.date(), 2, 2, 1, 50.0, "advance", 3))
+        self.assertEqual((held_day.decision, held_day.next_limit), ("incomplete", 3))
+        self.assertEqual((active_day.decision, active_day.daily_limit), ("open", 3))
         duplicate = b.copy()
+        self.assertFalse(duplicate.ramp_history_ids)
         self.assertTrue(duplicate.daily_ramp)
         self.assertFalse(duplicate.ramp_day)
         self.assertEqual(duplicate.ramp_used, 0)

@@ -1393,6 +1393,7 @@ msgstr "План дневных лимитов"
 
 #. module: oducustomer
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ramp_day
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_ramp_day__day
 msgid "Sending day (UTC)"
 msgstr "День отправки (UTC)"
 
@@ -1461,3 +1462,79 @@ msgstr "Дневной лимит увеличен."
 #: code:addons/oducustomer/broadcast.py:0
 msgid "%(decision)s %(day)s UTC: %(refused)s of %(total)s emails received a 4xx (%(rate)s%%)."
 msgstr "%(decision)s За %(day)s по UTC отказ 4xx получили %(refused)s из %(total)s писем (%(rate)s%%)."
+
+#. module: oducustomer
+#: model:ir.model,name:oducustomer.model_oducustomer_broadcast_ramp_day
+msgid "Broadcast daily limit history"
+msgstr "История дневных лимитов рассылки"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__ramp_history_ids
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+msgid "Daily limit history"
+msgstr "История дневных лимитов"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_ramp_day__daily_limit
+msgid "Daily limit"
+msgstr "Дневной лимит"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_ramp_day__total
+msgid "Emails attempted"
+msgstr "Писем с попыткой отправки"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_ramp_day__refused
+msgid "Emails with 4xx"
+msgstr "Писем с отказом 4xx"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_ramp_day__rate
+msgid "4xx rate (%)"
+msgstr "Доля отказов 4xx (%)"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_ramp_day__next_limit
+msgid "Next daily limit"
+msgstr "Следующий лимит"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_ramp_day__decision
+msgid "Growth decision"
+msgstr "Решение о росте"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast_ramp_day__decision__open
+msgid "Day in progress"
+msgstr "День ещё идёт"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast_ramp_day__decision__advance
+msgid "Growth approved"
+msgstr "Лимит повышен"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast_ramp_day__decision__refusals
+msgid "Growth paused: 4xx threshold exceeded"
+msgstr "Рост приостановлен: превышен порог 4xx"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast_ramp_day__decision__incomplete
+msgid "Growth paused: insufficient confirmed results"
+msgstr "Рост приостановлен: недостаточно подтверждённых результатов"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast_ramp_day__decision__target
+msgid "Target limit maintained"
+msgstr "Сохранён целевой лимит"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast_ramp_day__decision__complete
+msgid "Broadcast complete"
+msgstr "Рассылка завершена"
+
+#. module: oducustomer
+#: model:ir.model.constraint,message:oducustomer.constraint_oducustomer_broadcast_ramp_day_unique_day
+msgid "Each broadcast has one limit per sending day."
+msgstr "Для рассылки можно сохранить только один лимит на день отправки."

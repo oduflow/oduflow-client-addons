@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=0ced02236d3d lang=pl -->
+<!-- i18n source=user_guide.md sha=89fc7c3f4f4d lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -392,3 +392,5 @@ Kliknij liczbę w sekcji **Ponowienia SMTP**, aby otworzyć odpowiednie wiadomo�
 Otwórz wiadomość w **Dzienniku wysyłki → Próby wysyłki**. Każdy wiersz odpowiada jednej zatwierdzonej próbie w kolejności chronologicznej. Początek oznacza przekazanie wysyłki usłudze, a koniec oznacza otrzymanie wyniku przez Odoo lub oznaczenie wysyłki jako niepotwierdzonej. Po udanym ponowieniu poprzednie kody i przyczyny odmowy pozostają widoczne. Przyjęcie przez SMTP zgłoszone przez aktualną usługę ma kod 250. Gdy nie ma odpowiedzi serwera, pole kodu pozostaje puste.
 
 W wersji roboczej wysyłki otwórz **Harmonogram → Dzienny wolumen (UTC)** i włącz **Stopniowo zwiększaj dzienny wolumen**. Wprowadź limit początkowy i docelowy, liczbę dni wzrostu oraz próg odmów 4xx. Na przykład wzrost z 500 do 2 000 w cztery dni daje 500 → 1 000 → 1 500 → 2 000. Podgląd zakłada dni bez wstrzymania wzrostu. Po rozpoczęciu wysyłki w harmonogramie widać dzień UTC, bieżący limit, liczbę nowych wiadomości dopuszczonych do wysyłki i powód ostatniej decyzji. Przy wstrzymaniu wzrostu wysyłka trwa z dotychczasowym limitem. Po dniu z dobrym wynikiem wzrost zostaje wznowiony.
+
+W rozsyłce ze stopniowym wzrostem wolumenu otwórz **Harmonogram → Historia limitów dziennych**. Najnowszy dzień wysyłki jest na górze. Dla każdego zakończonego dnia widać datę UTC, limit, liczbę różnych wiadomości z próbą wysyłki, liczbę wiadomości z tymczasową odmową SMTP, ich odsetek i decyzję o wzroście. Kolejna kolumna pokazuje limit następnego dnia wysyłki. Po zakończeniu rozsyłki pojawiają się wyniki ostatniego dnia. Dla bieżącego dnia widać limit, a wyniki pojawią się po jego zamknięciu.

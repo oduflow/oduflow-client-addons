@@ -67,6 +67,18 @@
                                 <field name="ramp_day"/><field name="ramp_limit"/><field name="ramp_used"/>
                                 <field name="ramp_note"/>
                             </group></group>
+                            <separator string="Daily limit history" invisible="not ramp_day"/>
+                            <field name="ramp_history_ids" nolabel="1" invisible="not ramp_day">
+                                <list create="0" edit="0" delete="0" default_order="day desc">
+                                    <field name="day" width="148px"/><field name="daily_limit" width="110px"/>
+                                    <field name="total" width="175px" invisible="decision == 'open'"/>
+                                    <field name="refused" width="151px" invisible="decision == 'open'"/>
+                                    <field name="rate" width="130px" invisible="not total"/>
+                                    <field name="decision" decoration-warning="decision in ('refusals', 'incomplete')"
+                                           decoration-success="decision == 'advance'"/>
+                                    <field name="next_limit" width="144px" invisible="not next_limit"/>
+                                </list>
+                            </field>
                             <group><group string="Audience selection" invisible="not captured_at">
                                 <field name="captured_at"/><field name="audience_size"/>
                             </group></group>

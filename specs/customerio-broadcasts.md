@@ -74,3 +74,5 @@ Version 20.0.1.56.0 links both SMTP retry counters in Email service to the curre
 Version 20.0.1.57.0 adds a read-only Send attempts tab to the common delivery form. A successful retry keeps all preceding refusals in the same email history.
 
 Version 20.0.1.58.0 adds a per-broadcast UTC daily ramp with equal planned increments and a configurable 4xx hold threshold. The Schedule tab shows the planned progression and the actual daily decision.
+
+Version 20.0.1.59.0 keeps a dated history of applied limits, distinct emails attempted and refused, 4xx percentage, the growth decision and the following limit. It includes the last sending day when the broadcast completes.
