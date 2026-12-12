@@ -76,3 +76,9 @@ Version 20.0.1.57.0 adds a read-only Send attempts tab to the common delivery fo
 Version 20.0.1.58.0 adds a per-broadcast UTC daily ramp with equal planned increments and a configurable 4xx hold threshold. The Schedule tab shows the planned progression and the actual daily decision.
 
 Version 20.0.1.59.0 keeps a dated history of applied limits, distinct emails attempted and refused, 4xx percentage, the growth decision and the following limit. It includes the last sending day when the broadcast completes.
+
+Version 20.0.1.60.0 adds three controls from the inspected broadcast workflow.
+
+- Recipients can follow up on a previous broadcast by SMTP acceptance, open, click or absence of clicks. A specific published URL can narrow either click condition. A segment or reviewed CSV can further restrict the result.
+- Goal can require exact event properties and count from SMTP acceptance, the first open or the first tracked click.
+- Schedule displays daily volume from the service summary, with an additional new-email count against the cap for ramped sends.

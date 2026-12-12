@@ -1,0 +1,38 @@
+<templates>
+    <t t-name="oducustomer.BroadcastVolume">
+        <p t-if="!this.rows" class="text-muted">Waiting for send statistics.</p>
+        <p t-elif="!this.rows.length" class="text-muted">No emails authorized yet.</p>
+        <div t-else="" class="oc_broadcast_volume overflow-auto">
+            <t t-set="peak" t-value="this.peak"/>
+            <t t-set="showLimit" t-value="this.props.record.data.daily_ramp"/>
+            <table class="table table-sm align-middle text-nowrap">
+                <thead class="sticky-top">
+                    <tr>
+                        <th scope="col">Day</th>
+                        <th scope="col" t-if="showLimit" class="text-end">New / limit</th>
+                        <th scope="col">Authorized</th>
+                        <th scope="col">SMTP accepted</th>
+                        <th scope="col">With 4xx</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="this.rows" t-as="row" t-key="row.day">
+                        <th scope="row" class="fw-normal" t-out="row.day"/>
+                        <td t-if="showLimit" class="text-end">
+                            <t t-out="row.new_emails"/> / <t t-out="row.daily_limit || '—'"/>
+                        </td>
+                        <td t-foreach="['authorized', 'accepted', 'refused']" t-as="metric" t-key="metric">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="oc_bar_track flex-grow-1" aria-hidden="true">
+                                    <span t-att-class="'oc_bar oc_' + metric"
+                                          t-att-style="'width:' + (100 * row[metric] / peak) + '%'"/>
+                                </span>
+                                <span class="oc_count text-end" t-out="row[metric]"/>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </t>
+</templates>

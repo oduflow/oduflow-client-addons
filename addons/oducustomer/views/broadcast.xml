@@ -40,7 +40,7 @@
                         </page>
                         <page string="Recipients">
                             <group><group string="Audience"><field name="segment_id" readonly="state != 'draft'"/>
-                                <button name="action_csv_recipients" string="Select from CSV" type="object" invisible="state != 'draft'"/>
+                                <button name="action_csv_recipients" colspan="2" string="Select from CSV" type="object" invisible="state != 'draft'"/>
                                 <field name="topic_id" readonly="state != 'draft'"/></group>
                                 <group string="Frequency limit"><field name="frequency_count" readonly="state != 'draft'"/>
                                 <field name="frequency_hours" invisible="not frequency_count" readonly="state != 'draft'"/></group></group>

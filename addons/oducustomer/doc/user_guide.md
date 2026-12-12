@@ -393,3 +393,17 @@ Open an email in **Delivery log → Send attempts**. Each row represents one aut
 In a draft broadcast, open **Schedule → Daily volume (UTC)** and enable **Gradually increase daily volume**. Enter the starting and target daily limits, the number of growth days and the 4xx threshold. For example, 500 to 2,000 over four days gives 500 → 1,000 → 1,500 → 2,000. The preview assumes healthy sending days. After sending starts, the schedule shows the active UTC day, daily limit, new emails authorized and the reason for the last decision. A hold keeps sending at the previous limit. Growth resumes after a healthy day.
 
 Open **Schedule → Daily limit history** in a broadcast with a daily ramp. The newest sending day appears first. Each closed day shows its UTC date, limit, number of distinct emails attempted, number that received a temporary SMTP refusal, refusal percentage and the growth decision. The next limit shows what the following sending day received. When the broadcast finishes, the last row shows its final results. The active day shows its limit while results are pending.
+
+### Follow up on a previous broadcast
+
+In **Recipients**, choose a previous broadcast whose audience has been selected. Choose SMTP acceptance, an open, a click or no click. For either click condition you can select a link from the published email or use any tracked link. To remind subscribers who missed a registration link, select **Did not click** and the registration URL. People who clicked another link still qualify. Only accepted emails with tracking for the selected link qualify for this reminder.
+
+You can narrow the results with a segment, CSV or subscription topic. Check the estimated count in Recipients or Review. Selection runs again when sending starts, so new clicks and unsubscribes can change the final count.
+
+### Measure a purchase after a click
+
+In **Goal**, enter the event name, choose SMTP acceptance, first open or first click on any tracked link, and set the window in days. For a specific product, add a property such as **sku** with the expected value **ABC**. All listed properties must match. Leave the list empty to accept any event with that name in the window. Later clicks or opens do not restart the window. Each email counts at most once in **Results**.
+
+### Read daily send volume
+
+In **Schedule**, compare the bars for distinct emails authorized, accepted by SMTP and refused with a 4xx per UTC day. A successful retry after a temporary refusal appears in both outcome columns. With gradual growth, **New / limit** shows how many new emails used the daily allowance. A retry on a later day counts in that day’s authorized volume without using another place.

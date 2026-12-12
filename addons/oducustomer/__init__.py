@@ -28,3 +28,6 @@ from . import broadcast
 from . import broadcast_csv
 from . import smtp_pacing
 from . import delivery_attempt
+from . import broadcast_audience
+from . import broadcast_goal
+from . import broadcast_volume

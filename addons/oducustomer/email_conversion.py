@@ -81,7 +81,10 @@ class EmailConversion(models.Model):
             "conversion_event",
             "conversion_minutes",
         ],
-        "oducustomer.event": ["profile_id", "name", "create_date"],
+        "oducustomer.event": ["profile_id", "name", "create_date", "payload"],
+        "oducustomer.broadcast": ["campaign_id", "conversion_start"],
+        "oducustomer.broadcast.goal.filter": ["broadcast_id", "property_name", "expected_value"],
+        "oducustomer.tracker": ["delivery_id", "kind", "first_at", "hits"],
     }
 
     delivery_id = fields.Many2one("oducustomer.delivery", readonly=True)
@@ -93,19 +96,33 @@ class EmailConversion(models.Model):
     @property
     def _table_sql(self):
         # Start from the delivery so step/profile filters reach the indexed event lookup.
-        # A newer message can claim this event only while its own window is open.
+        # A broadcast has a single message and immutable goal settings. Workflow
+        # messages retain their newest-eligible-delivery attribution rule.
         return SQL(
             """
             (SELECT d.id, d.id AS delivery_id, d.campaign_id, d.profile_id, d.step_sequence,
                     hit.create_date AS converted_at
                FROM oducustomer_delivery d
+               LEFT JOIN oducustomer_broadcast b ON b.campaign_id=d.campaign_id
+               CROSS JOIN LATERAL (
+                    SELECT CASE WHEN b.conversion_start IN ('open','click') THEN (
+                        SELECT min(t.first_at) FROM oducustomer_tracker t
+                         WHERE t.delivery_id=d.id AND t.kind=b.conversion_start AND t.hits>0
+                    ) ELSE d.finished_at END AS starts_at
+                    OFFSET 0
+               ) anchor
                JOIN LATERAL (
                     SELECT e.create_date FROM oducustomer_event e
                      WHERE e.profile_id=d.profile_id AND e.name=d.conversion_event
-                       AND e.create_date BETWEEN d.finished_at
-                                             AND d.finished_at + d.conversion_minutes * interval '1 minute'
+                       AND e.create_date BETWEEN anchor.starts_at
+                                             AND anchor.starts_at + d.conversion_minutes * interval '1 minute'
                        AND e.create_date <= (statement_timestamp() AT TIME ZONE 'UTC')
-                       AND NOT EXISTS (
+                       AND (b.id IS NULL OR NOT EXISTS (
+                           SELECT 1 FROM oducustomer_broadcast_goal_filter f
+                            WHERE f.broadcast_id=b.id
+                              AND (e.payload ->> f.property_name) IS DISTINCT FROM f.expected_value
+                       ))
+                       AND (b.id IS NOT NULL OR NOT EXISTS (
                            SELECT 1 FROM oducustomer_delivery newer
                             WHERE newer.profile_id=d.profile_id AND newer.campaign_id=d.campaign_id
                               AND newer.conversion_event=d.conversion_event AND newer.state='accepted'
@@ -113,7 +130,7 @@ class EmailConversion(models.Model):
                               AND (newer.finished_at,newer.id) > (d.finished_at,d.id)
                               AND newer.finished_at <= e.create_date
                               AND newer.finished_at + newer.conversion_minutes * interval '1 minute' >= e.create_date
-                       )
+                       ))
                      ORDER BY e.create_date,e.id LIMIT 1
                ) hit ON TRUE
               WHERE d.state='accepted' AND d.conversion_event IS NOT NULL AND d.finished_at IS NOT NULL

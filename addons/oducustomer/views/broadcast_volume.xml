@@ -1,0 +1,14 @@
+<odoo>
+    <record id="view_broadcast_volume" model="ir.ui.view">
+        <field name="name">Broadcast daily send volume</field>
+        <field name="model">oducustomer.broadcast</field>
+        <field name="inherit_id" ref="oducustomer.view_broadcast_form"/>
+        <field name="arch" type="xml">
+            <field name="ramp_history_ids" position="after">
+                <separator string="Daily send volume (UTC)" invisible="not captured_at"/>
+                <field name="daily_volume" widget="oc_broadcast_volume" class="w-100"
+                       nolabel="1" invisible="not captured_at"/>
+            </field>
+        </field>
+    </record>
+</odoo>

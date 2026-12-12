@@ -739,8 +739,11 @@ msgid "Pending"
 msgstr "Ожидают"
 
 #. module: oducustomer
+#. odoo-javascript
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__accepted
 #: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_delivery_attempt__outcome__accepted
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__previous_metric__accepted
+#: code:addons/oducustomer/static/src/broadcast/volume.xml:0
 msgid "SMTP accepted"
 msgstr "Принято SMTP"
 
@@ -764,11 +767,13 @@ msgstr "Без подтверждения"
 
 #. module: oducustomer
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__opened
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__previous_metric__open
 msgid "Opened"
 msgstr "Открыли"
 
 #. module: oducustomer
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__clicked
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__previous_metric__click
 msgid "Clicked"
 msgstr "Перешли по ссылке"
 
@@ -911,6 +916,7 @@ msgstr "Результат отправки"
 #. module: oducustomer
 #. odoo-python
 #: code:addons/oducustomer/broadcast.py:0
+#: code:addons/oducustomer/broadcast_goal.py:0
 msgid "Only draft broadcasts can be edited."
 msgstr "Изменять можно только черновики рассылок."
 
@@ -923,8 +929,8 @@ msgstr "Удалять можно только черновики рассыло
 #. module: oducustomer
 #. odoo-python
 #: code:addons/oducustomer/broadcast.py:0
-msgid "Choose an email template and an audience segment."
-msgstr "Выберите шаблон письма и сегмент аудитории."
+msgid "Choose an email template and a segment or previous broadcast."
+msgstr "Выберите шаблон письма и укажите сегмент или предыдущую рассылку."
 
 #. module: oducustomer
 #. odoo-python
@@ -1538,3 +1544,179 @@ msgstr "Рассылка завершена"
 #: model:ir.model.constraint,message:oducustomer.constraint_oducustomer_broadcast_ramp_day_unique_day
 msgid "Each broadcast has one limit per sending day."
 msgstr "Для рассылки можно сохранить только один лимит на день отправки."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__previous_broadcast_id
+msgid "Previous broadcast"
+msgstr "Предыдущая рассылка"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__previous_metric
+msgid "Previous email"
+msgstr "Действие с письмом"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__click_destination
+msgid "Tracked link"
+msgstr "Отслеживаемая ссылка"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__conversion_start
+msgid "Start counting from"
+msgstr "Начало отсчёта"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__conversion_filter_ids
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_goal
+msgid "Event properties"
+msgstr "Свойства события"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__daily_volume
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_volume
+msgid "Daily send volume (UTC)"
+msgstr "Объём отправки по дням (UTC)"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__previous_metric__no_click
+msgid "Did not click"
+msgstr "Не перешли по ссылке"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__conversion_start__sent
+msgid "SMTP acceptance"
+msgstr "Приём письма сервером SMTP"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__conversion_start__open
+msgid "First open"
+msgstr "Первое открытие"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__conversion_start__click
+msgid "First click on any tracked link"
+msgstr "Первый клик по любой отслеживаемой ссылке"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_audience
+msgid "A segment or CSV narrows the previous broadcast audience."
+msgstr "Сегмент или CSV дополнительно ограничивает аудиторию предыдущей рассылки."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_goal
+msgid "All listed properties must match. Leave the list empty to count every occurrence of the event within the window."
+msgstr "Все указанные свойства должны совпасть. Оставьте список пустым, чтобы учитывать любые события с этим именем в пределах окна."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_goal
+msgid "e.g. product_id"
+msgstr "например, product_id"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_goal
+msgid "e.g. SKU-123"
+msgstr "например, SKU-123"
+
+#. module: oducustomer
+#: model:ir.model,name:oducustomer.model_oducustomer_broadcast_goal_filter
+msgid "Broadcast conversion property"
+msgstr "Свойство события конверсии рассылки"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_goal_filter__property_name
+msgid "Event property"
+msgstr "Свойство события"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_goal_filter__expected_value
+msgid "Equals"
+msgstr "Равно"
+
+#. module: oducustomer
+#: model:ir.model.constraint,message:oducustomer.constraint_oducustomer_broadcast_goal_filter_unique_property
+msgid "Use each event property only once per goal."
+msgstr "Укажите каждое свойство события только один раз для этой цели."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast_goal.py:0
+msgid "Enable tracking or start the conversion window at SMTP acceptance."
+msgstr "Включите отслеживание или выберите отсчёт с момента приёма письма сервером SMTP."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast_goal.py:0
+msgid "Add a trackable link to the email to count conversions after a click."
+msgstr "Добавьте в письмо отслеживаемую ссылку, чтобы учитывать конверсии после клика."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast_goal.py:0
+msgid "Enter a property name and the expected value."
+msgstr "Укажите имя свойства и ожидаемое значение."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast_goal.py:0
+msgid "A goal property must stay with its broadcast."
+msgstr "Нельзя переносить свойство цели в другую рассылку."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast_audience.py:0
+msgid "Choose a broadcast whose audience has already been selected."
+msgstr "Выберите рассылку с уже сформированной аудиторией."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast_audience.py:0
+msgid "Tracking was disabled for the previous broadcast. Choose SMTP accepted."
+msgstr "В предыдущей рассылке отслеживание было выключено. Выберите «Принято SMTP»."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast_audience.py:0
+msgid "The previous email has no tracked links."
+msgstr "В предыдущем письме нет отслеживаемых ссылок."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/broadcast_audience.py:0
+msgid "Choose a tracked link from the previous email."
+msgstr "Выберите отслеживаемую ссылку из предыдущего письма."
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/broadcast/volume.xml:0
+msgid "Day"
+msgstr "День"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/broadcast/volume.xml:0
+msgid "New / limit"
+msgstr "Новых / лимит"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/broadcast/volume.xml:0
+msgid "Authorized"
+msgstr "Разрешено к отправке"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/broadcast/volume.xml:0
+msgid "With 4xx"
+msgstr "С отказом 4xx"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/broadcast/volume.xml:0
+msgid "Waiting for send statistics."
+msgstr "Ожидаем статистику отправки."
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/broadcast/volume.xml:0
+msgid "No emails authorized yet."
+msgstr "Пока нет писем, разрешённых к отправке."

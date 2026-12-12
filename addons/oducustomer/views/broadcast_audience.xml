@@ -1,0 +1,48 @@
+<odoo>
+    <record id="view_broadcast_audience" model="ir.ui.view">
+        <field name="name">Previous broadcast audience</field>
+        <field name="model">oducustomer.broadcast</field>
+        <field name="inherit_id" ref="view_broadcast_form"/>
+        <field name="arch" type="xml">
+            <field name="segment_id" position="before">
+                <field name="previous_broadcast_id" options="{'no_create':True}" readonly="state != 'draft'"/>
+                <field name="previous_metric" invisible="not previous_broadcast_id" readonly="state != 'draft'"/>
+                <field name="click_options" invisible="1"/>
+                <field name="click_destination" widget="oc_click_destination" readonly="state != 'draft'"
+                       invisible="not previous_broadcast_id or previous_metric not in ('click', 'no_click')"/>
+            </field>
+            <field name="topic_id" position="after">
+                <field name="estimate" invisible="state != 'draft'"/>
+                <p class="text-muted" colspan="2" invisible="not previous_broadcast_id">
+                    A segment or CSV narrows the previous broadcast audience.
+                </p>
+            </field>
+        </field>
+    </record>
+    <record id="view_broadcast_review_audience" model="ir.ui.view">
+        <field name="name">Review previous broadcast audience</field>
+        <field name="model">oducustomer.broadcast</field>
+        <field name="inherit_id" ref="view_broadcast_review"/>
+        <field name="arch" type="xml">
+            <field name="segment_id" position="before">
+                <field name="previous_broadcast_id" readonly="1" invisible="not previous_broadcast_id"/>
+                <field name="previous_metric" readonly="1" invisible="not previous_broadcast_id"/>
+                <field name="click_destination" widget="oc_click_destination" readonly="1"
+                       invisible="not previous_broadcast_id or previous_metric not in ('click', 'no_click')"/>
+            </field>
+            <field name="segment_id" position="attributes">
+                <attribute name="invisible">not segment_id</attribute>
+            </field>
+        </field>
+    </record>
+    <record id="view_broadcast_list_audience" model="ir.ui.view">
+        <field name="name">Broadcast sources</field>
+        <field name="model">oducustomer.broadcast</field>
+        <field name="inherit_id" ref="view_broadcast_list"/>
+        <field name="arch" type="xml">
+            <field name="segment_id" position="after">
+                <field name="previous_broadcast_id" optional="show"/>
+            </field>
+        </field>
+    </record>
+</odoo>

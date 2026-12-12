@@ -109,6 +109,7 @@ class Broadcast(models.Model):
     preview_link_stats = fields.Json(compute="_results")
     preview_stats_ready = fields.Boolean(compute="_results")
     ranked_links = fields.Json(string="Most-clicked links", compute="_results")
+    daily_volume = fields.Json(string="Daily send volume (UTC)", compute="_results")
     opened = fields.Integer(compute="_results")
     clicked = fields.Integer(compute="_results")
     converted = fields.Integer(compute="_results")
@@ -206,18 +207,23 @@ class Broadcast(models.Model):
         return html.tostring(root, encoding="unicode", method="html")
 
     def _audience(self):
-        domain = self.segment_id._audience_domain()
+        if not self.segment_id and not self.previous_broadcast_id:
+            return fields.Domain.FALSE
+        domain = (self.segment_id._audience_domain() if self.segment_id
+                  else fields.Domain("subscribed", "=", True))
+        if self.previous_broadcast_id:
+            domain &= self._previous_audience()
         if self.topic_id:
             domain &= fields.Domain("topic_ids", "in", self.topic_id.ids)
         return domain
 
-    @api.depends("segment_id", "topic_id")
+    @api.depends("segment_id", "topic_id", "previous_broadcast_id", "previous_metric",
+                 "click_destination", "captured_at", "audience_size")
     def _estimate(self):
         for b in self:
             b.estimate = (
-                self.env["oducustomer.profile"].search_count(b._audience())
-                if b.segment_id
-                else 0
+                b.audience_size if b.captured_at
+                else self.env["oducustomer.profile"].search_count(b._audience())
             )
 
     def _local_datetime(self):
@@ -225,8 +231,10 @@ class Broadcast(models.Model):
         return datetime.combine(self.local_date, time(minute // 60, minute % 60))
 
     def _setup_issue(self):
-        if not self.segment_id or not self.template_id:
-            return self.env._("Choose an email template and an audience segment.")
+        if not (self.segment_id or self.previous_broadcast_id) or not self.template_id:
+            return self.env._("Choose an email template and a segment or previous broadcast.")
+        if self.previous_broadcast_id and (issue := self._previous_issue()):
+            return issue
         if self.timing == "later" and (
             not self.scheduled_at or self.scheduled_at <= fields.Datetime.now()
         ):
@@ -255,6 +263,9 @@ class Broadcast(models.Model):
 
     @api.depends(
         "segment_id",
+        "previous_broadcast_id",
+        "previous_metric",
+        "click_destination",
         "template_id",
         "timing",
         "scheduled_at",
@@ -320,7 +331,9 @@ class Broadcast(models.Model):
             campaign = self.env["oducustomer.campaign"].create(
                 dict(
                     name=self.name,
-                    segment_id=self.segment_id.id,
+                    # The backing campaign requires a segment. Capture uses _audience()
+                    # so a changed source segment cannot erase prior recipients.
+                    segment_id=self.segment_id.id or self.previous_broadcast_id.campaign_id.segment_id.id,
                     starts_at=due,
                     topic_id=self.topic_id.id,
                     track_engagement=self.track_engagement,
@@ -533,6 +546,7 @@ class Broadcast(models.Model):
             rows = payload.get("broadcast_links")
             ranking = rows[:20] if rows is not None else payload.get("ranked_links")
             b.ranked_links = {"rows": ranking} if ranking is not None else False
+            b.daily_volume = {"rows": payload["broadcast_volume"]} if "broadcast_volume" in payload else False
             b.preview_stats_ready = rows is not None
             b.preview_link_stats = {"rows": rows} if rows is not None else False
             b.converted = metrics.get("converted", 0)

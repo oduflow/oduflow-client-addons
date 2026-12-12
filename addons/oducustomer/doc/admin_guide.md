@@ -149,3 +149,9 @@ Upgrade the Odoo addon before deploying the worker with acceptance-code reportin
 Daily ramp is optional per broadcast. It uses UTC calendar days independently of recipient-local scheduling. The first authorization of a new sending day checks the previous active day. Each distinct email attempted that day counts once, including retries. If the percentage with at least one 4xx is strictly above the configured threshold (default 5%), the limit stays at the same stage. Unresolved or missing results also hold growth. A healthy day advances one stage, including after a pause. Retries do not consume new daily places. The minute limit and domain slowdown still apply to every attempt.
 
 Read the refusal percentage as the share of distinct emails attempted on that UTC day that received at least one 4xx. For example, two 451 replies and a successful retry for the same email count as one email with a refusal. A blank percentage means there is no sample yet. On upgrade, the history includes the active or final day and the preceding decision if retained.
+
+For follow-ups, the source must have a captured audience. Open and click conditions require tracking. A missing link tracker excludes the email from a no-click reminder. Confirm that engagement events have reached Odoo before selecting a time-sensitive audience.
+
+A broadcast goal uses exact, case-sensitive text matches on top-level event properties. A missing property fails the match. The default window starts at SMTP acceptance, including for upgraded broadcasts. Open and click goals require tracking, and click goals require a trackable link.
+
+The service updates daily volume with the existing minute summary. Completed broadcasts reuse their final volume. Older emails without a recorded attempt start time cannot be assigned to a day.

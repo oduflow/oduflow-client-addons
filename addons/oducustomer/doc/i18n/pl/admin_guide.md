@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=4963b3fa666a lang=pl -->
+<!-- i18n source=admin_guide.md sha=ed3f651151d2 lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw publiczny adres HTTPS usługi w Email service. Wszystkie odnośniki modułu przeznaczone dla odbiorców korzystają z tego adresu. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -150,3 +150,9 @@ Przed wdrożeniem usługi zgłaszającej kod przyjęcia zaktualizuj moduł Odoo.
 Stopniowy wzrost jest opcjonalny dla każdej wysyłki. Doby liczone są według UTC niezależnie od stref czasowych odbiorców. Pierwsze zatwierdzenie w nowym dniu wysyłki sprawdza poprzedni aktywny dzień. Każda wiadomość, której wysyłki próbowano tego dnia, liczona jest raz, także przy ponowieniach. Jeśli odsetek wiadomości z co najmniej jedną odmową 4xx przekroczy próg (domyślnie 5%), limit pozostaje na tym samym poziomie. Brak danych lub niepotwierdzone wyniki również wstrzymują wzrost. Po dniu z dobrym wynikiem limit rośnie o jeden poziom, również po przerwie. Ponowienia nie zajmują kolejnych miejsc w limicie dziennym. Limit minutowy i ograniczenia domenowe dotyczą każdej próby.
 
 Odsetek odmów określa, jaka część różnych wiadomości z próbą wysyłki w danym dniu UTC otrzymała co najmniej jedną odpowiedź 4xx. Dwie odpowiedzi 451 i udane ponowienie tej samej wiadomości dają jedną wiadomość z odmową. Pusty odsetek oznacza brak próbki. Po aktualizacji historia obejmuje bieżący lub ostatni dzień oraz poprzednią decyzję, jeśli została zachowana.
+
+Poprzednia wysyłka musi mieć ustaloną grupę odbiorców. Warunki dotyczące otwarć i kliknięć wymagają śledzenia. Brak śledzenia linku wyklucza wiadomość z grupy bez kliknięcia. Przed pilną wysyłką sprawdź, czy dane o aktywności dotarły do Odoo.
+
+Wartości właściwości najwyższego poziomu są porównywane jako tekst z uwzględnieniem wielkości liter. Brak właściwości wyklucza dopasowanie. Domyślnie pomiar rozpoczyna się od przyjęcia przez SMTP, również w przypadku wcześniejszych wysyłek. Pomiar od otwarcia lub kliknięcia wymaga śledzenia. Kliknięcie wymaga także śledzonego linku w wiadomości.
+
+Usługa aktualizuje dzienny wolumen wraz z minutowym podsumowaniem. Po zakończeniu wysyłki wykorzystywane są jej końcowe wyniki. Starszych wiadomości bez czasu rozpoczęcia próby nie można przypisać do dnia.

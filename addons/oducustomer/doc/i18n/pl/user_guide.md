@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=89fc7c3f4f4d lang=pl -->
+<!-- i18n source=user_guide.md sha=62b9e32c9af8 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -394,3 +394,17 @@ Otwórz wiadomość w **Dzienniku wysyłki → Próby wysyłki**. Każdy wiersz 
 W wersji roboczej wysyłki otwórz **Harmonogram → Dzienny wolumen (UTC)** i włącz **Stopniowo zwiększaj dzienny wolumen**. Wprowadź limit początkowy i docelowy, liczbę dni wzrostu oraz próg odmów 4xx. Na przykład wzrost z 500 do 2 000 w cztery dni daje 500 → 1 000 → 1 500 → 2 000. Podgląd zakłada dni bez wstrzymania wzrostu. Po rozpoczęciu wysyłki w harmonogramie widać dzień UTC, bieżący limit, liczbę nowych wiadomości dopuszczonych do wysyłki i powód ostatniej decyzji. Przy wstrzymaniu wzrostu wysyłka trwa z dotychczasowym limitem. Po dniu z dobrym wynikiem wzrost zostaje wznowiony.
 
 W rozsyłce ze stopniowym wzrostem wolumenu otwórz **Harmonogram → Historia limitów dziennych**. Najnowszy dzień wysyłki jest na górze. Dla każdego zakończonego dnia widać datę UTC, limit, liczbę różnych wiadomości z próbą wysyłki, liczbę wiadomości z tymczasową odmową SMTP, ich odsetek i decyzję o wzroście. Kolejna kolumna pokazuje limit następnego dnia wysyłki. Po zakończeniu rozsyłki pojawiają się wyniki ostatniego dnia. Dla bieżącego dnia widać limit, a wyniki pojawią się po jego zamknięciu.
+
+### Ponowna wysyłka na podstawie poprzedniej
+
+Na karcie **Odbiorcy** wybierz poprzednią wysyłkę z ustaloną grupą odbiorców. Wybierz przyjęcie przez serwer SMTP, otwarcie, kliknięcie lub brak kliknięcia. Dla dwóch ostatnich warunków możesz wskazać konkretny link z opublikowanej wiadomości lub dowolny śledzony link. Aby przypomnieć o rejestracji, wybierz **Bez kliknięcia** i adres rejestracji. Osoby, które kliknęły tylko inny link, również spełnią warunek. Liczą się wyłącznie wiadomości przyjęte przez SMTP ze śledzeniem wybranego linku.
+
+Zawęź grupę za pomocą segmentu, pliku CSV lub tematu subskrypcji. Sprawdź szacowaną liczbę odbiorców na karcie Odbiorcy lub przed potwierdzeniem. W chwili rozpoczęcia wysyłki grupa jest ustalana ponownie, więc nowe kliknięcia i rezygnacje mogą zmienić jej wielkość.
+
+### Zakup po kliknięciu
+
+Na karcie **Cel** wpisz nazwę zdarzenia, wybierz przyjęcie przez SMTP, pierwsze otwarcie lub pierwsze kliknięcie dowolnego śledzonego linku i określ okres w dniach. Dla konkretnego produktu dodaj właściwość **sku** z wartością **ABC**. Wszystkie podane właściwości muszą się zgadzać. Pusta lista pozwala uwzględnić dowolne zdarzenie o tej nazwie w danym okresie. Kolejne kliknięcia i otwarcia nie rozpoczynają okresu od nowa. Na karcie **Wyniki** każda wiadomość może dać najwyżej jedną konwersję.
+
+### Dzienny wolumen wysyłki
+
+Na karcie **Harmonogram** porównaj liczbę różnych wiadomości dopuszczonych do wysyłki, przyjętych przez SMTP i z odmową 4xx w poszczególnych dniach UTC. Udane ponowienie po tymczasowej odmowie liczy się w obu wynikach. Przy stopniowym wzroście kolumna **Nowe / limit** pokazuje wykorzystanie limitu przez nowe wiadomości. Ponowienie w kolejnym dniu liczy się do dopuszczonego wolumenu tego dnia bez zajmowania kolejnego miejsca.

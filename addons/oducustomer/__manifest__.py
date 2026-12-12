@@ -2,10 +2,11 @@
     "name": "OduCustomer",
     "author": "Oduflow",
     "summary": "Email audiences, campaigns and asynchronous delivery",
-    "version": "20.0.1.59.0",
+    "version": "20.0.1.60.0",
     "license": "LGPL-3",
     "depends": ["mail", "bus", "base_import"],
-    "data": ["security/groups.xml", "security/ir.access.csv", "data/oducustomer.query.field.csv", "views/customer.xml", "views/signup.xml", "views/collection.xml", "views/broadcast.xml"],
+    "data": ["security/groups.xml", "security/ir.access.csv", "data/oducustomer.query.field.csv", "views/customer.xml", "views/signup.xml", "views/collection.xml", "views/broadcast.xml",
+             "views/broadcast_audience.xml", "views/broadcast_goal.xml", "views/broadcast_volume.xml"],
     "assets": {
         "web.assets_backend": [
             "oducustomer/static/src/broadcast/*",
