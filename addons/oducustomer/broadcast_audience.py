@@ -1,6 +1,5 @@
 from odoo import api, fields, models
 
-from .tracking import _email_parts
 
 
 class Broadcast(models.Model):
@@ -35,10 +34,10 @@ class Broadcast(models.Model):
                 broadcast.click_options = []
                 continue
             # Use the same frozen HTML and URL parser as SMTP, including links with no hits.
-            bodies = [source.template_id._catalog_body(revision[0])]
+            variants = [revision[0]]
             if alternate := revision[0].get("experiment"):
-                bodies.append(source.template_id._catalog_body(alternate))
-            parts = (part for body in bodies for part in _email_parts(body, {"open": False, "click": True}))
+                variants.append(alternate)
+            parts = (part for variant in variants for part in source.template_id._tracking_parts(variant))
             broadcast.click_options = list(dict.fromkeys(
                 part[1] for part in parts if isinstance(part, tuple)
             ))

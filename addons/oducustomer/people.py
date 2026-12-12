@@ -218,7 +218,7 @@ class Activity(models.Model):
     _log_access = False
     _depends = {
         "oducustomer.event": ["name", "profile_id", "create_date", "source_journey_id"],
-        "oducustomer.consent": ["profile_id", "create_date", "subscribed", "topics"],
+        "oducustomer.consent": ["profile_id", "create_date", "subscribed", "topics", "language"],
         "oducustomer.attribute.change": ["profile_id", "create_date", "name"],
         "oducustomer.delivery": [
             "profile_id",
@@ -276,7 +276,8 @@ class Activity(models.Model):
             SELECT id::bigint*8 AS id, profile_id, create_date AS occurred_at, 'event' AS kind,
                    name, id AS event_id, NULL::int AS delivery_id, source_journey_id AS journey_id FROM oducustomer_event
             UNION ALL SELECT id::bigint*8+1,profile_id,create_date,'consent',
-                CASE WHEN subscribed THEN 'Subscribed' ELSE 'Unsubscribed' END || coalesce(' · ' || nullif(topics,''),''),
+                CASE WHEN subscribed THEN 'Subscribed' ELSE 'Unsubscribed' END
+                    || coalesce(' · ' || nullif(topics,''),'') || coalesce(' · ' || nullif(language,''),''),
                 NULL,NULL,NULL FROM oducustomer_consent
             UNION ALL SELECT id::bigint*8+2,profile_id,create_date,'attribute',name,NULL,NULL,NULL FROM oducustomer_attribute_change
             UNION ALL SELECT id::bigint*8+3,profile_id,create_date,'message',subject,NULL,id,journey_id FROM oducustomer_delivery

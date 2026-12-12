@@ -108,7 +108,10 @@ class SegmentEntry(models.Model):
         rows = self.env.execute_query(
             SQL(
                 """SELECT id,campaign_id FROM oducustomer_segment_entry
-                WHERE pending OR exit_pending ORDER BY id LIMIT %s FOR UPDATE SKIP LOCKED""",
+                WHERE (pending OR exit_pending)
+                  AND NOT EXISTS (SELECT FROM oducustomer_campaign c WHERE c.id=oducustomer_segment_entry.campaign_id
+                                  AND (c.state IN ('paused','stopping','stopped','archived')
+                                    OR (c.stop_policy='exit' AND c.stop_at<=statement_timestamp() AT TIME ZONE 'UTC'))) ORDER BY id LIMIT %s FOR UPDATE SKIP LOCKED""",
                 PAGE,
             )
         )
@@ -215,7 +218,7 @@ class Campaign(models.Model):
         """Restrict edge capture to opted-in campaigns and relevant membership inputs."""
         campaigns = self.sudo().search(
             [
-                ("state", "=", "running"),
+                ("state", "in", ["running", "paused", "finishing"]),
                 ("trigger", "=", "segment"),
                 "|",
                 ("segment_frequency", "=", "each_entry"),
@@ -261,6 +264,17 @@ class Campaign(models.Model):
             scope = SQL("AND e.profile_id=ANY(%s)", profiles.ids)
         profile_model = self.env["oducustomer.profile"]
         members = profile_model._search(domain).select()
+        # No admissions during a pause or drain, but membership losses still
+        # close earlier intervals, even when the profile returns before resume.
+        if self.state != "running" or (self.stop_at and self.stop_at <= fields.Datetime.now()):
+            self.env.execute_query(SQL("""
+                UPDATE oducustomer_segment_entry e
+                   SET left_at=statement_timestamp() AT TIME ZONE 'UTC', exit_pending=%s
+                 WHERE e.campaign_id=%s AND e.left_at IS NULL %s
+                   AND e.profile_id NOT IN (%s)
+            """, self.exit_on_segment_leave, self.id, scope, members))
+            self.env["oducustomer.segment.entry"].invalidate_model(["left_at"], flush=False)
+            return
         consent = profile_model._search(self._segment_consent_domain()).select()
         self.env.execute_query(
             SQL(
@@ -337,7 +351,7 @@ class Journey(models.Model):
         related="segment_entry_id.entered_at", string="Entered at"
     )
 
-    def _exit_left_segment(self, step_number=None):
+    def _skip_open_deliveries(self, detail):
         if not self:
             return
         deliveries = (
@@ -354,7 +368,7 @@ class Journey(models.Model):
             deliveries.write(
                 dict(
                     state="skipped",
-                    detail=self.env._("Contact left the campaign segment."),
+                    detail=detail,
                     finished_at=fields.Datetime.now(),
                 )
             )
@@ -362,6 +376,9 @@ class Journey(models.Model):
                 items.journey_id.visit_ids.filtered(
                     lambda v: v.position == position
                 ).write({"outcome": "skipped"})
+
+    def _exit_left_segment(self, step_number=None):
+        self._skip_open_deliveries(self.env._("Contact left the campaign segment."))
         for left_at, journeys in self.grouped(
             lambda j: j.segment_entry_id.left_at
         ).items():

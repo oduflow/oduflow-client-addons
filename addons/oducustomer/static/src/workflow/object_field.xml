@@ -1,0 +1,13 @@
+<templates>
+    <t t-name="oducustomer.ObjectField">
+        <span t-if="this.props.readonly" t-out="this.label"/>
+        <select t-elif="this.props.name === 'object_field' or this.choices.length" t-att-id="this.props.id"
+                class="o_input" t-on-change="this.change">
+            <option t-if="this.props.name !== 'object_relation'" value="" t-att-selected="!this.value" t-out="this.placeholder"/>
+            <option t-foreach="this.choices" t-as="choice" t-key="choice[0]" t-att-value="choice[0]"
+                    t-att-selected="choice[0] === this.value" t-out="choice[1]"/>
+        </select>
+        <input t-else="" type="text" class="o_input" t-att-id="this.props.id" t-att-value="this.value"
+               t-att-placeholder="this.placeholder" t-on-change="this.change"/>
+    </t>
+</templates>

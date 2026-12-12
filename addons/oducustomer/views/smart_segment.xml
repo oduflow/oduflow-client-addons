@@ -78,7 +78,7 @@
             <p>Profile attributes, events and event properties appear after the service scans your data.</p>
         </field>
     </record>
-    <menuitem id="menu_data_index" name="Data Index" parent="menu_customer" action="action_data_index" sequence="3"/>
+    <menuitem id="menu_data_index" name="Data Index" parent="menu_data" action="action_data_index" sequence="3"/>
     <record id="view_segment_list_smart" model="ir.ui.view">
         <field name="name">Segment membership counts</field>
         <field name="model">oducustomer.segment</field>

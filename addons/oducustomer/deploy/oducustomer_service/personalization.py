@@ -16,6 +16,17 @@ ORDER_LINES_TOKEN = re.compile(r"\{\{journey\.([a-zA-Z0-9_-]+)\|order_lines\}\}"
 RECOMMENDATIONS_TOKEN = re.compile(r"\{\{(profile|journey|event)\.([a-zA-Z0-9_-]+)\|recommendations\}\}")
 ORDER_ITEM_FIELDS = ("product", "quantity", "unit_price", "line_total")
 CURRENCY_CODES = list_currencies() - {"XXX", "XTS"}
+MAX_REPORT_BYTES = 2 * 1024 * 1024
+
+
+def valid_report_pdf(content):
+    """Bound the same binary at both ends of the private worker RPC."""
+    return (
+        isinstance(content, bytes)
+        and len(content) <= MAX_REPORT_BYTES
+        and content.startswith(b"%PDF-")
+        and content.rstrip().endswith(b"%%EOF")
+    )
 
 
 def email_locale(locale):

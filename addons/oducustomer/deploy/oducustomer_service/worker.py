@@ -1,6 +1,8 @@
 """Async delivery process for the isolated OduCustomer Mailpit stack."""
 
 import asyncio
+import base64
+import hashlib
 import html
 import json
 from pathlib import Path
@@ -8,17 +10,21 @@ from datetime import datetime, timezone
 from uuid import uuid4
 import logging
 import os
+import re
 import sqlite3
 import time
 from email.message import EmailMessage
+from email.headerregistry import Address
+from html.parser import HTMLParser
 
 from aiohttp import web
 import aiohttp
 import aiosmtplib
 
-from personalization import is_synthetic_recipient, render_email
+from personalization import MAX_REPORT_BYTES, is_synthetic_recipient, render_email, valid_report_pdf
 from spool import Spool
 from gateway import Gateway
+import one_click
 
 
 MAILPIT = "oduflow-1-svc-oducustomer-mailpit"
@@ -41,19 +47,109 @@ def smtp_trace(job, event, outcome=None):
         LOG.info("OC_TRACE %s", json.dumps(row, separators=(",", ":")))
 
 
+def report_payload(report):
+    """Accept only a server-generated PDF with a fixed, header-safe basename."""
+    if not isinstance(report, dict):
+        raise ValueError("Missing report")
+    filename, content = report.get("filename"), report.get("content")
+    if (
+        not isinstance(filename, str)
+        or not re.fullmatch(r"(?:contact|order|invoice)-[1-9][0-9]{0,9}\.pdf", filename)
+        or not isinstance(content, str)
+        or len(content) > 4 * ((MAX_REPORT_BYTES + 2) // 3)
+    ):
+        raise ValueError("Invalid report")
+    raw = base64.b64decode(content, validate=True)
+    if not valid_report_pdf(raw):
+        raise ValueError("Invalid PDF")
+    return filename, raw
+
+
+def attach_report(msg, job):
+    if job.get("requires_pdf"):
+        filename, raw = report_payload(job.get("pdf"))
+        msg.add_attachment(raw, maintype="application", subtype="pdf", filename=filename)
+
+
+async def prepare_claims(jobs, rpc):
+    """Fetch reports before SMTP authorization. A lost RPC leaves a reclaimable lease."""
+    claims = []
+    for job in jobs:
+        claim = dict(id=job["id"], claim=job["claim"])
+        if job.get("requires_pdf"):
+            try:
+                report = await rpc("prepare_pdf", dict(delivery_id=job["id"], claim=job["claim"]))
+                if not report:
+                    continue
+                _, raw = report_payload(report)
+            except (ValueError, aiohttp.ClientError, OSError, TimeoutError):
+                LOG.warning("PDF unavailable before authorization for delivery %s", job["id"])
+                continue
+            job["pdf"] = report
+            claim["pdf_checksum"] = hashlib.sha256(raw).hexdigest()
+        claims.append(claim)
+    return claims
+
+
+class _PlainText(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.lines = []
+        self.href = ""
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("p", "div", "br", "li", "tr", "h1", "h2", "h3"):
+            self.lines.append("\n")
+        if tag == "a":
+            self.href = dict(attrs).get("href") or ""
+        if tag == "img" and (label := dict(attrs).get("alt")):
+            self.lines.append(label)
+
+    def handle_endtag(self, tag):
+        if tag in ("p", "div", "li", "tr", "h1", "h2", "h3"):
+            self.lines.append("\n")
+        if tag == "a" and self.href:
+            self.lines.append(" <" + self.href + ">")
+            self.href = ""
+        if tag in ("td", "th"):
+            self.lines.append(" ")
+
+    def handle_data(self, data):
+        if not self.cdata_elem:
+            self.lines.append(data)
+
+    def render(self, content):
+        self.feed(content)
+        self.close()
+        return "\n".join(line.strip() for line in "".join(self.lines).splitlines() if line.strip())
+
+
 def message_for(job):
     address = job["email"].strip()
     if not is_synthetic_recipient(address):
         raise ValueError("Synthetic recipient required")
     msg = EmailMessage()
-    msg["From"] = "campaigns@example.test"
+    options = job.get("mail_options") or {}
+    sender = options.get("from_address") or "campaigns@example.test"
+    reply = options.get("reply_address")
+    if not is_synthetic_recipient(sender) or (reply and not is_synthetic_recipient(reply)):
+        raise ValueError("Synthetic sender required")
+    msg["From"] = Address(display_name=options.get("from_name", ""), addr_spec=sender)
+    if reply:
+        msg["Reply-To"] = reply
     msg["To"] = address
     msg["Message-ID"] = f"<oducustomer-{job['message_ref']}@example.test>"
     msg["Subject"], content = render_email(job["subject"], job["body"], job["name"], job)
     url = html.escape(job["preferences"], quote=True)
-    msg.set_content(
-        content + f'<p><a href="{url}">Email preferences</a></p>', subtype="html"
-    )
+    label = html.escape(job.get("preference_label") or "Email preferences")
+    content += f'<p><a href="{url}">{label}</a></p>'
+    if options.get("include_plain"):
+        msg.set_content(_PlainText().render(content))
+        msg.add_alternative(content, subtype="html")
+    else:
+        msg.set_content(content, subtype="html")
+    attach_report(msg, job)
+    one_click.add_headers(msg, job)
     return msg
 
 
@@ -109,6 +205,7 @@ async def run():
 
     app = web.Application(client_max_size=65536, middlewares=[upstream_errors])
     gateway.routes(app)
+    one_click.register(app, gateway)
     app.router.add_get("/livez", health)
     app.router.add_get(
         r"/oducustomer/track/{kind:open|click}/{token:[A-Za-z0-9_-]{43}}", spool.track
@@ -149,7 +246,11 @@ async def run():
 
         async def apply_ingress(actor, scope, rows):
             credential = gateway.credentials.get(actor)
-            if credential and scope in credential["scopes"]:
+            if (
+                credential and isinstance(credential.get("scopes"), list)
+                and scope in credential["scopes"]
+                and isinstance(credential.get("odoo_key"), str) and credential["odoo_key"].strip()
+            ):
                 try:
                     results = await rpc(
                         "apply_requests", {"scope": scope, "rows": rows},
@@ -246,6 +347,7 @@ async def run():
         async with asyncio.TaskGroup() as tasks:
             tasks.create_task(listen())
             tasks.create_task(gateway.signup.send_mail(MAILPIT))
+            preparing = None
             smtp = None
             sending = {}
             retry_ingress_at = 0
@@ -254,6 +356,12 @@ async def run():
                 results = await asyncio.gather(*(deliver(job) for job in jobs))
                 activity.set()
                 return results
+
+            async def prepare_group(jobs):
+                # Keep the gateway responsive while Odoo renders one document at a time.
+                claims = await prepare_claims(jobs, rpc)
+                activity.set()
+                return jobs, claims
 
             while True:
                 try:
@@ -286,7 +394,7 @@ async def run():
                         if catalog := config.get("signup_catalog"):
                             signup_at = loop.time() + 30
                             gateway.apply_catalog(catalog)
-                        if config["connections"] != client.connector.limit:
+                        if preparing is None and config["connections"] != client.connector.limit:
                             # No RPCs are in flight between waves. Retire excess idle connections.
                             await client.close()
                             client = session(config["connections"])
@@ -315,7 +423,7 @@ async def run():
                         await rpc("refresh_segments", {})
                         refresh_at = loop.time() + 60
                     jobs = []
-                    if smtp is None and (wake.is_set() or loop.time() >= claim_at):
+                    if preparing is None and smtp is None and (wake.is_set() or loop.time() >= claim_at):
                         wake.clear()
                         progress = await rpc(
                             "claim_batch",
@@ -342,9 +450,15 @@ async def run():
                             "register",
                             [t for job in jobs for t in job["tracking_targets"]],
                         )
-                        claims = [
-                            dict(id=job["id"], claim=job["claim"]) for job in jobs
-                        ]
+                        if any(job.get("requires_pdf") for job in jobs):
+                            preparing = tasks.create_task(prepare_group(jobs))
+                            jobs = []
+                        else:
+                            claims = await prepare_claims(jobs, rpc)
+                    if preparing is not None and preparing.done():
+                        jobs, claims = preparing.result()
+                        preparing = None
+                    if jobs:
                         allowed = set(await rpc("authorize_batch", dict(claims=claims)))
                         authorized = [job for job in jobs if job["id"] in allowed]
                         for job in jobs:
@@ -388,7 +502,7 @@ async def run():
                         timeout=max(
                             0.01,
                             min(
-                                claim_at if smtp is None else float("inf"),
+                                claim_at if smtp is None and preparing is None else float("inf"),
                                 settings_at,
                                 catalog_at,
                                 flush_at,

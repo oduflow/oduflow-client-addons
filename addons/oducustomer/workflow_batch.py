@@ -112,7 +112,8 @@ class Journey(models.Model):
     def _process_batch_page(self):
         self.flush_model(["state", "position"])
         self.env.cr.execute(
-            "SELECT id FROM oducustomer_journey WHERE state='batch' ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED"
+            """SELECT id FROM oducustomer_journey WHERE state='batch' AND NOT EXISTS (SELECT FROM oducustomer_campaign c WHERE c.id=oducustomer_journey.campaign_id AND (c.state IN ('paused','stopping','stopped','archived')
+                                    OR (c.stop_policy='exit' AND c.stop_at<=statement_timestamp() AT TIME ZONE 'UTC'))) ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED"""
         )
         row = self.env.cr.fetchone()
         if not row:

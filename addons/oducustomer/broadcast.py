@@ -183,11 +183,12 @@ class Broadcast(models.Model):
 
     def _annotate_preview_links(self, body):
         # Match the frozen href before personalization, just as SMTP tracking does.
+        direct = self.campaign_id.revision[0].get("link_rules", {}).get("direct", [])
         counts = {row["destination"]: row for row in self.preview_link_stats["rows"]}
         root = html.fragment_fromstring(body or "", create_parent="div")
         for link in root.iter("a"):
             destination = (link.get("href") or "").strip()
-            if not _trackable(destination):
+            if not _trackable(destination) or destination in direct:
                 continue
             row = counts.get(destination, {})
             badge = html.Element("span", {"class": "badge rounded-pill text-bg-light border ms-1"})

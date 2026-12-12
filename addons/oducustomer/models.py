@@ -134,6 +134,7 @@ class Profile(models.Model):
                 dict(
                     profile_id=profile.id,
                     subscribed=profile.subscribed,
+                    language=self.env.context.get("consent_language"),
                     topics=", ".join(sorted(profile.topic_ids.mapped("name"))),
                 )
             )
@@ -161,13 +162,14 @@ class Consent(models.Model):
     )
     subscribed = fields.Boolean()
     topics = fields.Char()
+    language = fields.Char(readonly=True)
 
 
 class Topic(models.Model):
     _name = "oducustomer.topic"
     _description = "Email subscription topic"
 
-    name = fields.Char(required=True)
+    name = fields.Char(required=True, translate=True)
 
 
 class Event(models.Model):
@@ -278,6 +280,7 @@ class Event(models.Model):
             campaigns = self.env["oducustomer.campaign"].search_fetch(
                 [
                     ("state", "=", "running"),
+                    "|", ("stop_at", "=", False), ("stop_at", ">", fields.Datetime.now()),
                     ("trigger", "=", "event"),
                     ("trigger_event", "=", name),
                 ],
@@ -660,11 +663,14 @@ class Campaign(models.Model):
 
     def write(self, values):
         if values.keys() - {"trace_enabled", "trace_until"} and any(
-            c.state == "running" for c in self
+            c.state != "draft" for c in self
         ):
             raise UserError(self.env._("Duplicate a scheduled campaign to revise it."))
         if {"revision", "state", "published_entry_filter"} & values.keys():
             raise AccessError(self.env._("Use Schedule to publish a revision."))
+        return super().write(values)
+
+    def _write_control(self, values):
         return super().write(values)
 
     def action_schedule(self):
@@ -938,7 +944,7 @@ class Journey(models.Model):
         "The enrollment key must match the triggering event.",
     )
     _member = models.Constraint(
-        "UNIQUE NULLS NOT DISTINCT (campaign_id,profile_id,request_id,entry_date,repeat_event_id,segment_entry_id)",
+        "UNIQUE NULLS NOT DISTINCT (campaign_id,profile_id,request_id,entry_date,repeat_event_id,segment_entry_id,object_entry_key)",
         "Already enrolled.",
     )
 
@@ -1339,11 +1345,11 @@ class Delivery(models.Model):
         )
         values.pop("selected_email", None)
         if self.email_language:
-            step = self._published_step()
-            if self.arm_id and self.arm_id.id == step.get("experiment", {}).get("b"):
-                step = step["experiment"]
-            if step.get("versions"):
+            if self._email_variant().get("versions"):
                 values["message_language"] = self.email_language
+        attributes = self.profile_id.attributes
+        locale = attributes.get("locale") if isinstance(attributes, dict) else None
+        values["preference_label"] = self._preference_label(values.get("message_language") or locale)
         return values
 
     def _published_step(self):
@@ -1431,6 +1437,9 @@ class Delivery(models.Model):
         eligible = SQL("""
             SELECT id, due, dispatch_rank, wait_deadline <= %s AS expired FROM oducustomer_journey
              WHERE state = 'waiting' AND due <= %s
+               AND NOT EXISTS (SELECT FROM oducustomer_campaign c WHERE c.id=oducustomer_journey.campaign_id
+                               AND (c.state IN ('paused','stopping','stopped','archived')
+                                    OR (c.stop_policy='exit' AND c.stop_at<=statement_timestamp() AT TIME ZONE 'UTC')))
                AND NOT EXISTS (SELECT 1 FROM oducustomer_broadcast b
                     WHERE b.campaign_id=oducustomer_journey.campaign_id AND b.state='paused')
                AND (wait_deadline IS NULL OR wait_deadline > %s
@@ -1530,6 +1539,9 @@ class Delivery(models.Model):
             """
             SELECT d.id FROM oducustomer_delivery d
             WHERE d.state='pending' AND d.due <= %s
+              AND NOT EXISTS (SELECT FROM oducustomer_campaign c WHERE c.id=d.campaign_id
+                              AND (c.state IN ('paused','stopping','stopped','archived')
+                                    OR (c.stop_policy='exit' AND c.stop_at<=statement_timestamp() AT TIME ZONE 'UTC')))
               AND NOT EXISTS (SELECT 1 FROM oducustomer_broadcast b
                                WHERE b.campaign_id=d.campaign_id
                                  AND (b.state='paused' OR b.pace_resume_at > %s
@@ -1586,9 +1598,7 @@ class Delivery(models.Model):
                     **record._email_personalization(),
                     subject=record.subject,
                     body=record._outgoing_body(),
-                    tracking_targets=record.tracker_ids.read(
-                        ["token", "kind", "destination"]
-                    ),
+                    tracking_targets=record.tracker_ids._service_targets(),
                     preferences=self.env.ref("oducustomer.service_config")
                     .sudo()
                     ._public_origin()
@@ -1609,7 +1619,7 @@ class Delivery(models.Model):
         return batch
 
     @api.model
-    def authorize_send(self, delivery_id, claim):
+    def authorize_send(self, delivery_id, claim, pdf_checksum=None):
         self._worker()
         self.flush_model()
         now = fields.Datetime.now()
@@ -1621,10 +1631,12 @@ class Delivery(models.Model):
                         WHERE b.campaign_id=d.campaign_id AND (b.emails_per_minute>0 OR b.daily_ramp) FOR UPDATE),
                       (SELECT s.id FROM oducustomer_smtp_pace s
                         WHERE s.domain=lower(btrim(split_part(d.recipient_email,'@',2)))
-                          AND s.slow_until > %s FOR UPDATE)
+                          AND s.slow_until > %s FOR UPDATE),
+                      (SELECT CASE WHEN c.stop_at<=%s AND c.stop_policy='exit' THEN 'stopping' ELSE c.state END
+                         FROM oducustomer_campaign c WHERE c.id=d.campaign_id FOR SHARE)
                  FROM oducustomer_delivery d
                 WHERE d.id=%s AND d.claim=%s AND d.state='claimed' FOR UPDATE OF d""",
-            [now, delivery_id, claim],
+            [now, now, delivery_id, claim],
         )
         row = self.env.cr.fetchone()
         if not row:
@@ -1632,8 +1644,11 @@ class Delivery(models.Model):
         delivery = self.sudo().browse(delivery_id)
         capped = self.env["oducustomer.broadcast"].sudo().browse(row[1])
         pace = self.env["oducustomer.smtp.pace"].sudo().browse(row[2])
-        if (row[0] == "paused" or (capped and capped.state == "paused")
-                or (pace and pace.next_send > now)):
+        if (
+            row[3] in ("paused", "stopping", "stopped", "archived")
+            or row[0] == "paused" or (capped and capped.state == "paused")
+            or (pace and pace.next_send > now)
+        ):
             delivery.write({"state": "pending", "claim": False, "claimed_at": False})
             return False
         if delivery.journey_id._stop_for_segment_exit(lock=True):
@@ -1660,6 +1675,8 @@ class Delivery(models.Model):
             return False
         if not delivery._authorize_policy(now):
             return False
+        if delivery.pdf_status and not delivery._authorize_pdf(pdf_checksum):
+            return False
         if capped and not capped._reserve_send_slot(now, retry=bool(delivery.smtp_retry_count)):
             delivery.write({"state": "pending", "claim": False, "claimed_at": False})
             return False
@@ -1678,7 +1695,7 @@ class Delivery(models.Model):
         return [
             item["id"]
             for item in claims
-            if self.authorize_send(item["id"], item["claim"])
+            if self.authorize_send(item["id"], item["claim"], item.get("pdf_checksum"))
         ]
 
     def _advance_after_outcome(self, outcome):

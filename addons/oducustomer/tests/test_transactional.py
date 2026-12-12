@@ -1,4 +1,8 @@
-from odoo import Command
+import base64
+import hashlib
+from unittest.mock import patch
+
+from odoo import Command, fields
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import TransactionCase, tagged
 
@@ -21,6 +25,7 @@ class TestTransactional(TransactionCase):
                 group_ids=[Command.set([cls.env.ref(group).id for group in ("base.group_user", *groups)])],
             ))
 
+        cls.publisher = user("transactional-publisher", "oducustomer.group_marketer")
         cls.worker = user("transactional-worker", "oducustomer.group_worker")
         cls.sender = user("transactional-sender", "oducustomer.group_api_sender")
         cls.delivery = cls.env["oducustomer.delivery"].with_user(cls.worker)
@@ -136,3 +141,146 @@ class TestTransactional(TransactionCase):
         self.profile.topic_ids = [Command.clear()]
         self.assertFalse(self.delivery.authorize_send(job["id"], job["claim"]))
         self.assertEqual(self.env["oducustomer.delivery"].browse(job["id"]).state, "skipped")
+
+    def _pdf_template(self, kind="contact"):
+        contact = self.env["res.partner"].create(dict(name="Alex", email=self.profile.email))
+        self.profile.partner_id = contact
+        message = self.message.with_user(self.publisher)
+        message.write(dict(pdf_report=kind, pdf_record_key="source_id"))
+        message.action_publish()
+        self.assertEqual(message.pdf_user_id, self.publisher)
+        self.assertEqual(message.pdf_company_id, self.publisher.company_id)
+        self.assertIn('"source_id": 598', message.request_example)
+        return contact
+
+    def _pdf_send(self, source_id, key="pdf-test"):
+        return self.api.send(**dict(self.body, request_id=key, data={"source_id": source_id}))
+
+    def test_pdf_restricted_to_publishers_document_and_matching_mailbox(self):
+        contact = self._pdf_template()
+        other = self.env["res.partner"].create(dict(name="Someone else", email=self.profile.email))
+        for bad in (other.id, True, None, 2**31, -1, "1", [contact.id], {"id": contact.id}):
+            with self.assertRaises(ValidationError):
+                self._pdf_send(bad)
+        self.assertFalse(self.message.request_ids)
+        with self.assertRaises(UserError):
+            self.message.pdf_record_key = "substitute"
+        contact.email = "other@example.test"
+        with self.assertRaises(ValidationError):
+            self._pdf_send(contact.id)
+        contact.email = self.profile.email
+        self.assertEqual(self._pdf_send(contact.id)["enrolled"], 1)
+        job, = self.delivery.claim_batch()
+        self.assertTrue(job["requires_pdf"])
+        self.assertNotIn("pdf", job)
+        with self.assertRaises(AccessError):
+            self.delivery.with_user(self.sender).prepare_pdf(job["id"], job["claim"])
+        self.assertFalse(self.delivery.prepare_pdf(job["id"], "wrong"))
+        self.assertFalse(self.delivery.authorize_batch([job]))
+        self.profile.partner_id = other
+        self.assertFalse(self.delivery.prepare_pdf(job["id"], job["claim"]))
+        failed = self.message.campaign_id.delivery_ids
+        self.assertEqual((failed.state, failed.pdf_status), ("failed", "failed"))
+        self.assertFalse(failed.attempt_ids)
+
+    def test_pdf_real_rendering_claim_replay_and_smtp_retry(self):
+        reports = self.env["ir.actions.report"]
+        if reports.get_pdf_engine_state(reports._get_pdf_engine()) != "ok":
+            self.skipTest("A working Odoo PDF engine is required.")
+        contact = self._pdf_template()
+        self.assertEqual(self._pdf_send(contact.id), self._pdf_send(contact.id))
+        job, = self.delivery.claim_batch()
+        delivery = self.message.campaign_id.delivery_ids
+        report = self.delivery.prepare_pdf(job["id"], job["claim"])
+        self.assertTrue(report, delivery.detail)
+        binary = base64.b64decode(report["content"], validate=True)
+        self.assertTrue(binary.startswith(b"%PDF-"))
+        self.assertEqual(delivery.pdf_size, len(binary))
+        self.assertEqual(report["filename"], f"contact-{contact.id}.pdf")
+        checksum = hashlib.sha256(binary).hexdigest()
+        self.assertEqual(self.delivery.prepare_pdf(job["id"], job["claim"]), report)
+        self.assertFalse(self.delivery.authorize_send(job["id"], job["claim"], "bad"))
+        with self.assertRaises(AccessError):
+            delivery.with_user(self.publisher).read(["pdf_cache"])
+        self.assertTrue(self.delivery.authorize_send(job["id"], job["claim"], checksum))
+        self.assertFalse(self.delivery.prepare_pdf(job["id"], job["claim"]))
+        self.delivery.finish(job["id"], job["claim"], "failed", smtp_code=451)
+        delivery.due = fields.Datetime.now()
+        retry, = self.delivery.claim_batch()
+        self.assertEqual(retry["message_ref"], job["message_ref"])
+        self.assertNotEqual(retry["claim"], job["claim"])
+        with patch.object(type(reports), "_render_qweb_pdf", side_effect=AssertionError):
+            self.assertEqual(self.delivery.prepare_pdf(retry["id"], retry["claim"]), report)
+        claim = dict(retry, pdf_checksum=checksum)
+        self.assertEqual(self.delivery.authorize_batch([claim, claim]), [delivery.id])
+        self.delivery.finish(retry["id"], retry["claim"], "accepted", smtp_code=250)
+        self.assertEqual(delivery.pdf_status, "attached")
+        self.assertFalse(delivery.sudo().pdf_cache)
+        self.assertFalse(self.delivery.claim_batch())
+        self.assertEqual(self._pdf_send(contact.id)["enrolled"], 1)
+        self.assertFalse(self.delivery.claim_batch())
+
+    def test_pdf_authorization_rechecks_contact_and_clears_bytes(self):
+        contact = self._pdf_template()
+        self._pdf_send(contact.id)
+        job, = self.delivery.claim_batch()
+        binary = b"%PDF-1.6\n%%EOF"
+        with patch.object(type(self.env["ir.actions.report"]), "_render_qweb_pdf", return_value=(binary, "pdf")):
+            self.assertTrue(self.delivery.prepare_pdf(job["id"], job["claim"]))
+        contact.email = "moved@example.test"
+        self.assertFalse(self.delivery.authorize_send(job["id"], job["claim"], hashlib.sha256(binary).hexdigest()))
+        delivery = self.message.campaign_id.delivery_ids
+        self.assertFalse(delivery.sudo().pdf_cache)
+        self.assertFalse(delivery.attempt_ids)
+        self.assertEqual(delivery.pdf_status, "failed")
+
+    def test_pdf_retries_before_smtp_are_bounded(self):
+        contact = self._pdf_template()
+        self._pdf_send(contact.id)
+        with patch.object(type(self.env["ir.actions.report"]), "_render_qweb_pdf", side_effect=UserError("private")):
+            for attempt in range(1, 5):
+                job, = self.delivery.claim_batch()
+                self.assertFalse(self.delivery.prepare_pdf(job["id"], job["claim"]))
+                delivery = self.message.campaign_id.delivery_ids
+                self.assertNotIn("private", delivery.detail)
+                self.assertFalse(delivery.attempt_ids)
+                self.assertEqual(delivery.pdf_failures, attempt)
+                self.assertEqual(delivery.state, "pending" if attempt < 4 else "failed")
+                self.assertFalse(self.delivery.authorize_batch([job]))
+                self.assertFalse(self.delivery.claim_batch())
+                if attempt < 4:
+                    self.assertGreater(delivery.due, fields.Datetime.now())
+                    delivery.due = fields.Datetime.now()
+
+    def test_pdf_no_fallback_to_html_or_oversized_pdf(self):
+        contact = self._pdf_template()
+        for key, rendered in (
+            ("html", (b"<main>secret</main>", "html")),
+            ("oversize", (b"%PDF-1.6" + b"x" * (2 * 1024 * 1024) + b"%%EOF", "pdf")),
+        ):
+            self._pdf_send(contact.id, key)
+            job, = self.delivery.claim_batch()
+            with patch.object(type(self.env["ir.actions.report"]), "_render_qweb_pdf", return_value=rendered):
+                self.assertFalse(self.delivery.prepare_pdf(job["id"], job["claim"]))
+            delivery = self.env["oducustomer.delivery"].browse(job["id"])
+            self.assertEqual(delivery.pdf_status, "failed")
+            self.assertFalse(delivery.sudo().pdf_cache)
+            self.assertFalse(self.delivery.authorize_batch([job]))
+
+    def test_pdf_rejects_untrusted_configuration_and_revoked_publisher(self):
+        message = self.message.with_user(self.publisher)
+        with self.assertRaises(ValidationError):
+            message.write(dict(pdf_report="contact", pdf_record_key="order.id"))
+        with self.assertRaises(UserError):
+            message.pdf_user_id = self.sender
+        message.pdf_report = "contact"
+        with self.assertRaises(AccessError):
+            message.with_user(1).action_publish()
+        contact = self._pdf_template()
+        self._pdf_send(contact.id)
+        job, = self.delivery.claim_batch()
+        self.publisher.group_ids = [Command.unlink(self.env.ref("oducustomer.group_marketer").id)]
+        with patch.object(type(self.env["ir.actions.report"]), "_render_qweb_pdf") as renderer:
+            self.assertFalse(self.delivery.prepare_pdf(job["id"], job["claim"]))
+            renderer.assert_not_called()
+        self.assertEqual(self.message.campaign_id.delivery_ids.pdf_status, "failed")

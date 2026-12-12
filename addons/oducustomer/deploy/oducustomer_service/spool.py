@@ -12,13 +12,13 @@ import uuid
 
 from aiohttp import web
 
+from signup import SignupStore, SCHEMA
+from identify_contract import fingerprint
+
 LOG = logging.getLogger("oducustomer_service")
 PIXEL = bytes.fromhex(
     "47494638396101000100800000000000ffffff21f90401000000002c00000000010001000002024401003b"
 )
-
-
-from signup import SignupStore, SCHEMA
 
 
 class Store(SignupStore):
@@ -27,7 +27,12 @@ class Store(SignupStore):
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("PRAGMA synchronous=FULL")
         self.db.executescript(SCHEMA)
+        if not any(row[1] == "language" for row in self.db.execute("PRAGMA table_info(signup)")):
+            self.db.execute("ALTER TABLE signup ADD COLUMN language TEXT NOT NULL DEFAULT 'en'")
         self.db.executescript("""
+            CREATE TABLE IF NOT EXISTS identify_keys(
+                actor TEXT NOT NULL, request_key TEXT NOT NULL, digest TEXT NOT NULL,
+                PRIMARY KEY(actor,request_key));
             CREATE TABLE IF NOT EXISTS ingress(
                 receipt TEXT PRIMARY KEY, actor TEXT NOT NULL, scope TEXT NOT NULL, request_key TEXT NOT NULL,
                 body TEXT NOT NULL, received TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'queued',
@@ -56,6 +61,13 @@ class Store(SignupStore):
             body, separators=(",", ":"), sort_keys=True, allow_nan=False
         )
         with self.db:
+            if scope == "identify":
+                digest = fingerprint(body)
+                prior = self.db.execute(
+                    "SELECT digest FROM identify_keys WHERE actor=? AND request_key=?", (actor, key)
+                ).fetchone()
+                if prior and prior[0] != digest:
+                    return 409, None
             row = self.db.execute(
                 "SELECT receipt,body FROM ingress WHERE actor=? AND scope=? AND request_key=?",
                 (actor, scope, key),
@@ -63,7 +75,8 @@ class Store(SignupStore):
             if row:
                 if row[1] != payload:
                     return 409, None
-                return 200, self.receipt(actor, row[0])
+                receipt = self.receipt(actor, row[0])
+                return (409, None) if receipt["status"] == "conflict" else (200, receipt)
             if (
                 self.db.execute(
                     "SELECT count(*) FROM ingress WHERE status='queued'"
@@ -71,6 +84,11 @@ class Store(SignupStore):
                 >= 10000
             ):
                 return 503, None
+            if scope == "identify":
+                self.db.execute(
+                    "INSERT OR IGNORE INTO identify_keys(actor,request_key,digest) VALUES(?,?,?)",
+                    (actor, key, digest),
+                )
             receipt = uuid.uuid4().hex
             received = (
                 datetime.now(timezone.utc)

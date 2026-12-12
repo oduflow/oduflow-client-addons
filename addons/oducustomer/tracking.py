@@ -2,7 +2,7 @@ import secrets
 from functools import lru_cache
 from html import escape
 from html.parser import HTMLParser
-from urllib.parse import urlsplit
+from urllib.parse import unquote_plus, urlencode, urlsplit
 
 
 from odoo import fields, models
@@ -65,12 +65,37 @@ def _compile_links(body):
 _cached_links = lru_cache(maxsize=64)(_compile_links)
 
 
-def _email_parts(body, tracking):
+def _tag_url(url, rules):
+    """Preserve existing values, order, escaping and fragments including signed queries."""
+    if not url or not rules.get("tags") or url in rules.get("direct", ()):
+        return url
+    base, fragment, anchor = url.partition("#")
+    query = base.partition("?")[2]
+    existing = {unquote_plus(x.partition("=")[0]).lower() for x in query.split("&")}
+    extra = urlencode(
+        [(k, v) for k, v in sorted(rules["tags"].items()) if k not in existing]
+    )
+    if not extra:
+        return url
+    sep = ("&" if query and not query.endswith("&") else "") if "?" in base else "?"
+    return base + sep + extra + fragment + anchor
+
+
+def _email_parts(body, tracking, rules=None):
+    rules = rules or {}
     parts = (
         (_cached_links(body) if len(body) <= 65536 else _compile_links(body))
-        if tracking["click"]
+        if tracking["click"] or rules.get("tags")
         else (body,)
     )
+    if rules:
+        direct = set(rules.get("direct", ()))
+        parts = tuple(
+            escape(_tag_url(part[1], rules), quote=True)
+            if isinstance(part, tuple) and (not tracking["click"] or part[1] in direct)
+            else part
+            for part in parts
+        )
     if tracking["open"]:
         parts += ('<img src="', ("open", ""), '" width="1" height="1" alt="">')
     return parts
@@ -121,26 +146,38 @@ class Delivery(models.Model):
 
     def _outgoing_body(self):
         self.ensure_one()
-        if not self.campaign_id.track_engagement:
-            return self.body
+        rules = self._email_variant().get("link_rules", {})
         # Older revisions and standalone deliveries inherit the campaign switch.
-        tracking = self._published_step().get("tracking", {"open": True, "click": True})
-        if not any(tracking.values()):
+        tracking = (
+            self._published_step().get("tracking", {"open": True, "click": True})
+            if self.campaign_id.track_engagement
+            else {"open": False, "click": False}
+        )
+        if not any(tracking.values()) and not rules.get("tags"):
             return self.body
         # Claims hold the delivery row lock. Reuse targets across lease recovery.
         trackers = {(t.kind, t.destination or ""): t for t in self.tracker_ids}
+        parts = _email_parts(str(self.body or ""), tracking, rules)
+        if not any(isinstance(p, tuple) for p in parts):
+            return "".join(parts)
         base = (
             self.env.ref("oducustomer.service_config").sudo()._public_origin()
             + "/oducustomer/track/"
         )
-        parts = _email_parts(str(self.body or ""), tracking)
         missing = dict.fromkeys(
             part for part in parts if isinstance(part, tuple) and part not in trackers
         )
         if missing:
             records = self.env["oducustomer.tracker"].create(
                 [
-                    {"delivery_id": self.id, "kind": kind, "destination": destination}
+                    {
+                        "delivery_id": self.id,
+                        "kind": kind,
+                        "destination": destination,
+                        "redirect_url": _tag_url(destination, rules)
+                        if rules.get("tags") and destination
+                        else False,
+                    }
                     for kind, destination in missing
                 ]
             )
@@ -166,6 +203,14 @@ class Tracker(models.Model):
     )
     kind = fields.Selection([("open", "Open"), ("click", "Click")], required=True)
     destination = fields.Char()
+    redirect_url = fields.Char(string="Tagged destination", readonly=True, copy=False)
+
+    def _service_targets(self):
+        rows = self.read(["token", "kind", "destination", "redirect_url"])
+        for row in rows:
+            row["destination"] = row.pop("redirect_url") or row["destination"]
+        return rows
+
     token = fields.Char(
         default=lambda self: secrets.token_urlsafe(32),
         required=True,

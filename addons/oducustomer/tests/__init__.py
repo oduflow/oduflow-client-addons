@@ -5,3 +5,11 @@ from . import test_broadcast_volume
 from . import test_smart_segment
 from . import test_transactional
 from . import test_design_studio
+from . import test_email_review
+from . import test_public_languages
+from . import test_object_trigger
+from . import test_revenue
+from . import test_recurrence
+from . import test_people_csv
+from . import test_identify
+from . import test_one_click

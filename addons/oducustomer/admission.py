@@ -320,6 +320,9 @@ class Delivery(models.Model):
                  FROM oducustomer_admission_page p
                  LEFT JOIN oducustomer_broadcast b ON b.campaign_id=p.campaign_id
                 WHERE b.state IS DISTINCT FROM 'paused'
+                  AND NOT EXISTS (SELECT FROM oducustomer_campaign c WHERE c.id=p.campaign_id
+                                  AND (c.state IN ('paused','stopping','stopped','archived')
+                                    OR (c.stop_policy='exit' AND c.stop_at<=statement_timestamp() AT TIME ZONE 'UTC')))
                   AND (p.ab_group IS DISTINCT FROM 'rest' OR b.ab_winner IS NOT NULL)
                 ORDER BY p.dispatch_rank,p.id LIMIT 1 FOR UPDATE OF p SKIP LOCKED"""
         )
@@ -340,9 +343,9 @@ class Delivery(models.Model):
         now = fields.Datetime.now()
         cr.execute(
             """SELECT id FROM oducustomer_campaign WHERE state='running' AND trigger='date'
-                   AND starts_at<=%s AND (scan_due IS NULL OR scan_due<=%s)
+                   AND (stop_at IS NULL OR stop_at > %s) AND starts_at<=%s AND (scan_due IS NULL OR scan_due<=%s)
                  ORDER BY scan_due NULLS FIRST,id LIMIT 1 FOR UPDATE SKIP LOCKED""",
-            [now, now],
+            [now, now, now],
         )
         date_campaign = cr.fetchone()
         if date_campaign:
@@ -362,6 +365,7 @@ class Delivery(models.Model):
         active = campaigns.search(
             [
                 ("state", "=", "running"),
+                "|", ("stop_at", "=", False), ("stop_at", ">", fields.Datetime.now()),
                 ("trigger", "=", "segment"),
                 ("segment_frequency", "=", "once"),
                 ("exit_on_segment_leave", "=", False),
@@ -393,10 +397,10 @@ class Delivery(models.Model):
         cr.execute(
             """
             SELECT id,coalesce(scan_after,0) FROM oducustomer_campaign
-            WHERE state='running' AND trigger='segment' AND (scan_due IS NULL OR scan_due<=%s)
+            WHERE state='running' AND trigger='segment' AND (stop_at IS NULL OR stop_at>%s) AND (scan_due IS NULL OR scan_due<=%s)
             ORDER BY scan_due NULLS FIRST,id LIMIT 1 FOR UPDATE SKIP LOCKED
         """,
-            [now],
+            [now, now],
         )
         row = cr.fetchone()
         if not row:

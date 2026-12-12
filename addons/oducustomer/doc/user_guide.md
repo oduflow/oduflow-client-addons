@@ -2,7 +2,7 @@
 
 ## Audience and consent
 
-In OduCustomer → People, add a profile with a unique external ID and an email address. Turn on Email consent only for an opted-in recipient. Choose topics when applicable. For repeated CSV imports, map the same Odoo External ID on every import so Odoo updates the record. The profile's business identifier is also unique. In Activity, choose Consent to see changes to the email flag and topics.
+In OduCustomer → People, add a profile with a unique external ID and an email address. Turn on Email consent only for an opted-in recipient. Choose topics when applicable. In Odoo’s standard import, reuse the record’s Odoo External ID. The dedicated Import CSV wizard matches the profile’s business identifier instead. In Activity, choose Consent to see changes to the email flag and topics.
 
 In Segments, choose manual members or a dynamic rule. Dynamic segments combine email suffix, event and additional profile conditions. Preview audience opens the current subscribed selection. A campaign with a topic also checks topic consent before delivery.
 
@@ -448,7 +448,7 @@ Use `{{profile.city}}` for a contact attribute and `{{data.reference}}` for requ
 
 ## Transactional emails
 
-Open OduCustomer → Transactional emails and create a message. Choose an email template and give it a unique, case-sensitive key such as `order.confirmed`. Add a required subscription topic if needed. Use `{{data.order}}` in the subject or body to show the order number supplied by the calling application. API requests shows a sample using your key.
+Open OduCustomer → Email → Transactional emails and create a message. Choose an email template and give it a unique, case-sensitive key such as `order.confirmed`. Add a required subscription topic if needed. Use `{{data.order}}` in the subject or body to show the order number supplied by the calling application. API requests shows a sample using your key.
 
 Choose Publish to freeze the message, including its language variants and design blocks. Each request targets one subscribed profile. Transactional emails take priority over marketing messages and do not count toward global marketing limits. Check API requests for enrollment and Delivery log for the sending outcome. An enrollment count of zero means the profile did not qualify.
 
@@ -459,3 +459,75 @@ Pause stops new requests. Messages already enrolled can still be sent. Resume us
 Choose **Send Priority** before scheduling a campaign or on the **Recipients** tab of a broadcast. Transactional requests go first, then high, normal and low priority marketing emails. Priority applies to work ready for selection. It cannot interrupt messages already handed to the service.
 
 In **Delivery log**, filter by **Waiting for a marketing slot**. Open an email to compare **Due** with the **Frequency wait deadline**. If the limit leaves no time before the deadline, the email is skipped and the journey continues. No SMTP attempt is recorded for waiting or skipping. The **Size history** chart in Segments compares subscribers with the rest of the membership on the current page, oldest first.
+
+## Prepare and check an email
+
+Open **Library → Email templates**. The Library also holds snippets, design blocks, brand styles and collections. Use **Email** for recurring newsletters, transactional messages and the delivery log. **Forms and data** groups signup forms, topics and Data Index.
+
+1. Choose **Library → Snippets** to save a short text with a unique key. Copy a token such as `{{snippet.support_hours}}` into the subject, inbox preview or body. Keep snippets to plain text. Editing a snippet changes drafts and future publications. Published copies retain their original wording.
+2. Fill in the inbox preview below the subject. Each translation can have its own preview. In **Sending**, set a sender name, From and Reply-To and request a plain-text alternative if needed. Addresses must belong to `example.test` or its subdomains.
+3. In **Links**, optionally enable UTM parameters and name the campaign. Check **Final destinations**. Parameters already in the link win. UTM tags work with click tracking on or off. Put signed or private links in **Direct links**, one exact original address per line. Those links bypass both rewriting and click tracking. Use the original URL in conditions and reports.
+4. Open **Review**, enter expected languages such as `en, pl, ru` and choose a profile or journey in Preview. Review checks each language and both outcomes of conditional content. Fix errors before publishing. Warnings flag missing translations or sample data, long messages and missing image descriptions. It checks address syntax without opening the links. Send a test to a subscribed test profile and inspect the result in Mailpit.
+
+## Control a published campaign
+
+Use **Pause** to hold new entries and queued work. Wait deadlines keep running. A send already authorized for SMTP may finish. **Resume** makes overdue work eligible again. Events that occur during the pause do not replay as new entries. Leaving a segment can still end a journey.
+
+Set a scheduled stop on a draft or choose **Stop campaign** after publication. **Finish current journeys** closes admissions and allows existing participants to continue, including when paused. Review any messages awaiting approval. **Exit immediately** also cancels pending work in batches. Cancel a scheduled stop before the deadline or interrupt a campaign that is finishing.
+
+Open **Status history** to see who changed the schedule or state. Archive a stopped campaign to remove it from the default list. Restoring it keeps it stopped. **New revision** opens a separate draft with the workflow connections and current template references. Review and schedule it separately. The original campaign and its participants stay in place.
+
+## Import and export people
+
+1. In **People**, choose **Import CSV**. Upload a UTF-8 file with a header. Choose whether to create profiles, update existing ones or do both. Optionally add matching profiles to a manual segment. Changes to subscribed profiles can trigger active campaigns.
+2. Select **Match columns**. Map the profile’s business identifier to **External ID**. This wizard uses `external_id` as the match key. New profiles also need `name` and `email`. Use `attribute.city` for text or `json.points` for a number. You can also map custom headings or ignore columns. Empty cells keep existing values.
+3. Choose **Preview import**. Check totals and download **Row errors** if needed. Repeated identifiers, repeated email addresses, conflicts with another profile and attempts to change an existing address are rejected. **Edit mapping** lets you revise and preview again. Choose **Import profiles** or confirm **Import valid rows** to skip rejected rows.
+4. For an export, select people and choose **Export CSV**, or choose a segment or all profiles in the wizard. Optionally exclude a segment, limit the file to subscribers and enter comma-separated attribute keys. Click **Prepare CSV** and download the file.
+
+New profiles start unsubscribed. Imports leave existing consent, topics and email addresses unchanged. A subscription column in an exported file is for reference only.
+
+## Review profiles updated by an integration
+
+In **People**, find the person by external ID and open **Attributes**. **Recent attribute changes** shows which values the integration changed. An update to `plan` leaves other attributes in place. A new profile starts without email consent. Existing email addresses, consent and topic choices stay unchanged. If an expected change is missing, give the administrator the request ID so they can check its receipt.
+
+## Start a journey from an Odoo record
+
+1. Choose **Odoo record or relationship** in a campaign. Select a model, segment and related contact. Only subscribed profiles in the segment linked to that Odoo contact can enter. A required topic also applies.
+2. Choose creation, update, relationship addition or removal, or a record date. For updates, leave the watched field empty for any listed property or choose a field and optional previous and new values. For example, watch sales order `state` changing to `sale` for confirmation or `cancel` for cancellation. For a paid customer invoice, watch `payment_state` changing to `paid`. A contact relationship tracks its parent company. Removing a relationship uses the former contact.
+3. For a date, choose the field, time zone and how many calendar days before or after it to start. Choose whether a contact enters once, once per record or for each matching change or date. Enable **Exit when the record stops matching** to end a waiting journey if the watched value changes again or the entry rules stop matching.
+4. In **Entry filter**, use a listed property such as `amount_total` or test an earlier value with `previous_state`. **Preview record trigger** in the campaign or designer samples current values without starting a journey. It cannot reconstruct previous values. Check the source ID and saved data in the participant path.
+5. In **Additional shared fields**, enter the names that may be shared with the marketing team, such as `amount_total`. The ID, name and watched field or relationship are included automatically. On reassignment use a relationship trigger. The incoming contact receives no previous values from the former contact. Use `{{journey.object_name}}` for the order number and `{{journey.object_amount_total|money}}` for the saved total. Branch on a journey attribute such as `object_previous_state`. To fetch the current items from that same order, add **Query Objects**, choose sales orders and enable **Use the order that started this journey**. Select the total and include the items. Preview with the contact and order ID.
+
+## Measure conversions and revenue
+
+1. Open **Goals** in a campaign or **Goal** in a broadcast. Choose a conversion event such as `order.paid`, the window in days and when it starts. Open and click windows require tracking. Optional event properties narrow the goal to matching purchases. A campaign goal covers all email steps and leaves step goals and exit rules unchanged.
+2. Enter a contact target, an amount property such as `amount`, or both. For revenue, choose the currency property, usually `currency`, the goal currency and an optional target. For example, with `USD` selected, an event containing `{"amount": 125.50, "currency": "USD"}` adds 125.50. Missing or invalid amounts and other currencies count as conversions with no revenue.
+3. After sending, open **Goals** or the broadcast’s **Results**. The report counts distinct converted contacts among contacts with an accepted email. Every matching event contributes once per campaign, to the latest eligible email and its variant. A returning buyer can appear in several rows. Use the campaign total for distinct contacts.
+4. Choose **View attributed events** to see the credited step, variant and amount. Filter by revenue status to investigate exclusions. Open the recorded event to check its data or select **View contact** for the profile.
+
+## Recurring newsletters
+
+Open **Recurring newsletters** and select a template, segment and optional subscription topic. Choose a daily, weekly or monthly interval, a start date and an optional inclusive end date. For a fortnightly newsletter choose Weekly, enter `2` and select the weekdays. Weeks begin on Monday. Short months use their last day when needed.
+
+Enter the local send time and time zone. Review the upcoming dates and delivery limits, then choose **Start newsletter**. Each issue uses the current template and selects eligible subscribers when its broadcast starts. **Issue history** opens each broadcast and shows skipped dates or publication problems.
+
+Pause before editing. Resuming starts with the next future date. Ending a schedule is permanent. Existing broadcasts continue independently. To stop an existing issue, pause that broadcast separately.
+
+## Attach an Odoo report to a transactional email
+
+1. Link the recipient’s profile to the Odoo contact on the document. Their email addresses must match.
+2. On a draft **Transactional email**, open **PDF attachment**. Choose **Contact details**, a quotation or sales order, or a posted customer invoice or credit note. Leave the report blank for an email without a PDF.
+3. Keep the default key `report_id` or enter the top-level key your application sends in `data`. Check the example on **API requests** and publish. Supply the numeric Odoo record ID for each message. For contact details, use the linked contact’s ID.
+4. Open **Delivery log** to see the attachment status, filename, size and any rendering failures. A required PDF must be ready before the email can be sent. **PDF attached** means the mail server accepted the message with the file.
+
+## Signup forms and email preferences in several languages
+
+In **Signup forms**, save the form and use the language button on each field to translate the title, introduction, visible field labels, header and footer. Translate topic names in **Subscription topics**. Open **Design**, choose **Preview language** and check the saved wording. For a published form, **Copy language link** gives you a link such as `?lang=pl`. Add tracking tags with `&utm_source=summer` if you mapped that parameter.
+
+A link can select the language. Otherwise preferences use the contact’s `locale` when available, followed by browser languages and English. Anonymous signup starts with the browser language. Switching languages keeps typed answers and checkbox choices. It sends no email and saves no consent.
+
+The confirmation email, review and result use the language chosen at signup. Confirming fills a missing contact locale. An existing locale stays in place unless a mapped field explicitly supplies a new value. The preferences page saves changes only when the recipient chooses **Save preferences**. In **People**, public consent changes show the language used for that decision.
+
+## Unsubscribe from a marketing email
+
+A mail app may offer an unsubscribe action above a marketing message. Using it turns off email for the contact and preserves the selected topics. Use **Email preferences** inside the message to review topics or subscribe again. A repeated request from an older message cannot undo newer consent choices. Transactional messages and signup confirmations omit the one-click action.

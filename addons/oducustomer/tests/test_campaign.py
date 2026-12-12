@@ -87,6 +87,98 @@ class TestEmailCampaign(TransactionCase):
             graph = campaign.workflow_graph()
         return graph
 
+    def _stop_automation(self, campaign, policy, at=None):
+        self.env["oducustomer.stop.campaign"].create(dict(
+            campaign_id=campaign.id, policy=policy,
+            timing="later" if at else "now", stop_at=at,
+        )).action_confirm()
+
+    def _automation_tick(self):
+        self.env.flush_all()
+        return self.delivery.sudo()._control_tick()
+
+    def test_automation_pause_after_claim_and_stop_while_sending(self):
+        c = self.campaign([self.email(), self.email()])
+        c.action_schedule()
+        (job,) = self.delivery.claim_batch()
+        with self.assertRaises(AccessError):
+            c.with_user(self.user).action_pause_automation()
+        c.action_pause_automation()
+        with self.assertRaises(UserError):
+            c.write({"name": "Modified"})
+        self.assertFalse(self.delivery.authorize_send(job["id"], job["claim"]))
+        self.assertFalse(self.delivery.claim_batch())
+        c.action_resume_automation()
+        (second,) = self.delivery.claim_batch()
+        self.assertNotEqual(second["claim"], job["claim"])
+        self.assertTrue(self.delivery.authorize_send(second["id"], second["claim"]))
+        self._stop_automation(c, "exit")
+        self.assertTrue(self._automation_tick())
+        self.delivery.finish(second["id"], second["claim"], "accepted")
+        self.assertEqual(c.journey_ids.state, "exit")
+        self.assertEqual(c.delivery_ids.state, "accepted")
+        self.assertTrue(self._automation_tick())
+        self.assertEqual(c.state, "stopped")
+        self.assertFalse(self.delivery.claim_batch())
+        c.action_archive_automation()
+        draft = self.env[c._name].browse(c.action_new_revision()["res_id"])
+        self.assertEqual((draft.state, len(draft.step_ids)), ("draft", 2))
+        self.assertFalse(draft.journey_ids or draft.control_ids or draft.revision)
+        c.action_restore_automation()
+        self.assertEqual(c.state, "stopped")
+        self.assertEqual(c.control_ids.sorted("id").mapped("operation"),
+                         ["publish", "pause", "resume", "exit", "complete", "archive", "restore"])
+
+    def test_automation_finish_pending_journeys_and_close_entries(self):
+        c = self.campaign(trigger="event", trigger_event="started", event_frequency="each_event")
+        c.action_schedule()
+        self.env["oducustomer.event"].track(self.profile.external_id, "auto-1", "started")
+        self._stop_automation(c, "finish")
+        self.env["oducustomer.event"].track(self.profile.external_id, "auto-2", "started")
+        self.assertEqual(c.state, "finishing")
+        self.assertEqual(len(c.journey_ids), 1)
+        self.assertFalse(self._automation_tick())
+        (job,) = self.delivery.claim_batch()
+        self.assertTrue(self.delivery.authorize_send(job["id"], job["claim"]))
+        self.delivery.finish(job["id"], job["claim"], "accepted")
+        self.delivery.claim_batch()
+        self.assertTrue(self._automation_tick())
+        self.assertEqual(c.state, "stopped")
+        self.assertEqual(c.journey_ids.state, "done")
+
+    def test_automation_deadline_closes_admissions_before_tick(self):
+        now = fields.Datetime.now()
+        c = self.campaign(trigger="event", trigger_event="started", event_frequency="each_event",
+                          stop_at=now + timedelta(hours=1))
+        c.action_schedule()
+        self.env["oducustomer.event"].track(self.profile.external_id, "auto-before", "started")
+        with patch.object(fields.Datetime, "now", return_value=now + timedelta(hours=2)):
+            self.env["oducustomer.event"].track(self.profile.external_id, "auto-after", "started")
+            self.assertEqual(len(c.journey_ids), 1)
+            with self.assertRaises(UserError):
+                self._stop_automation(c, "finish", now + timedelta(hours=3))
+            self.assertTrue(self._automation_tick())
+            self.assertEqual(c.state, "finishing")
+
+    def test_automation_stop_deadline_cancels_claim_before_tick(self):
+        now = fields.Datetime.now()
+        c = self.campaign(starts_at=now - timedelta(hours=1))
+        c.action_schedule()
+        (job,) = self.delivery.claim_batch()
+        self._stop_automation(c, "finish", now + timedelta(hours=1))
+        c.action_cancel_stop()
+        self.assertFalse(c.stop_at)
+        self._stop_automation(c, "exit", now + timedelta(hours=1))
+        with patch.object(fields.Datetime, "now", return_value=now + timedelta(hours=2)):
+            self.assertFalse(self.delivery.authorize_send(job["id"], job["claim"]))
+            self.assertTrue(self._automation_tick())
+            self.assertEqual(c.state, "stopping")
+            self.assertTrue(self._automation_tick())
+            self.assertTrue(self._automation_tick())
+        self.assertEqual(c.journey_ids.exit_reason, "stopped")
+        self.assertEqual(c.delivery_ids.state, "skipped")
+        self.assertEqual(c.state, "stopped")
+
     def test_exact_click_rules_freeze_and_deadline(self):
         good = "https://shop.example.test/p?sku=A"
         other = "https://shop.example.test/p?sku=B"
@@ -2179,6 +2271,33 @@ class TestEmailCampaign(TransactionCase):
         )
         self.assertEqual(len(campaign.arm_ids), 2)
 
+    def test_direct_and_tagged_links_keep_the_report_key(self):
+        shop = "https://shop.example.test/p?utm_source=old&sku=AB%2FC#buy"
+        direct = "https://shop.example.test/signed?token=ABC"
+        self.template.write(dict(
+            body=f'<p><a href="{shop}">Shop</a><a href="{direct}">Account</a></p>',
+            tag_links=True, utm_campaign="May sale", direct_urls=direct,
+        ))
+        tagged = "https://shop.example.test/p?utm_source=old&sku=AB%2FC&utm_campaign=May+sale&utm_medium=email#buy"
+        self.assertIn(tagged, self.template.link_preview)
+        self.assertEqual([p[1] for p in self.template._tracking_parts() if isinstance(p, tuple)], [shop])
+        c = self.campaign()
+        c.action_schedule()
+        self.template.utm_campaign = "Changed"
+        self.template.direct_urls = False
+        (job,) = self.delivery.claim_batch()
+        self.assertIn(direct, job["body"])
+        self.assertNotIn("utm_campaign", job["body"])
+        (target,) = [t for t in job["tracking_targets"] if t["kind"] == "click"]
+        self.assertEqual(target["destination"], tagged)
+        self.assertIn(target, self.delivery.tracking_targets(target["id"] - 1))
+        self.assertEqual(c.delivery_ids.tracker_ids.filtered(lambda t: t.kind == "click").destination, shop)
+        c2 = self.campaign(track_engagement=False)
+        c2.action_schedule()
+        (other,) = self.delivery.claim_batch()
+        self.assertFalse(other["tracking_targets"])
+        self.assertIn(tagged.replace("May+sale", "Changed"), unescape(other["body"]))
+
     def test_batched_tracking_replay_and_event_time(self):
         from uuid import uuid4
 
@@ -3727,6 +3846,24 @@ class TestEmailCampaign(TransactionCase):
         )
         summary.payload = {"exits": {"1": 1}}
         self.assertIsNone(campaign.workflow_graph()["nodes"][0]["exit_reasons"])
+
+    def test_exit_segment_during_pause_and_drain(self):
+        paused = self.campaign(trigger="segment", exit_on_segment_leave=True)
+        finishing = self.campaign(trigger="segment", exit_on_segment_leave=True)
+        for c in (paused, finishing):
+            c.action_schedule()
+        jobs = self.delivery.claim_batch(include_progress=True)["jobs"]
+        self.assertEqual(len(jobs), 2)
+        paused.action_pause_automation()
+        self._stop_automation(finishing, "finish")
+        self.segment.write({"profile_ids": [Command.unlink(self.profile.id)]})
+        self.segment.write({"profile_ids": [Command.link(self.profile.id)]})
+        paused.action_resume_automation()
+        for job in jobs:
+            self.assertFalse(self.delivery.authorize_send(job["id"], job["claim"]))
+        for c in (paused, finishing):
+            self.assertEqual(c.journey_ids.exit_reason, "segment")
+            self.assertEqual(c.delivery_ids.state, "skipped")
 
     def test_segment_exit_claim_draft_and_authorized_receipt(self):
         def publish(mode):

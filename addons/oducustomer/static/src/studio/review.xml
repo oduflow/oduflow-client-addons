@@ -1,0 +1,31 @@
+<templates xml:space="preserve">
+    <t t-name="oducustomer.EmailReview">
+        <div t-if="this.report" class="oc_email_review">
+            <t t-set="report" t-value="this.report"/>
+            <div role="status" class="alert rounded p-3 mb-3 d-flex align-items-center gap-3 flex-wrap"
+                 t-att-class="report.errors ? 'alert-danger' : 'alert-success'">
+                <h4 t-if="report.errors" class="mb-0 me-auto">Fix errors before publishing</h4>
+                <h4 t-else="" class="mb-0 me-auto">No blocking issues</h4>
+                <span>Errors <strong t-out="report.errors"/></span>
+                <span>Warnings <strong t-out="report.issues.length - report.errors"/></span>
+            </div>
+            <div class="d-flex gap-4 flex-wrap py-2 mb-2">
+                <span>Languages <strong t-out="report.languages"/></span>
+                <span>Variables <strong t-out="report.variables"/></span>
+                <span>Links <strong t-out="report.links"/></span>
+                <span>Images <strong t-out="report.images"/></span>
+            </div>
+            <div class="border-top py-2 d-flex gap-3 align-items-start flex-wrap"
+                 t-foreach="report.issues" t-as="issue" t-key="issue_index">
+                <span t-if="issue.error" class="badge text-bg-danger">Error</span>
+                <span t-else="" class="badge text-bg-warning">Warning</span>
+                <span t-if="issue.language" class="fw-semibold text-uppercase" t-out="issue.language"/>
+                <span class="text-muted" t-out="issue.location"/>
+                <div class="flex-grow-1 text-break">
+                    <span t-out="issue.message"/>
+                    <code t-if="issue.value" class="d-block mt-1" t-out="issue.value"/>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

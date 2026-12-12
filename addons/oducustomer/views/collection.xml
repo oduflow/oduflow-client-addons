@@ -18,5 +18,5 @@
         <field name="name">Collections</field><field name="res_model">oducustomer.collection</field>
         <field name="view_mode">list,form</field>
     </record>
-    <menuitem id="menu_collection" name="Collections" parent="menu_customer" action="action_collection" sequence="9"/>
+    <menuitem id="menu_collection" name="Collections" parent="menu_library" action="action_collection" sequence="5"/>
 </odoo>

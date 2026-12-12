@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=e8a810c26314 lang=pl -->
+<!-- i18n source=admin_guide.md sha=eadf1594fc17 lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw publiczny adres HTTPS usługi w Email service. Wszystkie odnośniki modułu przeznaczone dla odbiorców korzystają z tego adresu. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -195,3 +195,56 @@ Kod HTTP 202 potwierdza dodanie do kolejki. Sprawdzaj adres z nagłówka `Locati
 W ustawieniach **Usługi pocztowej** określ limity na kontakt w ciągu ostatnich 24 godzin i siedmiu dni oraz minimalny odstęp w minutach. Zero wyłącza daną regułę. Domyślnie wszystkie trzy wartości wynoszą zero. Na przykład wartości 1, 3 i 480 dopuszczają jedną wiadomość w ciągu dowolnych 24 godzin i trzy w tygodniu przy odstępie co najmniej ośmiu godzin. Osiągnięcie limitu danego kroku nadal powoduje pominięcie wiadomości.
 
 Wybierz natychmiastowe pominięcie lub oczekiwanie na możliwość wysyłki. Maksymalny czas oczekiwania wynosi domyślnie 48 godzin od pierwszego odroczenia. Zmiany obowiązują przy kolejnej autoryzacji i nie przyspieszają już odroczonych wysyłek. Wiadomości transakcyjne nie zużywają limitu marketingowego i nie czekają na jego zwolnienie. Nadal obowiązują zgody, subskrypcje tematów i ograniczenia transportowe.
+
+## Publikacja, linki i zarządzanie kampaniami
+
+Grupa Customer Marketing zarządza wspólną biblioteką fragmentów, publikacją szablonów i stanem kampanii. Nie umieszczaj sekretów we fragmentach, adresach, parametrach ani udostępnionych polach. Marketing korzysta ze wspólnej przestrzeni w tej bazie. Przy wyzwalaczu rekordu autor publikacji udostępnia identyfikator źródła, nazwę, śledzone pole lub relację oraz jawnie dodane pola, w tym wcześniejsze wartości dla tego samego odbiorcy. Przed publikacją potwierdź zgodę na udostępnienie tych danych. Zachowaj dostęp autora do firmy i rekordów źródłowych.
+
+Najpierw zaktualizuj Odoo, następnie obraz usługi. Zachowaj prywatny klucz RPC, publiczny adres HTTPS usługi, wolumin śledzenia i trasę Mailpit. Usługa sprawdza zatrzymania w zwykłym cyklu przyjmowania uczestników. Jeśli kampania nadal kończy ścieżki, sprawdź historię statusów, oczekujące zatwierdzenia i niepewne wyniki SMTP. Przed ponowieniem sprawdź wynik poprzedniej próby.
+
+Podgląd linków i kontrola wiadomości działają lokalnie. Żaden ekran nie sprawdza dostępności zewnętrznych usług. Wyłącz podpisane adresy z modyfikacji. Twórz wspólną kopię katalogu SQLite i Odoo, aby zachować przekierowania, parametry i historię pomiarów.
+
+## Uprawnienia i limity plików CSV z kontaktami
+
+Użytkownicy grupy Customer Marketing mogą importować do 1000 wierszy danych i 32 kolumn w pliku o rozmiarze do 2 MiB. Użyj kodowania UTF-8 i oddziel wartości przecinkami, średnikami lub tabulatorami. Nadaj każdej kolumnie unikalny nagłówek. Kreator przyjmuje tekst i pojedyncze wartości JSON. Nie umieszczaj poufnych danych w pliku źródłowym, nawet w pomijanych kolumnach. Każdy użytkownik ma dostęp wyłącznie do własnych plików tymczasowych i mapowań kolumn.
+
+Eksport wymaga również uprawnienia do eksportu w Odoo. Plik o rozmiarze do 10 MiB może zawierać do 10 000 widocznych profili, cztery standardowe kolumny oraz do 28 wybranych atrybutów. Segment obejmuje również profile bez subskrypcji, chyba że zaznaczysz **Tylko profile z subskrypcją**. Znaki rozpoczynające formuły w arkuszach kalkulacyjnych są poprzedzane apostrofem. Sprawdź takie komórki przed ponownym importem pliku. Pobierz pliki przed zamknięciem kreatora i przestrzegaj zasad ochrony danych osobowych.
+
+## Podłączanie źródła profili
+
+1. Włącz zakres `identify` tylko dla zaufanego źródła, które może aktualizować profile w całej bazie. Dla każdego źródła utwórz osobne wewnętrzne konto Odoo z grupami **Customer Service Ingress** i **Customer Profile API Writer**. Podczas rotacji kluczy zachowaj tożsamość integracji i użytkownika Odoo.
+2. Z tokenem usługi i typem treści `application/json` wyślij `POST /api/v1/identify` z treścią `{"request_id":"sync-1","external_id":"profile-1","email":"ada@example.test","name":"Ada","attributes":{"plan":"trial"}}`. Do utworzenia profilu użyj wolnego adresu testowego. Przy aktualizacji możesz pominąć adres. Każdej zmianie nadaj nowy losowy identyfikator żądania. Nie umieszczaj w nim sekretów ani danych osobowych.
+3. HTTP 202 potwierdza dodanie do kolejki. Sprawdzaj adres z `Location` z tym samym tokenem, aż status `queued` się zmieni. Po `applied` sprawdź profil przed wysłaniem powiązanych zdarzeń. Przy `rejected` sprawdź identyfikator zewnętrzny, adres i atrybuty. Nie można przenosić adresów między profilami. Jeśli odpowiedź zaginęła, ponów żądanie z identyczną treścią. HTTP 409 oznacza użycie tego samego identyfikatora z inną treścią. Przed ponowną wysyłką porównaj pierwotne żądanie.
+4. Twórz wspólną kopię zapasową kolejki i Odoo. System usuwa potwierdzenia zakończonych żądań starsze niż siedem dni podczas kolejnego przetwarzania. Oba systemy zachowują klucze i skróty chroniące przed powtórzeniami. Przed wyłączeniem zakresu zaczekaj na przetworzenie żądań.
+
+## Dostęp do wyzwalaczy rekordów i wysyłka
+
+Publikuj z imiennego konta wewnętrznego użytkownika marketingu z prawem odczytu rekordów źródłowych i dostępem do właściwej firmy. Powiąż każdy profil z kontaktem Odoo. Kontakty są dostępne domyślnie. Sprzedaż, CRM, Księgowość, Zakupy, Magazyn, Projekty, Wydarzenia i Pomoc techniczna wymagają odpowiednich aplikacji. Źródło księgowe obejmuje faktury klientów. Usługa ponownie sprawdza aktualne uprawnienia osoby publikującej oraz firmę. Odebranie dostępu lub zmiana powiązania z odbiorcą mogą zakończyć aktywną ścieżkę.
+
+Do obsługi wejść, sprawdzania dat i wyjść użyj istniejącej usługi pocztowej. Nowe wyzwalacze zmian obserwują zmiany zapisane w Odoo od chwili uruchomienia. Nie importują wcześniejszych zmian. Wyzwalacze daty rekordu sprawdzają też istniejące rekordy i powtarzają sprawdzanie mniej więcej co 15 minut. Aby zweryfikować konfigurację, zmień miasto kontaktu testowego, otwórz ścieżkę uczestnika i sprawdź w Mailpit dostarczenie wiadomości na adres z aktywną subskrypcją w domenie `example.test`.
+
+## Przekazywanie kwot do celów
+
+Przekaż unikalny zewnętrzny identyfikator zdarzenia dla każdego zakupu. Przy ponowieniu użyj tego samego identyfikatora. Przypisz kwotę i kod waluty do dwóch odrębnych właściwości najwyższego poziomu. Podaj nieujemną liczbę dziesiętną lub tekst z kropką dziesiętną bez separatorów tysięcy. Wysyłaj kod waluty celu z każdym zdarzeniem. Usługa zaokrągla każdą kwotę zgodnie z ustawieniami waluty i nie przelicza walut po kursie.
+
+Istniejąca usługa podsumowań aktualizuje wyniki celów i szczegóły przypisania. Otwórz raport, aby zlecić odświeżenie, i sprawdź pole **Aktualizacja celu**. Jeśli suma wydaje się za niska, przejrzyj **Zdarzenia bez przychodu** i sprawdź zapisaną nazwę zdarzenia, okno, właściwości i walutę. Różne kampanie mogą uwzględnić ten sam zakup.
+
+## Planowanie newsletterów
+
+Usługa dostarczania sprawdza kalendarz raz na minutę. Harmonogram może uruchomić lub wznowić użytkownik z uprawnieniami marketingowymi i dostępem do wybranej firmy. Utrata dostępu lub błąd weryfikacji szablonu wstrzymuje harmonogram. Rozwiąż problem i wznów wysyłkę. Wydanie jest pomijane, jeśli opóźnienie przekracza godzinę lub poprzednia wysyłka jeszcze trwa. Przed wznowieniem wstrzymanej wysyłki sprawdź sekcję **Historia wydań**.
+
+## Konfiguracja raportów PDF w wiadomościach transakcyjnych
+
+Do publikacji użyj imiennego konta użytkownika wewnętrznego z grupy **Customer Marketing**, który ma prawo drukować dokument w wybranej firmie. Raport z danymi kontaktowymi jest już dostępny. Dla zamówień zainstaluj aplikację Sprzedaż, a dla faktur i korekt aplikację Księgowość. Sprawdź, czy Odoo może wydrukować wybrany raport za pomocą mechanizmu PDF i wczytać zasoby raportu. Przed włączeniem załączników zaktualizuj jednocześnie Odoo i usługę wysyłki.
+
+Dla szablonu z domyślnym kluczem przekaż `"data": {"report_id": 598}` w zwykłym żądaniu wysyłki wiadomości transakcyjnej. Zastąp `598` identyfikatorem rekordu Odoo. Integracja nie może wybierać raportu ani przesyłać plików. Każda wiadomość może zawierać jeden PDF o rozmiarze do 2 MiB. W potwierdzeniu sprawdź, czy żądanie zostało odrzucone. Późniejsze błędy znajdziesz w dzienniku wysyłki. Sprawdź powiązanie z kontaktem, zgodność adresów, stan dokumentu i uprawnienia osoby publikującej. Po błędzie generowania usługa ponawia próbę po 1, 5 i 15 minutach. Czwarty błąd kończy wysyłkę.
+
+## Języki stron publicznych
+
+Aktywuj w Odoo języki używane przez zespół. W sekcji **Usługa poczty → Wygląd formularzy publicznych** przetłumacz wspólny nagłówek i stopkę. Moduł zawiera angielskie, polskie i rosyjskie wersje elementów sterujących. Pozostałe aktywowane języki korzystają z katalogu tłumaczeń modułu. Jeśli brakuje tłumaczenia, pojawia się tekst angielski. W nowych linkach pozostaw parametr `lang` do wyboru języka.
+
+Najpierw zaktualizuj moduł, potem odpowiedni obraz usługi i zachowaj wolumen SQLite. Poczekaj około 30 sekund na odświeżenie katalogu formularzy. Przetestuj polski formularz z adresem w domenie `example.test`, potwierdź zapis w Mailpit i sprawdź stronę ustawień subskrypcji. Zmiana tytułu, wprowadzenia lub definicji pola może unieważnić oczekujące potwierdzenia w danym języku. Zmiana kolorów, logo, nagłówka lub stopki pozwala nadal korzystać z tych samych linków.
+
+## Rezygnacja jednym kliknięciem
+
+Zaktualizuj moduł i usługę razem. Zachowaj istniejące przekierowanie publicznego prefiksu ustawień subskrypcji do usługi. W Mailpit sprawdź obecność nagłówków `List-Unsubscribe` i `List-Unsubscribe-Post` w źródle wiadomości marketingowej. Zachowaj adres URL w tajemnicy. Dla testowego kontaktu wyślij na ten adres żądanie POST z wartością formularza `List-Unsubscribe=One-Click`. Sprawdź, czy wysyłka jest wyłączona, tematy pozostały zaznaczone, a historia zgód zawiera tylko jedno wycofanie zgody mimo powtórzenia żądania. Konfiguracja Mailpit nie obejmuje podpisywania DKIM i nie gwarantuje wyświetlenia przycisku rezygnacji w aplikacji pocztowej.

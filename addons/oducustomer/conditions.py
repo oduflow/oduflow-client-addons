@@ -8,7 +8,6 @@ from itertools import groupby
 from zoneinfo import ZoneInfo, available_timezones
 
 from .trace_log import scoped
-from .tracking import _email_parts
 
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
@@ -238,7 +237,7 @@ class Rule(models.Model):
             templates = rule.message_id.template_id | rule.message_id.alternate_id
             rule.click_options = list(dict.fromkeys(
                 part[1] for template in templates
-                for part in _email_parts(template._composed_body(), {"open": False, "click": True})
+                for part in template._tracking_parts()
                 if isinstance(part, tuple)
             ))
 

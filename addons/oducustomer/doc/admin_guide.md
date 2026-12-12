@@ -194,3 +194,56 @@ HTTP 202 confirms queuing. Follow the `Location` URL with the same bearer token 
 Under **Email service**, set per-contact limits over the previous 24 hours and seven days, plus a minimum interval in minutes. Each zero disables one rule. All three default to zero. For example, set 1, 3 and 480 for at most one email in any 24 hours, three per week and an eight-hour minimum gap. Existing per-step caps still skip an email when reached.
 
 Choose to skip immediately or wait for the next available slot. The maximum wait starts with the first deferral and defaults to 48 hours. Changes apply at the next authorization and do not wake deferred emails early. Transactional emails neither consume nor wait for marketing slots. Consent, topic checks and transport limits still apply.
+
+## Publication, links and campaign controls
+
+Customer Marketing can maintain the common snippet library, publish templates and manage campaign states. Keep secrets out of snippets, URLs, tags and shared fields. The marketing workspace is shared across marketers in this database. For record triggers, the publisher shares the source ID, name, watched field or relationship and any explicitly added fields, including previous values for that recipient. Confirm permission to share them before publishing. Retain the publisher’s access to the selected company and source records.
+
+Upgrade Odoo before the service image. Retain the private RPC key, public HTTPS service origin, tracking volume and Mailpit route. Stop checks run on the private service’s normal admission poll. Watch Status history and review unresolved approvals or ambiguous SMTP outcomes if a campaign remains in Finishing. Do not retry an uncertain SMTP handoff blindly.
+
+Link previews and Review run locally. Neither screen verifies whether a remote service is online. Exclude signed URLs from rewriting. Keep the SQLite tracking catalog and Odoo in the same backup set to preserve redirects, query strings and measurement history.
+
+## People CSV permissions and limits
+
+Customer Marketing users can import up to 1,000 data rows, 32 columns and 2 MiB per file. Use UTF-8 with commas, semicolons or tabs. Use a unique header for each column. The wizard accepts text and individual JSON values. Keep secrets out of the source file, including ignored columns. Each user can access only their own temporary files and column mappings.
+
+Export also requires Odoo’s export permission. Each download contains up to 10,000 visible profiles, four standard columns and up to 28 requested attributes, with a total limit of 10 MiB. Segment membership includes unsubscribed profiles unless you select **Only subscribed profiles**. Spreadsheet formula prefixes are escaped with an apostrophe. Review these cells before reimporting a file. Download files before closing the wizard and handle them as personal data.
+
+## Connect a profile source
+
+1. Enable the `identify` scope only for a trusted source that may update people across this database. Create a separate private Odoo account per source with **Customer Service Ingress** and **Customer Profile API Writer**. Keep the same integration identity and Odoo user when rotating keys.
+2. With the service bearer and `application/json`, send `POST /api/v1/identify` with `{"request_id":"sync-1","external_id":"profile-1","email":"ada@example.test","name":"Ada","attributes":{"plan":"trial"}}`. Use an unused test address for creation. Later updates may omit the email. Use a fresh opaque request ID for each change. Keep secrets and personal data out of request IDs.
+3. HTTP 202 confirms queuing. Poll the URL in `Location` with the same bearer until the status changes from `queued`. After `applied`, check the profile before sending dependent events. For `rejected`, check the external ID, address and attributes. An existing address cannot move between profiles. Retry a lost response with the identical body. HTTP 409 means the same ID was used with different content. Compare the original request before resubmitting.
+4. Back up the spool and Odoo together. Completed receipts expire after seven days during subsequent processing. Both systems retain replay keys and hashes. Drain pending requests before disabling the scope.
+
+## Record trigger access and delivery
+
+Publish from a named internal marketer account with read access to the source records and the intended company. Link each profile to its Odoo contact. Contacts are available by default. Sales, CRM, Accounting, Purchase, Inventory, Project, Events and Helpdesk sources require their respective apps. The accounting source covers customer invoices. The service checks the publisher’s current rights and company again. Removing access or changing the recipient link can end an active journey.
+
+Run the existing email service for admission, date checks and exits. New change triggers observe stored Odoo changes from their start time. They do not import historical changes. Record date triggers also check existing records and repeat the scan about every 15 minutes. To verify the setup, change a test contact’s city, inspect the participant path and check delivery to a subscribed `example.test` address in Mailpit.
+
+## Supply goal amounts
+
+Send a unique external event ID for each purchase. Reuse that ID on retries. Map two separate top-level event properties to the amount and currency code. Use a nonnegative decimal number or a plain decimal string with a period and no separators. Send the goal currency code with every event. The service rounds each amount to the currency increment and performs no exchange conversion.
+
+The existing summary worker updates goal results and attribution details. Open the report to request a refresh and check **Goal updated**. If the total looks low, inspect **Events without revenue** and check the recorded event name, window, properties and currency. Separate campaigns may credit the same purchase.
+
+## Newsletter scheduling
+
+The delivery service checks the calendar once a minute. A marketer with access to the selected company must start or resume the schedule. Lost access or a template validation error pauses it. Correct the problem and resume. Issues more than an hour late and issues overlapping an unfinished broadcast are skipped. Check **Issue history** before restarting a paused broadcast.
+
+## Configure transactional PDF reports
+
+Use a named internal **Customer Marketing** user with permission to print the document in the selected company. The contact report is included. Install Sales for orders or Accounting for invoices and credit notes. Verify that Odoo can print the chosen report with its PDF engine and load report assets. Upgrade Odoo and the delivery service together before enabling attachments.
+
+For a template using the default key, send `"data": {"report_id": 598}` with the usual transactional request. Replace `598` with the Odoo record ID. The integration cannot choose a report or upload files. Each email supports one PDF up to 2 MiB. Check the receipt for rejection and the delivery log for later errors. Verify the contact link, matching email, document state and publisher’s permissions. Rendering errors retry after 1, 5 and 15 minutes. A fourth failure stops the send.
+
+## Public page languages
+
+Activate the languages your team edits in Odoo. Translate the shared header and footer under **Email service → Public form layout**. English, Polish and Russian controls ship with the module. Other activated languages use the module’s translation catalog and fall back to English for missing text. Reserve `lang` for language selection on new links.
+
+Upgrade the addon before the matching service image and keep the SQLite volume. Allow about 30 seconds for the form catalog to refresh. Check a Polish signup at an `example.test` address, confirm it through Mailpit and verify the preferences page. A changed title, introduction or field definition can invalidate pending confirmations for the affected language. Editing colors, logo, header or footer preserves them.
+
+## One-click unsubscribe
+
+Upgrade the addon and service together. Keep the existing public preferences prefix routed to the service. In Mailpit inspect the raw marketing message for `List-Unsubscribe` and `List-Unsubscribe-Post`. Treat the URL as private. On a synthetic test contact, send the form value `List-Unsubscribe=One-Click` by POST to that URL. Confirm that email is disabled, topics remain selected and consent history has one withdrawal even after a retry. The Mailpit setup has no DKIM signing and does not guarantee that a mail app displays an unsubscribe button.

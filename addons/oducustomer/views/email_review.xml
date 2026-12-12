@@ -1,0 +1,80 @@
+<odoo>
+    <record id="view_snippet_list" model="ir.ui.view">
+        <field name="name">Email snippets</field>
+        <field name="model">oducustomer.snippet</field>
+        <field name="arch" type="xml">
+            <list><field name="name"/><field name="token"/><field name="content"/></list>
+        </field>
+    </record>
+    <record id="view_snippet_form" model="ir.ui.view">
+        <field name="name">Email snippet</field>
+        <field name="model">oducustomer.snippet</field>
+        <field name="arch" type="xml">
+            <form><sheet>
+                <group><group><field name="name" placeholder="support_hours"/></group>
+                    <group><field name="token" widget="CopyClipboardChar"/></group></group>
+                <separator string="Reusable text"/>
+                <field name="content" nolabel="1" placeholder="Our team is available Monday to Friday."/>
+                <p class="text-muted">Use the token in a subject, inbox preview or message text. Changes apply to drafts. Published emails keep their original wording.</p>
+            </sheet></form>
+        </field>
+    </record>
+    <record id="action_snippet" model="ir.actions.act_window">
+        <field name="name">Snippets</field><field name="res_model">oducustomer.snippet</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_snippet" name="Snippets" parent="menu_library" action="action_snippet" sequence="4" groups="oducustomer.group_marketer"/>
+    <record id="view_template_review" model="ir.ui.view">
+        <field name="name">Email review</field>
+        <field name="model">oducustomer.template</field>
+        <field name="inherit_id" ref="view_template_studio_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/group/field[@name='subject']" position="after">
+                <field name="preheader" placeholder="Short text after the subject in the inbox"/>
+            </xpath>
+            <xpath expr="//field[@name='language_ids']/form/group/field[@name='subject']" position="after">
+                <field name="preheader"/>
+            </xpath>
+            <xpath expr="//sheet/notebook" position="inside">
+                <page name="mail_settings" string="Sending">
+                    <group><group string="Sender">
+                        <field name="from_name" placeholder="Customer care"/>
+                        <field name="from_address" placeholder="campaigns@example.test"/>
+                        <field name="reply_address" placeholder="support@example.test"/>
+                    </group><group string="Format">
+                        <field name="include_plain"/>
+                        <p colspan="2" class="text-muted">Mailpit only. Use example.test addresses. A text alternative includes link destinations and the preferences link.</p>
+                    </group></group>
+                    <group string="Content library">
+                        <p colspan="2">Insert shared text using a snippet token such as <code>{{snippet.support_hours}}</code>.</p>
+                        <button name="%(action_snippet)d" string="Manage snippets" type="action" class="btn-secondary"/>
+                    </group>
+                </page>
+                <page name="links" string="Links">
+                    <group>
+                        <group string="Web analytics">
+                            <field name="tag_links"/>
+                            <field name="utm_campaign" invisible="not tag_links" required="tag_links"/>
+                            <field name="utm_source" invisible="not tag_links"/>
+                            <field name="utm_medium" invisible="not tag_links"/>
+                            <field name="utm_content" invisible="not tag_links"/>
+                            <field name="utm_term" invisible="not tag_links"/>
+                        </group>
+                        <group string="Direct links">
+                            <p colspan="2" class="text-muted">Paste one original URL per line to skip both click tracking and UTM tags. Use this for signed links.</p>
+                            <field name="direct_urls" colspan="2" nolabel="1" placeholder="https://example.test/secure"/>
+                        </group>
+                    </group>
+                    <separator string="Final destinations"/>
+                    <p class="text-muted">Existing query values take priority. Reports and workflow conditions keep the original link.</p>
+                    <field name="link_preview" nolabel="1" class="w-100 text-break font-monospace"/>
+                </page>
+                <page name="quality" string="Review">
+                    <group><field name="review_languages" placeholder="en, pl, ru"/></group>
+                    <field name="email_review" nolabel="1" widget="oc_email_review" class="w-100"/>
+                    <p class="text-muted mt-3">All language versions and conditional blocks are checked. Link and image checks validate address syntax without opening destinations. Warnings allow publication.</p>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -37,3 +37,11 @@ from . import transactional
 from . import smart_segment
 from . import data_index
 from . import design_studio
+from . import email_review
+from . import object_trigger
+from . import automation_control
+from . import revenue
+from . import people_csv
+from . import recurrence
+from . import identify
+from . import one_click

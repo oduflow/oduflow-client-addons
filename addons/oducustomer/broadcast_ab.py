@@ -7,7 +7,6 @@ from odoo.tools import SQL
 
 from .admission import PAGE
 from .broadcast import Broadcast
-from .tracking import _email_parts
 
 
 VARIANTS = [("A", "A"), ("B", "B")]
@@ -125,7 +124,7 @@ class BroadcastTest(models.Model):
             return self.env._("Set a conversion goal before comparing conversion rates.")
         if self.ab_metric == "click" or (self.conversion_event and self.conversion_start == "click"):
             for template in self.template_id | self.ab_template_id:
-                parts = _email_parts(template._composed_body(), {"open": False, "click": True})
+                parts = template._tracking_parts()
                 if not any(isinstance(part, tuple) for part in parts):
                     return self.env._("Include a tracked link in each variant to measure clicks.")
         return False

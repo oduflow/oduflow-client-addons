@@ -29,7 +29,7 @@
         <field name="res_model">oducustomer.design.brand</field>
         <field name="view_mode">list,form</field>
     </record>
-    <menuitem id="menu_design_brand" name="Brand styles" parent="menu_customer" action="action_design_brand" sequence="8"/>
+    <menuitem id="menu_design_brand" name="Brand styles" parent="menu_library" action="action_design_brand" sequence="3"/>
 
     <record id="view_design_block_studio_list" model="ir.ui.view">
         <field name="name">Email components</field>

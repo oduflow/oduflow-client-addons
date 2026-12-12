@@ -164,3 +164,9 @@ Query Collection now offers optional Items found and Collection empty destinatio
 Email conversion is available on Email cards, with a named profile event and window. Branch and Wait Until can select Converted on a specific earlier email. The published count opens the converted contacts.
 
 The designer now includes manual zoom, a reset to 100% and automatic fit to width for draft and published workflows.
+
+## 20.0.1.64.0
+
+The earlier inventory records the observed interface and implementation at discovery time. Record triggers now cover creation, changes, relationship transitions and relative dates on supported Odoo models. The designer shows the source and opens the trigger preview. Entry rules evaluate source values before admission. Only published properties become shared journey attributes. Query Objects can restrict the order lookup to the trigger record.
+
+Campaigns can pause and resume, stop on a deadline, complete existing journeys, exit immediately, archive and copy to a new revision. Shared goal attribution covers all email steps and exposes the credited events. Links excluded from rewriting drop out of exact-click selection and click-based goal eligibility. Review validates the full published message graph at schedule time.

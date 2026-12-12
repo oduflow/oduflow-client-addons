@@ -113,10 +113,11 @@ msgid "Preview send time"
 msgstr "Podgląd czasu wysyłki"
 
 #. module: oducustomer
-#: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_step_form
 #: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_recurrence_form
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_step_form
 msgid "Send time"
-msgstr "Czas wysyłki"
+msgstr "Godzina wysyłki"
 
 #. module: oducustomer
 #: model_terms:ir.ui.view,arch_db:oducustomer.view_send_time_preview
@@ -622,18 +623,46 @@ msgid "One-time email broadcast"
 msgstr "Jednorazowa wysyłka e-mail"
 
 #. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_attribute_change__name
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_collection__name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_collection_item__name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_block__name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_brand__name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_event__name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_profile__name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_profile_activity__name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_query_field__name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_route__name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_saved_report__name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment__name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_service_config__name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template__name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_topic__name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_transactional__name
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_people_csv_column__target__name
 msgid "Name"
 msgstr "Nazwa"
 
 #. module: oducustomer
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__state
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__state
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery__state
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_journey__state
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv__state
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__state
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_transactional__state
 msgid "State"
 msgstr "Stan"
 
 #. module: oducustomer
 #: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__state__draft
 #: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_campaign__state__draft
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_recurrence__state__draft
 #: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_transactional__state__draft
 msgid "Draft"
 msgstr "Wersja robocza"
@@ -651,12 +680,14 @@ msgstr "Wysyłanie"
 
 #. module: oducustomer
 #: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__state__complete
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_recurrence__state__done
 msgid "Complete"
-msgstr "Zakończona"
+msgstr "Zakończono"
 
 #. module: oducustomer
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__template_id
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery__design_template_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__template_id
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_transactional__template_id
 msgid "Email template"
 msgstr "Szablon wiadomości"
@@ -668,9 +699,12 @@ msgstr "Kontakt do podglądu"
 
 #. module: oducustomer
 #. odoo-javascript
+#. odoo-python
+#: code:addons/oducustomer/email_review.py:0
 #: code:addons/oducustomer/static/src/people/history.js:0
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__preview_subject
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery__subject
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__preview_subject
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template__subject
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template_language__subject
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_transactional__preview_subject
@@ -679,34 +713,48 @@ msgid "Subject"
 msgstr "Temat"
 
 #. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/studio/studio.xml:0
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__preview_body
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__preview_body
 #: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_recurrence_form
 msgid "Email preview"
 msgstr "Podgląd wiadomości"
 
 #. module: oducustomer
+#: model:ir.model,name:oducustomer.model_oducustomer_segment
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__segment_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__segment_id
 msgid "Audience segment"
 msgstr "Segment odbiorców"
 
 #. module: oducustomer
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__topic_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__topic_id
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_transactional__topic_id
 msgid "Required subscription topic"
 msgstr "Wymagany temat subskrypcji"
 
 #. module: oducustomer
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__frequency_count
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__frequency_count
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_step__frequency_count
 msgid "Maximum emails"
 msgstr "Maksymalna liczba wiadomości"
 
 #. module: oducustomer
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__frequency_hours
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__frequency_hours
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_step__frequency_hours
 msgid "Rolling period (hours)"
 msgstr "Okres kroczący (godziny)"
 
 #. module: oducustomer
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__track_engagement
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__track_engagement
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__track_engagement
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_step__campaign_tracking
 msgid "Track opens and clicks"
 msgstr "Śledź otwarcia i kliknięcia"
 
@@ -742,11 +790,13 @@ msgstr "Czas doboru odbiorców"
 
 #. module: oducustomer
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__audience_size
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence_run__audience_size
 msgid "Selected recipients"
 msgstr "Wybrani odbiorcy"
 
 #. module: oducustomer
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__estimate
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__estimate
 msgid "Estimated recipients"
 msgstr "Szacowana liczba odbiorców"
 
@@ -886,6 +936,8 @@ msgstr "Odbiorcy"
 
 #. module: oducustomer
 #: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_recurrence_form
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_step_form
 msgid "Frequency limit"
 msgstr "Limit częstotliwości"
 
@@ -897,6 +949,8 @@ msgstr "Subskrybenci są wybierani na początku wysyłki. Zgoda jest sprawdzana 
 #. module: oducustomer
 #: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
 #: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_review
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_campaign_form
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_recurrence_form
 msgid "Schedule"
 msgstr "Harmonogram"
 
@@ -1024,6 +1078,9 @@ msgstr "Wybierz szablon wiadomości w szkicu wysyłki."
 
 #. module: oducustomer
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__review_timezone
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__date_zone
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__timezone
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_step__window_zone
 msgid "Time zone"
 msgstr "Strefa czasowa"
 
@@ -1039,7 +1096,11 @@ msgstr "Wznów wysyłkę"
 
 #. module: oducustomer
 #: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__state__paused
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_campaign__state__paused
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_control_log__operation__pause
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_recurrence__state__paused
 #: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_transactional__state__paused
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_automation_search
 msgid "Paused"
 msgstr "Wstrzymano"
 
@@ -1196,7 +1257,9 @@ msgid "Choose a local date and a fallback time zone."
 msgstr "Wybierz datę lokalną i zastępczą strefę czasową."
 
 #. module: oducustomer
+#. odoo-python
 #: code:addons/oducustomer/broadcast.py:0
+#: code:addons/oducustomer/recurrence.py:0
 msgid "Enter a local time in HH:MM format."
 msgstr "Podaj godzinę lokalną w formacie GG:MM."
 
@@ -1207,11 +1270,13 @@ msgstr "Ten termin wysyłki minął już we wszystkich strefach czasowych."
 
 #. module: oducustomer
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__emails_per_minute
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__emails_per_minute
 msgid "Emails per minute"
 msgstr "Wiadomości na minutę"
 
 #. module: oducustomer
 #: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_recurrence_form
 msgid "Sending limit"
 msgstr "Limit wysyłki"
 
@@ -1221,9 +1286,11 @@ msgid "Set to 0 for unlimited sending. Remaining emails wait for the next availa
 msgstr "Wpisz 0, aby wysyłać bez limitu. Pozostałe wiadomości poczekają na wolne miejsce."
 
 #. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/recurrence.py:0
 #: model:ir.model.constraint,message:oducustomer.constraint_oducustomer_broadcast_positive_send_rate
 msgid "Emails per minute must be zero or greater."
-msgstr "Liczba wiadomości na minutę musi być nieujemna."
+msgstr "Liczba wiadomości na minutę nie może być ujemna."
 
 #. module: oducustomer
 #: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
@@ -2685,6 +2752,7 @@ msgstr "Ukryj blok"
 #. module: oducustomer
 #: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__send_priority__high
 #: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_campaign__send_priority__high
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_recurrence__send_priority__high
 msgid "High"
 msgstr "Wysoki"
 
@@ -2747,7 +2815,11 @@ msgstr "Etykieta lub tekst alternatywny"
 
 #. module: oducustomer
 #. odoo-javascript
+#. odoo-python
+#: code:addons/oducustomer/deploy/oducustomer_service/public_i18n.py:0
 #: code:addons/oducustomer/static/src/studio/studio.xml:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_consent__language
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_signup_receipt__language
 #: model:oducustomer.query.field,name:oducustomer.query_partner_lang
 msgid "Language"
 msgstr "Język"
@@ -2848,6 +2920,7 @@ msgstr "Logo"
 #. module: oducustomer
 #: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__send_priority__low
 #: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_campaign__send_priority__low
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_recurrence__send_priority__low
 msgid "Low"
 msgstr "Niski"
 
@@ -2966,8 +3039,9 @@ msgstr "Wysyłka niemożliwa w wyznaczonym czasie oczekiwania."
 #. module: oducustomer
 #: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__send_priority__normal
 #: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_campaign__send_priority__normal
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_recurrence__send_priority__normal
 msgid "Normal"
-msgstr "Zwykły"
+msgstr "Normalny"
 
 #. module: oducustomer
 #. odoo-javascript
@@ -3085,6 +3159,8 @@ msgid "Preview audience"
 msgstr "Podgląd odbiorców"
 
 #. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/signup/design.xml:0
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template__preview_language
 msgid "Preview language"
 msgstr "Język podglądu"
@@ -3171,6 +3247,7 @@ msgstr "Opublikuj"
 
 #. module: oducustomer
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_signup_form__published
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_recurrence_run__outcome__published
 #: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_transactional__state__published
 msgid "Published"
 msgstr "Opublikowano"
@@ -3316,6 +3393,7 @@ msgstr "Wybrany język"
 #. module: oducustomer
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__send_priority
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__send_priority
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__send_priority
 msgid "Send Priority"
 msgstr "Priorytet wysyłki"
 
@@ -3658,3 +3736,3285 @@ msgstr "dni (0 = cały okres)"
 #: model_terms:ir.ui.view,arch_db:oducustomer.view_transactional_form
 msgid "order.confirmed"
 msgstr "order.confirmed"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/automation_control.py:0
+msgid "%s · revision"
+msgstr "%s · nowa wersja"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/email_review.py:0
+msgid "A long subject may be truncated in the inbox."
+msgstr "Długi temat może zostać skrócony w skrzynce odbiorczej."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/email_review.py:0
+msgid "A snippet cannot include another snippet."
+msgstr "Fragment nie może zawierać innego fragmentu."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/email_review.py:0
+msgid "Add alternative text or mark the image as decorative."
+msgstr "Dodaj tekst alternatywny lub oznacz obraz jako dekoracyjny."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_control_campaign
+msgid ""
+"Admissions and queued work are paused. Deadlines still run. Overdue work "
+"becomes eligible on resume."
+msgstr ""
+"Przyjmowanie uczestników i przetwarzanie kolejki wstrzymano. Czas nadal "
+"biegnie. Po wznowieniu zaległe zadania trafią do realizacji."
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_control_log__operation__finish
+msgid "Admissions closed"
+msgstr "Zapisy zamknięte"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_control_campaign
+msgid "Admissions closed. Existing journeys continue until completion."
+msgstr "Zapisy zamknięte. Rozpoczęte ścieżki będą kontynuowane do końca."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_control_campaign
+msgid "Archive"
+msgstr "Archiwizuj"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_campaign__state__archived
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_control_log__operation__archive
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_automation_search
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_design_block_form
+msgid "Archived"
+msgstr "Zarchiwizowane"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_stop_campaign__timing__later
+msgid "At a specific time"
+msgstr "O określonej godzinie"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__stop_policy
+msgid "At scheduled stop"
+msgstr "Po planowym zatrzymaniu"
+
+#. module: oducustomer
+#: model:ir.model,name:oducustomer.model_oducustomer_control_log
+msgid "Campaign status history"
+msgstr "Historia statusów kampanii"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/automation_control.py:0
+msgid "Campaign stopped before sending."
+msgstr "Kampanię zatrzymano przed wysyłką."
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_journey__exit_reason__stopped
+msgid "Campaign stopped"
+msgstr "Kampania zatrzymana"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/performance/performance.xml:0
+#: code:addons/oducustomer/static/src/workflow/designer.xml:0
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_attribute_edit
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_csv
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_people_csv_form
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_stop_campaign
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_copy
+msgid "Cancel"
+msgstr "Anuluj"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_control_campaign
+msgid "Cancel scheduled stop"
+msgstr "Anuluj planowane zatrzymanie"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_control_log__changed_at
+msgid "Changed At"
+msgstr "Data zmiany"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/people/history.js:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_control_log__changed_by
+msgid "Changed by"
+msgstr "Autor zmiany"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/email_review.py:0
+msgid "Check the image address."
+msgstr "Sprawdź adres obrazu."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/email_review.py:0
+msgid "Check the link destination."
+msgstr "Sprawdź adres docelowy linku."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/automation_control.py:0
+msgid "Choose a future stop time before scheduling."
+msgstr "Zanim zaplanujesz kampanię, ustaw przyszły termin zatrzymania."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/automation_control.py:0
+msgid "Choose a future stop time."
+msgstr "Wybierz przyszły termin zatrzymania."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/automation_control.py:0
+msgid "Choose a published automation."
+msgstr "Wybierz opublikowaną automatyzację."
+
+#. module: oducustomer
+#: model:ir.model.constraint,message:oducustomer.constraint_oducustomer_snippet_unique_name
+msgid "Choose another snippet key."
+msgstr "Wybierz inny klucz fragmentu."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_control_campaign
+msgid "Clearing pending work and ending active journeys."
+msgstr "Trwa usuwanie zadań z kolejki i kończenie aktywnych ścieżek."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_stop_campaign
+msgid ""
+"Close admissions and let current journeys continue, including scheduled "
+"emails and waits. A paused campaign will continue processing them."
+msgstr ""
+"Zamknij zapisy i kontynuuj rozpoczęte ścieżki, w tym zaplanowane wiadomości "
+"i oczekiwanie. Wstrzymana kampania wznowi ich obsługę."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_stop_campaign
+msgid "Confirm stop"
+msgstr "Potwierdź zatrzymanie"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/email_review.py:0
+msgid "Contact attribute not observed in Data Index."
+msgstr "Atrybut kontaktu nie występuje jeszcze w indeksie danych."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_review
+msgid "Content library"
+msgstr "Biblioteka treści"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_review
+msgid "Customer care"
+msgstr "Obsługa klienta"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_automation_search
+msgid "Drafts"
+msgstr "Wersje robocze"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template__email_review
+msgid "Email Review"
+msgstr "Kontrola wiadomości"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_stop_campaign
+msgid ""
+"End journeys and skip queued messages. SMTP sends already authorized may "
+"still complete. Use Pause to continue later."
+msgstr ""
+"Zakończ ścieżki i pomiń wiadomości w kolejce. Wysyłki już zatwierdzone dla "
+"SMTP mogą się zakończyć. Aby kontynuować później, wybierz pauzę."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/email_review.py:0
+msgid "Enter a nonempty single-line subject."
+msgstr "Wpisz temat w jednym wierszu."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/email_review.py:0
+msgid "Enter text and a key using letters, digits, underscores or hyphens."
+msgstr ""
+"Wpisz treść i klucz złożony z liter łacińskich, cyfr, podkreśleń lub "
+"łączników."
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/studio/review.xml:0
+msgid "Error"
+msgstr "Błąd"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/studio/review.xml:0
+msgid "Errors"
+msgstr "Błędy"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_stop_campaign__policy
+msgid "Existing participants"
+msgstr "Obecni uczestnicy"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_campaign__stop_policy__exit
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_stop_campaign__policy__exit
+msgid "Exit immediately"
+msgstr "Zakończ natychmiast"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_control_log__operation__exit
+msgid "Exit requested"
+msgstr "Zlecono zakończenie"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template__review_languages
+msgid "Expected languages"
+msgstr "Oczekiwane języki"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_campaign__stop_policy__finish
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_stop_campaign__policy__finish
+msgid "Finish current journeys"
+msgstr "Pozwól dokończyć ścieżki"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_campaign__state__finishing
+msgid "Finishing"
+msgstr "Kończenie ścieżek"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/studio/review.xml:0
+msgid "Fix errors before publishing"
+msgstr "Przed publikacją popraw błędy"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_review
+msgid "Format"
+msgstr "Format"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template__from_address
+msgid "From address"
+msgstr "Adres nadawcy"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/email_review.py:0
+msgid "Give this link an accessible label."
+msgstr "Dodaj czytelną etykietę linku."
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/studio/review.xml:0
+msgid "Images"
+msgstr "Obrazy"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template__preheader
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template_language__preheader
+msgid "Inbox preview text"
+msgstr "Tekst podglądu w skrzynce"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template__include_plain
+msgid "Include a plain-text alternative"
+msgstr "Dołącz wersję tekstową"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_snippet__token
+msgid "Insert in template"
+msgstr "Wstaw do szablonu"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_review
+msgid ""
+"Insert shared text using a snippet token such as "
+"<code>{{snippet.support_hours}}</code>."
+msgstr ""
+"Wstaw wspólną treść za pomocą znacznika, np. "
+"<code>{{snippet.support_hours}}</code>."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/email_review.py:0
+msgid "Large email content may be clipped."
+msgstr "Długa wiadomość może zostać przycięta."
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/studio/review.xml:0
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_review
+msgid "Links"
+msgstr "Linki"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_review
+msgid ""
+"Mailpit only. Use example.test addresses. A text alternative includes link "
+"destinations and the preferences link."
+msgstr ""
+"Tylko Mailpit. Używaj adresów w domenie example.test. Wersja tekstowa "
+"zawiera adresy linków i link do ustawień subskrypcji."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_review
+msgid "Manage snippets"
+msgstr "Zarządzaj fragmentami"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_control_campaign
+msgid "New revision"
+msgstr "Nowa wersja"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/studio/review.xml:0
+msgid "No blocking issues"
+msgstr "Można opublikować"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_automation_search
+msgid "Not archived"
+msgstr "Poza archiwum"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_stop_campaign__timing__now
+msgid "Now"
+msgstr "Teraz"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_attribute_edit__operation
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_control_log__operation
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv__operation
+msgid "Operation"
+msgstr "Operacja"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_snippet_form
+msgid "Our team is available Monday to Friday."
+msgstr "Pracujemy od poniedziałku do piątku."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/email_review.py:0
+msgid "Place a table token on a line of its own in the message."
+msgstr "Umieść znacznik tabeli w osobnym wierszu wiadomości."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/email_review.py:0
+msgid "Place personalized values in the text, outside HTML attributes."
+msgstr "Umieszczaj spersonalizowane wartości w tekście poza atrybutami HTML."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/email_review.py:0
+msgid "Prefer an HTTPS address."
+msgstr "Zalecany jest adres HTTPS."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_signup_form__preview_languages
+msgid "Preview Languages"
+msgstr "Języki podglądu"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template__reply_address
+msgid "Reply-To"
+msgstr "Adres do odpowiedzi"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_control_campaign
+msgid "Restore"
+msgstr "Przywróć"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_control_log__operation__restore
+msgid "Restored"
+msgstr "Przywrócono"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_control_log__operation__resume
+msgid "Resumed"
+msgstr "Wznowiono"
+
+#. module: oducustomer
+#: model:ir.model,name:oducustomer.model_oducustomer_snippet
+msgid "Reusable email text"
+msgstr "Wspólna treść wiadomości"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_snippet__content
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_snippet_form
+msgid "Reusable text"
+msgstr "Wspólna treść"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_people_csv__state__review
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_review
+msgid "Review"
+msgstr "Kontrola"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/email_review.py:0
+msgid "Review %(name)s (%(language)s). %(message)s %(value)s"
+msgstr "Sprawdź %(name)s (%(language)s). %(message)s %(value)s"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_recurrence__state__running
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_automation_search
+msgid "Running"
+msgstr "W toku"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__stop_at
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_control_log__deadline
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_stop_campaign__stop_at
+msgid "Scheduled stop"
+msgstr "Planowane zatrzymanie"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_review
+msgid "Sender"
+msgstr "Nadawca"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template__from_name
+msgid "Sender name"
+msgstr "Nazwa nadawcy"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_review
+msgid "Short text after the subject in the inbox"
+msgstr "Krótki tekst po temacie w skrzynce odbiorczej"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_snippet__name
+msgid "Snippet key"
+msgstr "Klucz fragmentu"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/email_review.py:0
+msgid "Snippet not found."
+msgstr "Nie znaleziono fragmentu."
+
+#. module: oducustomer
+#: model:ir.actions.act_window,name:oducustomer.action_snippet
+#: model:ir.ui.menu,name:oducustomer.menu_snippet
+msgid "Snippets"
+msgstr "Fragmenty"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/people/history.js:0
+#: code:addons/oducustomer/static/src/people/history.xml:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_window_preview__status
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_automation_search
+msgid "Status"
+msgstr "Status"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__control_ids
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_control_campaign
+msgid "Status history"
+msgstr "Historia statusów"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/automation_control.py:0
+#: model:ir.model,name:oducustomer.model_oducustomer_stop_campaign
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_control_campaign
+msgid "Stop campaign"
+msgstr "Zatrzymaj kampanię"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_control_log__operation__cancel
+msgid "Stop cancelled"
+msgstr "Zatrzymanie anulowane"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_control_log__operation__schedule
+msgid "Stop scheduled"
+msgstr "Zaplanowano zatrzymanie"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_campaign__state__stopped
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_control_log__operation__complete
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_automation_search
+msgid "Stopped"
+msgstr "Zatrzymana"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_campaign__state__stopping
+msgid "Stopping"
+msgstr "Trwa zatrzymywanie"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/automation_control.py:0
+msgid "The scheduled stop has already been reached."
+msgstr "Nadszedł już termin zatrzymania."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/automation_control.py:0
+msgid "The stop time must follow the start time."
+msgstr "Termin zatrzymania musi być późniejszy niż rozpoczęcie kampanii."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/automation_control.py:0
+msgid "This action is unavailable for this campaign."
+msgstr "Ta operacja jest niedostępna dla tej kampanii."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/automation_control.py:0
+msgid "This campaign is already finishing its journeys."
+msgstr "Kampania już kończy rozpoczęte ścieżki."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/email_review.py:0
+msgid "This version uses some default content."
+msgstr "Ta wersja używa części domyślnej treści."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/email_review.py:0
+msgid "Translation missing. The default language will be used."
+msgstr "Brakuje tłumaczenia. Zostanie użyty język domyślny."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__trigger
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_automation_search
+msgid "Trigger"
+msgstr "Wyzwalacz"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/email_review.py:0
+msgid "Unknown currency code."
+msgstr "Nieznany kod waluty."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/email_review.py:0
+msgid "Unknown or incomplete personalization token."
+msgstr "Nieznany lub niepełny znacznik personalizacji."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/email_review.py:0
+msgid "Use a single sender name of at most 160 characters."
+msgstr "Wpisz jedną nazwę nadawcy do 160 znaków."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/email_review.py:0
+msgid "Use one address under example.test."
+msgstr "Wpisz jeden adres w domenie example.test."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_snippet_form
+msgid ""
+"Use the token in a subject, inbox preview or message text. Changes apply to "
+"drafts. Published emails keep their original wording."
+msgstr ""
+"Wstaw znacznik w temacie, podglądzie lub treści wiadomości. Zmiany dotyczą "
+"wersji roboczych. Opublikowane wiadomości zachowują oryginalną treść."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/email_review.py:0
+msgid "Value missing in the preview sample."
+msgstr "Brak wartości w danych podglądu."
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/studio/review.xml:0
+msgid "Variables"
+msgstr "Zmienne"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/studio/review.xml:0
+msgid "Warning"
+msgstr "Ostrzeżenie"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/studio/review.xml:0
+msgid "Warnings"
+msgstr "Ostrzeżenia"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_review
+msgid ""
+"All language versions and conditional blocks are checked. Link and image "
+"checks validate address syntax without opening destinations. Warnings allow "
+"publication."
+msgstr ""
+"Kontrola obejmuje wszystkie języki i bloki warunkowe. Składnia adresów "
+"linków i obrazów jest sprawdzana bez ich otwierania. Ostrzeżenia pozwalają "
+"na publikację."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template__tag_links
+msgid "Add UTM parameters"
+msgstr "Dodaj parametry UTM"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template__utm_source
+msgid "UTM source"
+msgstr "Źródło UTM"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template__utm_medium
+msgid "UTM medium"
+msgstr "Medium UTM"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template__utm_campaign
+msgid "UTM campaign"
+msgstr "Kampania UTM"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template__utm_content
+msgid "UTM content"
+msgstr "Treść UTM"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template__utm_term
+msgid "UTM term"
+msgstr "Słowo kluczowe UTM"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_tracker__redirect_url
+msgid "Tagged destination"
+msgstr "Adres z parametrami"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template__direct_urls
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_review
+msgid "Direct links"
+msgstr "Linki bezpośrednie"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/email_review.py:0
+msgid "Enter a UTM campaign name."
+msgstr "Podaj nazwę kampanii UTM."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/email_review.py:0
+msgid "Enter one full HTTP or HTTPS address per line."
+msgstr "Wpisz każdy pełny adres HTTP lub HTTPS w osobnym wierszu."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_review
+msgid ""
+"Existing query values take priority. Reports and workflow conditions keep "
+"the original link."
+msgstr ""
+"Istniejące wartości parametrów mają pierwszeństwo. Raporty i warunki ścieżki"
+" korzystają z oryginalnego linku."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template__link_preview
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_review
+msgid "Final destinations"
+msgstr "Adresy docelowe"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_review
+msgid ""
+"Paste one original URL per line to skip both click tracking and UTM tags. "
+"Use this for signed links."
+msgstr ""
+"Wpisz po jednym oryginalnym adresie w wierszu, aby wyłączyć śledzenie "
+"kliknięć i parametry UTM. Użyj tej opcji dla podpisanych linków."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/email_review.py:0
+msgid "Use static UTM values up to 200 characters."
+msgstr "Użyj stałych wartości UTM do 200 znaków."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_review
+msgid "Web analytics"
+msgstr "Analityka internetowa"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__object_properties
+msgid "Additional shared fields"
+msgstr "Dodatkowe udostępniane pola"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/object_trigger.py:0
+msgid "Only share fields listed in Available properties."
+msgstr "Udostępniaj tylko pola z listy dostępnych właściwości."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/object_trigger.py:0
+msgid "Share the previous fields used by the exit check."
+msgstr ""
+"Udostępnij pola, których poprzednie wartości są używane w warunku wyjścia."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_object_campaign
+msgid ""
+"The marketing team can read the record ID, name, watched field or "
+"relationship and any additional shared fields, including previous values. "
+"Enter extra field names separated by commas."
+msgstr ""
+"Zespół marketingu widzi identyfikator i nazwę rekordu, śledzone pole lub "
+"relację oraz dodatkowe udostępnione pola, w tym poprzednie wartości. Nazwy "
+"dodatkowych pól oddziel przecinkami."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_recurrence_form
+msgid "<strong>Publication failed</strong>"
+msgstr "<strong>Publikacja nie powiodła się</strong>"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_goal_credit__currency_id
+msgid "Currency"
+msgstr "Waluta"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_goal_credit__external_id
+#: model:oducustomer.query.field,name:oducustomer.query_event_external_id
+msgid "External event ID"
+msgstr "Zewnętrzny identyfikator zdarzenia"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/identify.py:0 code:addons/oducustomer/service.py:0
+msgid "Invalid request batch."
+msgstr "Nieprawidłowa partia żądań."
+
+#. module: oducustomer
+#. odoo-javascript
+#. odoo-python
+#: code:addons/oducustomer/object_trigger.py:0
+#: code:addons/oducustomer/static/src/workflow/designer.js:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_step__no_id
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_visit__outcome__no
+msgid "No"
+msgstr "Nie"
+
+#. module: oducustomer
+#. odoo-javascript
+#. odoo-python
+#: code:addons/oducustomer/object_trigger.py:0
+#: code:addons/oducustomer/query_objects.py:0
+#: code:addons/oducustomer/static/src/people/history.xml:0
+msgid "No matching records."
+msgstr "Brak pasujących rekordów."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/object_trigger.py:0
+#: code:addons/oducustomer/query_objects.py:0
+msgid "One or more selected object fields are unavailable."
+msgstr "Część wybranych pól obiektu jest niedostępna."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/revenue.py:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_arm__position
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_assignment__step_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__step_ids
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_condition__step_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_event_preview__step_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_goal_credit__step_sequence
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_query_preview__step_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_route__step_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_send_time_preview__step_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_visit__position
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_window_preview__step_id
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_goal_credit_search
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_step_form
+msgid "Step"
+msgstr "Krok"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/object_trigger.py:0
+#: code:addons/oducustomer/query_objects.py:0
+msgid "The object query's model, user or company is unavailable."
+msgstr "Model, użytkownik lub firma dla zapytania o obiekty są niedostępne."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_identify_receipt__user_id
+msgid "User"
+msgstr "Użytkownik"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/revenue.py:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_arm__variant
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_goal_credit__variant
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_goal_credit_search
+msgid "Variant"
+msgstr "Wariant"
+
+#. module: oducustomer
+#. odoo-javascript
+#. odoo-python
+#: code:addons/oducustomer/object_trigger.py:0
+#: code:addons/oducustomer/static/src/workflow/designer.js:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_step__yes_id
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_visit__outcome__yes
+msgid "Yes"
+msgstr "Tak"
+
+#. module: oducustomer
+#: model:ir.ui.menu,name:oducustomer.menu_library
+msgid "Library"
+msgstr "Biblioteka"
+
+#. module: oducustomer
+#: model:ir.ui.menu,name:oducustomer.menu_data
+msgid "Forms and data"
+msgstr "Formularze i dane"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/deploy/oducustomer_service/public_i18n.py:0
+msgid "Email address"
+msgstr "Adres e-mail"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/deploy/oducustomer_service/public_i18n.py:0
+msgid "I agree to receive email."
+msgstr "Zgadzam się na otrzymywanie wiadomości e-mail."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/deploy/oducustomer_service/public_i18n.py:0
+msgid "Send confirmation email"
+msgstr "Wyślij e-mail z potwierdzeniem"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/deploy/oducustomer_service/public_i18n.py:0
+msgid "Check your email"
+msgstr "Sprawdź pocztę"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/deploy/oducustomer_service/public_i18n.py:0
+msgid "Open the confirmation email to finish signing up."
+msgstr "Otwórz wiadomość z potwierdzeniem, aby dokończyć zapis."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/deploy/oducustomer_service/public_i18n.py:0
+msgid "Confirm your email"
+msgstr "Potwierdź adres e-mail"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/deploy/oducustomer_service/public_i18n.py:0
+msgid "Confirm signup"
+msgstr "Potwierdź zapis"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/deploy/oducustomer_service/public_i18n.py:0
+msgid "Confirmation address"
+msgstr "Adres do potwierdzenia"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/deploy/oducustomer_service/public_i18n.py:0
+msgid "This link expires in 24 hours."
+msgstr "Link jest ważny przez 24 godziny."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/deploy/oducustomer_service/public_i18n.py:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_signup_stat__confirmed
+msgid "Email confirmed"
+msgstr "Adres e-mail potwierdzony"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/deploy/oducustomer_service/public_i18n.py:0
+msgid "Your signup is complete."
+msgstr "Zapis zakończony."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/deploy/oducustomer_service/public_i18n.py:0
+msgid "Form changed"
+msgstr "Formularz uległ zmianie"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/deploy/oducustomer_service/public_i18n.py:0
+msgid "Please fill in the current signup form."
+msgstr "Wypełnij aktualny formularz zapisu."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/deploy/oducustomer_service/public_i18n.py:0
+msgid "Link unavailable"
+msgstr "Link jest niedostępny"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/deploy/oducustomer_service/public_i18n.py:0
+msgid "Please fill in the signup form again."
+msgstr "Ponownie wypełnij formularz zapisu."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/deploy/oducustomer_service/public_i18n.py:0
+msgid "Signup unavailable"
+msgstr "Zapis jest niedostępny"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/deploy/oducustomer_service/public_i18n.py:0
+msgid "Please contact the organizer or submit the current form."
+msgstr "Skontaktuj się z organizatorem lub wyślij aktualny formularz."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/deploy/oducustomer_service/public_i18n.py:0
+msgid "This form is unavailable."
+msgstr "Ten formularz jest niedostępny."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/deploy/oducustomer_service/public_i18n.py:0
+msgid "Check the parameters in the form link."
+msgstr "Sprawdź parametry linku do formularza."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/deploy/oducustomer_service/public_i18n.py:0
+msgid "Check the required fields and their length."
+msgstr "Sprawdź wymagane pola i długość wpisanego tekstu."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/deploy/oducustomer_service/public_i18n.py:0
+msgid "Enter an example.test email address and agree to receive email."
+msgstr ""
+"Podaj adres e-mail w domenie example.test i wyraź zgodę na otrzymywanie "
+"wiadomości."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/deploy/oducustomer_service/public_i18n.py:0
+msgid "Please reopen the form and try again."
+msgstr "Otwórz formularz ponownie i spróbuj jeszcze raz."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/deploy/oducustomer_service/public_i18n.py:0
+msgid "Too many requests. Please try again later."
+msgstr "Zbyt wiele żądań. Spróbuj ponownie później."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/deploy/oducustomer_service/public_i18n.py:0
+msgid "Service busy. Please try again."
+msgstr "Usługa jest zajęta. Spróbuj ponownie."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/deploy/oducustomer_service/public_i18n.py:0
+msgid "Check your details"
+msgstr "Sprawdź dane"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/deploy/oducustomer_service/public_i18n.py:0
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_profile_form
+msgid "Email preferences"
+msgstr "Ustawienia subskrypcji"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/deploy/oducustomer_service/public_i18n.py:0
+msgid "Receive email"
+msgstr "Chcę otrzymywać wiadomości e-mail"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/deploy/oducustomer_service/public_i18n.py:0
+msgid "Email topics"
+msgstr "Tematy wiadomości"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/deploy/oducustomer_service/public_i18n.py:0
+msgid "Save preferences"
+msgstr "Zapisz ustawienia"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/deploy/oducustomer_service/public_i18n.py:0
+msgid "Your email preferences have been saved."
+msgstr "Ustawienia subskrypcji zostały zapisane."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/deploy/oducustomer_service/public_i18n.py:0
+msgid "Preferences changed. Review the current choices and save again."
+msgstr "Ustawienia się zmieniły. Sprawdź bieżący wybór i zapisz ponownie."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/deploy/oducustomer_service/public_i18n.py:0
+msgid "Preference link unavailable."
+msgstr "Link do ustawień subskrypcji jest niedostępny."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/deploy/oducustomer_service/public_i18n.py:0
+msgid "Check the selected topics."
+msgstr "Sprawdź wybrane tematy."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/signup.py:0
+msgid "The lang parameter is reserved for the page language."
+msgstr "Parametr lang jest zarezerwowany dla języka strony."
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/signup/design.js:0
+msgid "Copy language link"
+msgstr "Kopiuj link z językiem"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_signup_form
+msgid ""
+"Translate the form title, introduction, field labels, header and footer with"
+" the language button on each field. Save changes before previewing another "
+"language."
+msgstr ""
+"Przetłumacz tytuł, wprowadzenie, etykiety pól, nagłówek i stopkę za pomocą "
+"przycisku języka przy każdym polu. Zapisz zmiany przed wyświetleniem "
+"podglądu w innym języku."
+
+#. module: oducustomer
+#: model:ir.actions.act_window,name:oducustomer.action_subscription_topics
+#: model:ir.ui.menu,name:oducustomer.menu_subscription_topics
+msgid "Subscription topics"
+msgstr "Tematy subskrypcji"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_subscription_topic_list
+msgid "Topic name"
+msgstr "Nazwa tematu"
+
+#. module: oducustomer
+#: model:res.groups,name:oducustomer.group_api_identify
+msgid "Customer Profile API Writer"
+msgstr "Zapis profili klientów przez API"
+
+#. module: oducustomer
+#: model:ir.model,name:oducustomer.model_oducustomer_identify_guard
+msgid "Profile identification lock"
+msgstr "Blokada identyfikacji profilu"
+
+#. module: oducustomer
+#: model:ir.model,name:oducustomer.model_oducustomer_identify_receipt
+msgid "Profile identification receipt"
+msgstr "Potwierdzenie identyfikacji profilu"
+
+#. module: oducustomer
+#: model:ir.model.constraint,message:oducustomer.constraint_oducustomer_identify_guard_one_slot
+msgid "Identification lock already exists."
+msgstr "Blokada identyfikacji już istnieje."
+
+#. module: oducustomer
+#: model:ir.model.constraint,message:oducustomer.constraint_oducustomer_identify_receipt_once
+msgid "Identification request already recorded."
+msgstr "Żądanie identyfikacji już zarejestrowano."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_identify_receipt__digest
+msgid "Digest"
+msgstr "Skrót"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_identify_guard__slot
+msgid "Slot"
+msgstr "Pozycja"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_identify_receipt__outcome
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence_run__outcome
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_visit__outcome
+msgid "Outcome"
+msgstr "Wynik"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_identify_receipt__request_key
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_send_request__request_key
+msgid "Request Key"
+msgstr "Klucz żądania"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_object_change__after_journey
+msgid "After Journey"
+msgstr "Po ścieżce"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_object_change__after_profile
+msgid "After Profile"
+msgstr "Po profilu"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/object_field.js:0
+msgid "Any available property"
+msgstr "Dowolna dostępna właściwość"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/object_field.js:0
+msgid "Any value"
+msgstr "Dowolna wartość"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__object_keys
+msgid "Available properties"
+msgstr "Dostępne właściwości"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/object_trigger.py:0
+msgid "Check the record date, time zone and calendar offset."
+msgstr ""
+"Sprawdź datę rekordu, strefę czasową i przesunięcie w dniach kalendarzowych."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/object_trigger.py:0
+msgid "Choose a contact relationship available on this model."
+msgstr "Wybierz powiązanie z kontaktem dostępne w tym modelu."
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/workflow/object_field.js:0
+msgid "Choose a field"
+msgstr "Wybierz pole"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/object_trigger.py:0
+msgid "Choose a field available for this trigger."
+msgstr "Wybierz pole dostępne dla tego wyzwalacza."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/object_trigger.py:0
+msgid "Choose an Odoo record trigger."
+msgstr "Wybierz wyzwalacz rekordu Odoo."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/object_trigger.py:0
+msgid "Choose an available record property for each entry rule."
+msgstr "Dla każdej reguły wejścia wybierz dostępną właściwość rekordu."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/object_trigger.py:0
+msgid "Choose an installed Odoo model, trigger and entry frequency."
+msgstr "Wybierz zainstalowany model Odoo, wyzwalacz i częstotliwość wejścia."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/object_trigger.py:0
+msgid "Choose valid previous and new values."
+msgstr "Wybierz poprawną poprzednią i nową wartość."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/query_objects.py:0
+msgid "Choose a sales order trigger with a current contact."
+msgstr ""
+"Wybierz wyzwalacz zamówienia sprzedaży z aktualnym powiązaniem z kontaktem."
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_campaign__object_relation__primary
+msgid "Contact or customer"
+msgstr "Kontakt lub klient"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_object_preview
+msgid ""
+"Current values only. Sample of up to five records from the first 100 visible records and 500 eligible profiles.\n"
+"                    Historical transitions and rules using previous values are not simulated."
+msgstr ""
+"Pokazano tylko bieżące wartości. Próbka obejmuje do pięciu rekordów spośród pierwszych 100 widocznych rekordów i 500 kwalifikujących się profili.\n"
+"                    Podgląd nie symuluje wcześniejszych zmian ani reguł opartych na poprzednich wartościach."
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_campaign__object_relation__partner_shipping_id
+msgid "Delivery address"
+msgstr "Adres dostawy"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_campaign__object_frequency__each
+msgid "Every matching change or date"
+msgstr "Przy każdej pasującej zmianie lub dacie"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__object_exit
+msgid "Exit when the record stops matching"
+msgstr "Zakończ, gdy rekord przestanie spełniać warunki"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_campaign__object_relation__partner_invoice_id
+msgid "Invoice address"
+msgstr "Adres do faktury"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_object_change__new_values
+msgid "New Values"
+msgstr "Nowe wartości"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/people/history.js:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__object_after
+msgid "New value"
+msgstr "Nowa wartość"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__object_catalog
+msgid "Object Catalog"
+msgstr "Katalog obiektów"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_journey__object_contact_id
+msgid "Object Contact"
+msgstr "Kontakt obiektu"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_journey__object_entry_key
+msgid "Object Entry Key"
+msgstr "Klucz wejścia według obiektu"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__object_model
+msgid "Odoo model"
+msgstr "Model Odoo"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_campaign__trigger__object
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_object_campaign
+msgid "Odoo record or relationship"
+msgstr "Rekord lub powiązanie Odoo"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_object_change__old_values
+msgid "Old Values"
+msgstr "Poprzednie wartości"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_campaign__object_frequency__record
+msgid "Once per contact and record"
+msgstr "Raz na parę kontaktu i rekordu"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_object_campaign
+msgid ""
+"Only subscribed profiles linked to the selected contact can enter.\n"
+"                        Set additional rules in Entry filter. Use journey attributes such as object_name and object_previous_state in email and branch steps."
+msgstr ""
+"Wejść mogą tylko profile z aktywną subskrypcją powiązane z wybranym kontaktem.\n"
+"                        Dodatkowe reguły ustaw w filtrze wejścia. W wiadomościach i rozgałęzieniach używaj atrybutów ścieżki, takich jak object_name i object_previous_state."
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_campaign__object_relation__parent_id
+msgid "Parent company"
+msgstr "Firma nadrzędna"
+
+#. module: oducustomer
+#: model:ir.model,name:oducustomer.model_oducustomer_object_change
+msgid "Pending record trigger"
+msgstr "Oczekujący wyzwalacz rekordu"
+
+#. module: oducustomer
+#. odoo-javascript
+#. odoo-python
+#: code:addons/oducustomer/object_trigger.py:0
+#: code:addons/oducustomer/static/src/workflow/designer.xml:0
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_object_campaign
+msgid "Preview record trigger"
+msgstr "Podgląd wyzwalacza rekordu"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__object_before
+msgid "Previous value"
+msgstr "Poprzednia wartość"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/object_trigger.py:0
+msgid "Publish or preview with a named internal user."
+msgstr ""
+"Do publikacji lub podglądu użyj imiennego konta użytkownika wewnętrznego."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_object_change__record_id
+msgid "Record"
+msgstr "Rekord"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_journey__object_entry
+msgid "Record at entry"
+msgstr "Rekord przy wejściu"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_campaign__object_action__created
+msgid "Record created"
+msgstr "Utworzenie rekordu"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_campaign__object_action__date
+msgid "Record date"
+msgstr "Data rekordu"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__object_frequency
+msgid "Record entry frequency"
+msgstr "Częstotliwość wejścia według rekordu"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_journey__exit_reason__object
+msgid "Record or relationship changed"
+msgstr "Rekord lub powiązanie uległy zmianie"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/object_trigger.py:0
+msgid "Record or relationship changed."
+msgstr "Rekord lub powiązanie uległy zmianie."
+
+#. module: oducustomer
+#: model:ir.model,name:oducustomer.model_oducustomer_object_preview
+msgid "Record trigger preview"
+msgstr "Podgląd wyzwalacza rekordu"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_campaign__object_action__updated
+msgid "Record updated"
+msgstr "Aktualizacja rekordu"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__object_relation
+msgid "Related contact"
+msgstr "Powiązany kontakt"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_campaign__object_action__linked
+msgid "Relationship added"
+msgstr "Dodanie powiązania"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_campaign__object_action__unlinked
+msgid "Relationship removed"
+msgstr "Usunięcie powiązania"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_query_preview__sample_order_id
+msgid "Sample sales order ID"
+msgstr "ID przykładowego zamówienia sprzedaży"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_journey__object_record_id
+msgid "Source record ID"
+msgstr "ID rekordu źródłowego"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__object_action
+msgid "Start when"
+msgstr "Warunek rozpoczęcia"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_object_change__target_date
+msgid "Target Date"
+msgstr "Data docelowa"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_object_campaign
+msgid "Trigger data"
+msgstr "Dane wyzwalacza"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_object_campaign
+msgid "Trigger property"
+msgstr "Właściwość wyzwalacza"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_object_campaign
+msgid ""
+"Use a listed property such as amount_total. For changes, add previous_ to "
+"test its earlier value."
+msgstr ""
+"Podaj właściwość z listy, np. amount_total. Aby sprawdzić wartość sprzed "
+"zmiany, dodaj przedrostek previous_."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_step__query_trigger_order
+msgid "Use the order that started this journey"
+msgstr "Użyj zamówienia, które rozpoczęło tę ścieżkę"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__object_field
+msgid "Watched field"
+msgstr "Obserwowane pole"
+
+#. module: oducustomer
+#: model:ir.actions.report,name:oducustomer.action_report_contact
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_transactional__pdf_report__contact
+#: model_terms:ir.ui.view,arch_db:oducustomer.report_contact
+msgid "Contact details"
+msgstr "Dane kontaktowe"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_transactional__pdf_report__order
+msgid "Quotation or sales order"
+msgstr "Oferta lub zamówienie sprzedaży"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_transactional__pdf_report__invoice
+msgid "Customer invoice or credit note"
+msgstr "Faktura sprzedaży lub faktura korygująca"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_transactional__pdf_report
+msgid "PDF report"
+msgstr "Raport PDF"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_transactional__pdf_record_key
+msgid "Record ID in data"
+msgstr "Klucz ID rekordu w data"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_transactional__pdf_user_id
+msgid "Report publisher"
+msgstr "Osoba publikująca raport"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_transactional__pdf_company_id
+msgid "Report company"
+msgstr "Firma raportu"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/transactional.py:0
+msgid ""
+"Use a top-level data key of up to 64 ASCII letters, digits, hyphens or "
+"underscores, starting with a letter."
+msgstr ""
+"Podaj klucz najwyższego poziomu w data o długości do 64 znaków. Zacznij od "
+"litery. Dozwolone są litery ASCII, cyfry, łączniki i podkreślenia."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/transactional.py:0
+msgid "Install the application that provides the selected PDF report."
+msgstr "Zainstaluj aplikację udostępniającą wybrany raport PDF."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/transactional.py:0
+msgid ""
+"Publish with an active marketing user who can print this report in the "
+"current company."
+msgstr ""
+"Opublikuj wiadomość z aktywnego konta marketingowego z prawem drukowania "
+"tego raportu w bieżącej firmie."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/transactional.py:0
+msgid "The PDF report is unavailable for this recipient."
+msgstr "Raport PDF jest niedostępny dla tego odbiorcy."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_send_request__pdf_message_id
+msgid "PDF email"
+msgstr "E-mail z PDF"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_send_request__pdf_partner_id
+msgid "PDF contact ID"
+msgstr "ID kontaktu dla PDF"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery__pdf_cache
+msgid "Temporary PDF"
+msgstr "Tymczasowy PDF"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_delivery__pdf_status__pending
+msgid "Awaiting PDF"
+msgstr "Oczekiwanie na PDF"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_delivery__pdf_status__retry
+msgid "Retry scheduled"
+msgstr "Zaplanowano ponowną próbę"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_delivery__pdf_status__ready
+msgid "PDF ready"
+msgstr "PDF gotowy"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_delivery__pdf_status__attached
+msgid "PDF attached"
+msgstr "Załączono PDF"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_delivery__pdf_status__failed
+msgid "PDF failed"
+msgstr "Błąd tworzenia PDF"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery__pdf_status
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_transactional_form
+msgid "PDF attachment"
+msgstr "Załącznik PDF"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery__pdf_filename
+msgid "PDF filename"
+msgstr "Nazwa pliku PDF"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery__pdf_size
+msgid "PDF size (bytes)"
+msgstr "Rozmiar PDF w bajtach"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery__pdf_failures
+msgid "PDF rendering failures"
+msgstr "Błędy tworzenia PDF"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/transactional.py:0
+msgid "PDF rendering failed after four attempts."
+msgstr "Nie udało się utworzyć PDF po czterech próbach."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/transactional.py:0
+msgid "PDF rendering failed. Another attempt is scheduled."
+msgstr "Nie udało się utworzyć PDF. Zaplanowano ponowną próbę."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/transactional.py:0
+msgid "The report is invalid or exceeds 2 MiB."
+msgstr "Raport jest nieprawidłowy lub jego rozmiar przekracza 2 MiB."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_transactional_form
+msgid "No attachment"
+msgstr "Bez załącznika"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_transactional_form
+msgid ""
+"Choose one PDF report to require it on every send. Orders require Sales. "
+"Invoices and credit notes require Accounting."
+msgstr ""
+"Wybierz jeden raport PDF wymagany przy każdej wysyłce. Zamówienia wymagają "
+"aplikacji Sprzedaż, a faktury i korekty aplikacji Księgowość."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_transactional_form
+msgid ""
+"Pass the numeric Odoo record ID in the request data. The document must "
+"belong to the linked contact and the email addresses must match. See API "
+"requests for an example."
+msgstr ""
+"Podaj liczbowy identyfikator rekordu Odoo w danych żądania. Dokument musi "
+"należeć do powiązanego kontaktu, a adresy e-mail muszą być zgodne. Przykład "
+"znajduje się na karcie żądań API."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_people_csv_form
+msgid "<code>external_id,name,email,attribute.city,json.points</code>"
+msgstr "<code>external_id,name,email,attribute.city,json.points</code>"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv__segment_id
+msgid "Add to manual segment"
+msgstr "Dodaj do segmentu ręcznego"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_people_csv__scope__all
+msgid "All profiles"
+msgstr "Wszystkie profile"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "Attribute %s must be a short text, number, boolean or null."
+msgstr ""
+"Wartością atrybutu %s musi być krótki tekst, liczba, wartość logiczna lub "
+"null."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv__attribute_keys
+msgid "Attribute keys"
+msgstr "Klucze atrybutów"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv_column__heading
+msgid "CSV heading"
+msgstr "Nagłówek CSV"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv__update_count
+msgid "Changed profiles"
+msgstr "Zmienione profile"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "Choose Import valid rows to skip rejected rows."
+msgstr "Aby pominąć odrzucone wiersze, wybierz „Importuj poprawne wiersze”."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "Choose a CSV file up to 2 MiB."
+msgstr "Wybierz plik CSV o rozmiarze do 2 MiB."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_people_csv_form
+msgid "Choose a contacts file"
+msgstr "Wybierz plik z kontaktami"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/models.py:0 code:addons/oducustomer/people_csv.py:0
+msgid "Choose a manual segment."
+msgstr "Wybierz segment ręczny."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "Choose a segment to export."
+msgstr "Wybierz segment do eksportu."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_people_csv_form
+msgid "Choose profiles and attributes"
+msgstr "Wybierz profile i atrybuty"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "Choose up to 28 distinct, non-sensitive attribute keys."
+msgstr "Wybierz do 28 różnych kluczy atrybutów bez danych poufnych."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_experiment_decision
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_object_preview
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_people_csv_form
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_query_preview
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_segment_explain
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_send_time_preview
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_window_preview
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_event_preview
+msgid "Close"
+msgstr "Zamknij"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv__column_ids
+msgid "Column mapping"
+msgstr "Mapowanie kolumn"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "Create"
+msgstr "Utwórz"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_people_csv__mode__both
+msgid "Create and update"
+msgstr "Utwórz i zaktualizuj"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_people_csv__mode__create
+msgid "Create only"
+msgstr "Tylko utwórz"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_arm__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_assignment__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_attribute_change__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_attribute_edit__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_csv__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_goal_filter__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_collection__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_collection_item__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_condition__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_consent__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_control_log__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_block__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_brand__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_translation__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_event__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_event_preview__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_journey__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_object_preview__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv_column__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_profile__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_query_field__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_query_preview__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence_run__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_route__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_saved_report__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment_explain__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_send_request__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_send_time_preview__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_service_config__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_signup_field__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_signup_form__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_snippet__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_step__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_stop_campaign__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template_block__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template_language__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_topic__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_tracker__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_transactional__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_visit__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_window_preview__create_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_workflow_copy__create_uid
+msgid "Created by"
+msgstr "Utworzył"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_arm__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_assignment__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_attribute_change__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_attribute_edit__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_csv__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_goal_filter__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_collection__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_collection_item__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_condition__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_consent__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_control_log__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_block__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_brand__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_translation__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_event__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_event_preview__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_journey__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_object_preview__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv_column__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_profile__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_query_field__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_query_preview__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence_run__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_route__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_saved_report__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment_explain__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_send_request__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_send_time_preview__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_service_config__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_signup_field__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_signup_form__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_snippet__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_step__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_stop_campaign__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template_block__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template_language__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_topic__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_tracker__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_transactional__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_visit__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_window_preview__create_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_workflow_copy__create_date
+msgid "Created on"
+msgstr "Data utworzenia"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_admission_page__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_arm__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_assignment__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_attribute_change__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_attribute_edit__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_audience_revision__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_batch_page__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_branch_contact__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_csv__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_goal_filter__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_ramp_day__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_changed_profile__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_collection__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_collection_item__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_condition__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_consent__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_control_log__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_data_index__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery_attempt__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_block__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_brand__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_translation__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_email_conversion__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_event__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_event_preview__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_exit_contact__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_external_ingress__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_goal_credit__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_goal_mixin__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_identify_guard__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_identify_receipt__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_journey__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_object_change__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_object_preview__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_path_result__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv_column__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_profile__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_profile_activity__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_query_field__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_query_preview__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence_run__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_route__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_saved_report__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment_entry__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment_explain__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment_history__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment_snapshot__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_send_request__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_send_time_preview__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_service_config__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_signup_counted__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_signup_field__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_signup_form__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_signup_receipt__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_signup_stat__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_smtp_pace__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_snippet__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_step__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_stop_campaign__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template_block__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template_language__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_topic__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_trace__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_trace_settings__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_tracker__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_tracking_batch__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_tracking_queue__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_transactional__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_visit__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_waiting_contact__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_window_preview__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_workflow_contact__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_workflow_copy__display_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_workflow_summary__display_name
+msgid "Display Name"
+msgstr "Nazwa wyświetlana"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_people_csv__state__ready
+msgid "Download"
+msgstr "Pobierz"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_people_csv_form
+msgid "Edit mapping"
+msgstr "Edytuj mapowanie"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "Edit only the columns in this file."
+msgstr "Edytuj tylko kolumny z tego pliku."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "Email belongs to another profile."
+msgstr "Adres e-mail należy do innego profilu."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "Enter a single email address."
+msgstr "Podaj jeden adres e-mail."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv__error_filename
+msgid "Error Filename"
+msgstr "Nazwa pliku z błędami"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv_column__sample
+msgid "Example"
+msgstr "Przykład"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_people_csv_form
+msgid "Example headings"
+msgstr "Przykładowe nagłówki"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv__exclude_id
+msgid "Exclude segment"
+msgstr "Wyklucz segment"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_people_csv__operation__export
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_people_csv__state__export
+msgid "Export"
+msgstr "Eksport"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv__export_filename
+msgid "Export Filename"
+msgstr "Nazwa pliku eksportu"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "Export people to CSV"
+msgstr "Eksport kontaktów do CSV"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv__scope
+msgid "Export scope"
+msgstr "Zakres eksportu"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv__export_count
+msgid "Exported profiles"
+msgstr "Wyeksportowane profile"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_people_csv_column__target__external_id
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_profile_form
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_profile_list
+msgid "External ID"
+msgstr "Identyfikator zewnętrzny"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_csv__filename
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv__filename
+msgid "Filename"
+msgstr "Nazwa pliku"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv__source_id
+msgid "From segment"
+msgstr "Z segmentu"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_admission_page__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_arm__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_assignment__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_attribute_change__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_attribute_edit__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_audience_revision__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_batch_page__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_branch_contact__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_csv__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_goal_filter__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_ramp_day__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_changed_profile__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_collection__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_collection_item__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_condition__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_consent__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_control_log__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_data_index__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery_attempt__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_block__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_brand__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_translation__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_email_conversion__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_event__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_event_preview__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_exit_contact__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_external_ingress__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_goal_credit__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_goal_mixin__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_identify_guard__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_identify_receipt__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_journey__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_object_change__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_object_preview__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_path_result__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv_column__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_profile__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_profile_activity__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_query_field__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_query_preview__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence_run__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_route__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_saved_report__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment_entry__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment_explain__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment_history__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment_snapshot__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_send_request__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_send_time_preview__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_service_config__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_signup_counted__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_signup_field__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_signup_form__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_signup_receipt__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_signup_stat__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_smtp_pace__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_snippet__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_step__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_stop_campaign__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template_block__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template_language__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_topic__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_trace__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_trace_settings__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_tracker__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_tracking_batch__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_tracking_queue__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_transactional__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_visit__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_waiting_contact__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_window_preview__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_workflow_contact__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_workflow_copy__id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_workflow_summary__id
+msgid "ID"
+msgstr "ID"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_people_csv_column__target__ignore
+msgid "Ignore"
+msgstr "Pomiń"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_people_csv__operation__import
+msgid "Import"
+msgstr "Import"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv_column__target
+msgid "Import as"
+msgstr "Importuj jako"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "Import at most 1,000 data rows at a time."
+msgstr "Jednorazowo można zaimportować do 1000 wierszy danych."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_people_csv_form
+msgid "Import complete"
+msgstr "Import zakończony"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv__mode
+msgid "Import mode"
+msgstr "Tryb importu"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "Import people from CSV"
+msgstr "Import kontaktów z CSV"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv__preview
+msgid "Import preview"
+msgstr "Podgląd importu"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_people_csv_form
+msgid "Import profiles"
+msgstr "Importuj profile"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_people_csv_form
+msgid "Import valid rows"
+msgstr "Importuj poprawne wiersze"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_people_csv__state__done
+msgid "Imported"
+msgstr "Zaimportowano"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "Invalid JSON in attribute %s."
+msgstr "Nieprawidłowy JSON w atrybucie %s."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "Invalid profile name."
+msgstr "Nieprawidłowa nazwa profilu."
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_people_csv_column__target__json
+msgid "JSON attribute"
+msgstr "Atrybut JSON"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_arm__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_assignment__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_attribute_change__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_attribute_edit__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_csv__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_goal_filter__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_collection__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_collection_item__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_condition__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_consent__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_control_log__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_block__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_brand__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_translation__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_event__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_event_preview__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_journey__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_object_preview__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv_column__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_profile__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_query_field__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_query_preview__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence_run__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_route__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_saved_report__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment_explain__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_send_request__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_send_time_preview__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_service_config__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_signup_field__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_signup_form__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_snippet__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_step__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_stop_campaign__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template_block__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template_language__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_topic__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_tracker__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_transactional__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_visit__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_window_preview__write_uid
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_workflow_copy__write_uid
+msgid "Last Updated by"
+msgstr "Ostatnio zaktualizował"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_arm__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_assignment__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_attribute_change__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_attribute_edit__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_csv__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_goal_filter__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_collection__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_collection_item__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_condition__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_consent__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_control_log__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_block__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_brand__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_translation__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_event__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_event_preview__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_journey__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_object_preview__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv_column__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_profile__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_query_field__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_query_preview__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence_run__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_route__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_saved_report__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment_explain__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_send_request__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_send_time_preview__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_service_config__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_signup_field__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_signup_form__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_snippet__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_step__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_stop_campaign__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template_block__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template_language__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_topic__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_tracker__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_transactional__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_visit__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_window_preview__write_date
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_workflow_copy__write_date
+msgid "Last Updated on"
+msgstr "Data ostatniej aktualizacji"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_trace__line
+msgid "Line"
+msgstr "Wiersz"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "Map Name and Email to create profiles."
+msgstr "Aby utworzyć profile, przypisz kolumny nazwy i adresu e-mail."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "Map each destination only once."
+msgstr "Przypisz każde pole docelowe tylko raz."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "Map one column to External ID."
+msgstr "Przypisz jedną kolumnę do pola „Identyfikator zewnętrzny”."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_people_csv_form
+msgid "Match CSV columns to profile fields"
+msgstr "Dopasuj kolumny CSV do pól profilu"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_people_csv__state__map
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_people_csv_form
+msgid "Match columns"
+msgstr "Dopasuj kolumny"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "Missing or invalid external ID."
+msgstr "Brak identyfikatora zewnętrznego lub jest on nieprawidłowy."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "Narrow the export to at most 10,000 profiles."
+msgstr "Ogranicz eksport do 10 000 profili."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_people_csv_form
+msgid ""
+"New and matching profiles will be added to the chosen manual segment. "
+"Existing members stay in place."
+msgstr ""
+"Nowe i dopasowane profile zostaną dodane do wybranego segmentu ręcznego. "
+"Obecni członkowie pozostaną w segmencie."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv__create_count
+msgid "New profiles"
+msgstr "Nowe profile"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "New profiles need a name and email."
+msgstr "Nowe profile wymagają nazwy i adresu e-mail."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_people_csv_form
+msgid ""
+"New profiles start unsubscribed. Existing email addresses, consent and "
+"topics stay unchanged. Profile changes can trigger active campaigns."
+msgstr ""
+"Nowe profile powstają bez subskrypcji. Obecne adresy e-mail, zgody i tematy "
+"pozostają bez zmian. Zmiany profilu mogą uruchomić aktywne kampanie."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "No profiles match this export."
+msgstr "Brak profili pasujących do tego eksportu."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "Odoo export permission is required."
+msgstr "Wymagane jest uprawnienie do eksportu w Odoo."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv__subscribed_only
+msgid "Only subscribed profiles"
+msgstr "Tylko profile z subskrypcją"
+
+#. module: oducustomer
+#: model:ir.model,name:oducustomer.model_oducustomer_people_csv
+msgid "People CSV"
+msgstr "Kontakty w CSV"
+
+#. module: oducustomer
+#: model:ir.model,name:oducustomer.model_oducustomer_people_csv_column
+msgid "People CSV column"
+msgstr "Kolumna CSV z kontaktami"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv__export_file
+msgid "People CSV file"
+msgstr "Plik CSV z kontaktami"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv_column__position
+msgid "Position"
+msgstr "Pozycja"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_people_csv_form
+msgid "Prepare CSV"
+msgstr "Przygotuj CSV"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_people_csv_form
+msgid "Preview import"
+msgstr "Podgląd importu"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "Profile already exists."
+msgstr "Profil już istnieje."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "Profiles or mappings changed. Go back and preview again."
+msgstr "Profile lub mapowanie uległy zmianie. Wróć i ponownie otwórz podgląd."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "Reduce the number of profiles or attributes to export."
+msgstr "Zmniejsz liczbę eksportowanych profili lub atrybutów."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv__error_count
+msgid "Rejected rows"
+msgstr "Odrzucone wiersze"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "Repeated email in file."
+msgstr "Powtarzający się adres e-mail w pliku."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "Repeated external ID in file."
+msgstr "Powtarzający się identyfikator zewnętrzny w pliku."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "Return to the matching step before editing the import."
+msgstr "Aby zmienić import, wróć do dopasowywania kolumn."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_people_csv_form
+msgid "Review changes before importing"
+msgstr "Sprawdź zmiany przed importem"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv__errors
+msgid "Row errors"
+msgstr "Błędy wierszy"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_people_csv__scope__segment
+msgid "Segment members"
+msgstr "Członkowie segmentu"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "Select at most 10,000 profiles."
+msgstr "Wybierz maksymalnie 10 000 profili."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "Select profiles in People before exporting."
+msgstr "Przed eksportem wybierz profile w sekcji Kontakty."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv__selection_count
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_people_csv__scope__selected
+msgid "Selected profiles"
+msgstr "Wybrane profile"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv__selection
+msgid "Selection"
+msgstr "Wybór"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_people_csv_form
+msgid "Skip every rejected row and import the valid changes?"
+msgstr "Pominąć wszystkie odrzucone wiersze i zaimportować poprawne zmiany?"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_people_csv_column__target__text
+msgid "Text attribute"
+msgstr "Atrybut tekstowy"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "The CSV contains a null character."
+msgstr "Plik CSV zawiera znak zerowy."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "The CSV contains no profiles."
+msgstr "Plik CSV nie zawiera profili."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "The column mapping does not match the file."
+msgstr "Mapowanie kolumn nie pasuje do pliku."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "The email differs from the existing profile."
+msgstr "Adres e-mail różni się od adresu w istniejącym profilu."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_people_csv_form
+msgid ""
+"The file includes External ID, name, email and subscription status. Add "
+"optional attribute keys separated by commas. Export up to 10,000 profiles."
+msgstr ""
+"Plik zawiera identyfikator zewnętrzny, nazwę, adres e-mail i stan "
+"subskrypcji. Opcjonalne klucze atrybutów oddziel przecinkami. Można "
+"wyeksportować do 10 000 profili."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people.py:0 code:addons/oducustomer/people_csv.py:0
+msgid "The stored attributes must be a JSON object."
+msgstr "Zapisane atrybuty muszą tworzyć obiekt JSON."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "There are no changes to apply."
+msgstr "Brak zmian do zastosowania."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "This CSV step has already changed. Reopen the wizard."
+msgstr "Ten etap przetwarzania CSV uległ zmianie. Otwórz kreator ponownie."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "Unchanged"
+msgstr "Bez zmian"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv__unchanged_count
+msgid "Unchanged profiles"
+msgstr "Profile bez zmian"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "Unknown external ID."
+msgstr "Nieznany identyfikator zewnętrzny."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_people_csv_form
+msgid ""
+"Up to 30 rows, with rejected rows first. Download row errors for the full "
+"list."
+msgstr ""
+"Wyświetlono do 30 wierszy, zaczynając od odrzuconych. Pobierz plik błędów, "
+"aby zobaczyć pełną listę."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "Update"
+msgstr "Zaktualizuj"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_people_csv__mode__update
+msgid "Update only"
+msgstr "Tylko zaktualizuj"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_people_csv__state__upload
+msgid "Upload"
+msgstr "Prześlij"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "Use 1–32 unique column names of up to 100 characters."
+msgstr "Użyj od 1 do 32 różnych nazw kolumn, każda o długości do 100 znaków."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_people_csv_form
+msgid ""
+"Use a UTF-8 CSV with a header, up to 1,000 data rows and 32 columns. Commas,"
+" semicolons and tabs are supported."
+msgstr ""
+"Użyj pliku CSV w kodowaniu UTF-8 z nagłówkiem, do 1000 wierszy danych i 32 "
+"kolumn. Dozwolone separatory to przecinki, średniki i tabulatory."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid ""
+"Use a non-sensitive attribute key starting with a letter, up to 64 ASCII "
+"letters, digits, hyphens or underscores."
+msgstr ""
+"Użyj klucza bez danych poufnych o długości do 64 znaków. Zacznij od litery. "
+"Dozwolone są litery ASCII, cyfry, łączniki i podkreślenia."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_people_csv_form
+msgid ""
+"Use the profile’s External ID to find a match. Blank cells keep existing "
+"values. A JSON attribute accepts a quoted string, number, boolean or null."
+msgstr ""
+"Profile są dopasowywane według identyfikatora zewnętrznego. Puste komórki "
+"zachowują dotychczasowe wartości. Atrybut JSON przyjmuje tekst w "
+"cudzysłowie, liczbę, wartość logiczną lub null."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_people_csv_column__wizard_id
+msgid "Wizard"
+msgstr "Kreator"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/people_csv.py:0
+msgid "Wrong number of columns."
+msgstr "Nieprawidłowa liczba kolumn."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_people_csv_form
+msgid "city, locale, points"
+msgstr "city, locale, points"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_profile_csv_list
+msgid "Import CSV"
+msgstr "Importuj CSV"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/performance/performance.xml:0
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_profile_csv_list
+msgid "Export CSV"
+msgstr "Eksportuj CSV"
+
+#. module: oducustomer
+#: model:ir.model.constraint,message:oducustomer.constraint_oducustomer_recurrence_run_broadcast_once
+msgid "A broadcast belongs to one newsletter issue."
+msgstr "Wysyłka może należeć tylko do jednego wydania newslettera."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__publisher_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence_run__publisher_id
+msgid "Activated by"
+msgstr "Uruchomione przez"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/recurrence.py:0
+msgid ""
+"An active marketer with access to this company must start the newsletter."
+msgstr ""
+"Newsletter musi uruchomić aktywny użytkownik z uprawnieniami marketingowymi "
+"i dostępem do tej firmy."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_csv__broadcast_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_goal_filter__broadcast_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_ramp_day__broadcast_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__broadcast_ids
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence_run__broadcast_id
+msgid "Broadcast"
+msgstr "Wysyłka"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence_run__broadcast_state
+msgid "Broadcast status"
+msgstr "Status wysyłki"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_recurrence_form
+msgid "Calendar"
+msgstr "Kalendarz"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/recurrence.py:0
+msgid "Choose a day of the month from 1 to 31."
+msgstr "Wybierz dzień miesiąca od 1 do 31."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/recurrence.py:0
+msgid "Choose a repeat interval from 1 to 365."
+msgstr "Wybierz odstęp między powtórzeniami od 1 do 365."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/recurrence.py:0
+msgid "Choose a start date and an end date on or after it."
+msgstr "Wybierz datę rozpoczęcia. Data zakończenia nie może być wcześniejsza."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/recurrence.py:0
+msgid "Choose a time zone."
+msgstr "Wybierz strefę czasową."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_collection__company_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__company_id
+msgid "Company"
+msgstr "Firma"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_recurrence_form
+msgid "Content and audience"
+msgstr "Treść i odbiorcy"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_recurrence__cadence__daily
+msgid "Daily"
+msgstr "Codziennie"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__month_day
+msgid "Day of month"
+msgstr "Dzień miesiąca"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_recurrence_form
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_step_form
+msgid "Delivery settings"
+msgstr "Ustawienia dostarczania"
+
+#. module: oducustomer
+#: model:ir.model.constraint,message:oducustomer.constraint_oducustomer_recurrence_run_one_per_day
+msgid "Each newsletter can publish once per local date."
+msgstr ""
+"W danym dniu czasu lokalnego można opublikować tylko jedno wydanie "
+"newslettera."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/recurrence.py:0
+msgid "Edit a draft or pause the newsletter before changing it."
+msgstr "Zmień wersję roboczą lub wstrzymaj newsletter przed edycją."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__end_date
+msgid "End Date"
+msgstr "Data zakończenia"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_recurrence_form
+msgid "End schedule"
+msgstr "Zakończ harmonogram"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_recurrence_form
+msgid ""
+"End this schedule permanently? Existing broadcasts continue independently."
+msgstr ""
+"Zakończyć ten harmonogram na stałe? Istniejące wysyłki będą kontynuowane "
+"niezależnie."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__friday
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_step__fri
+msgid "Friday"
+msgstr "Piątek"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__run_ids
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_recurrence_form
+msgid "Issue history"
+msgstr "Historia wydań"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__last_date
+msgid "Last Date"
+msgstr "Ostatnia data"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__last_broadcast_id
+msgid "Last broadcast"
+msgstr "Ostatnia wysyłka"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence_run__local_date
+msgid "Local date"
+msgstr "Data lokalna"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__local_time
+msgid "Local send time"
+msgstr "Lokalna godzina wysyłki"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__monday
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_step__mon
+msgid "Monday"
+msgstr "Poniedziałek"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_recurrence__cadence__monthly
+msgid "Monthly"
+msgstr "Co miesiąc"
+
+#. module: oducustomer
+#: model:ir.model,name:oducustomer.model_oducustomer_recurrence_run
+msgid "Newsletter issue"
+msgstr "Wydanie newslettera"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__next_run
+msgid "Next issue"
+msgstr "Następne wydanie"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/recurrence.py:0
+msgid "No future dates in this schedule."
+msgstr "W harmonogramie nie ma przyszłych terminów."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence_run__note
+msgid "Note"
+msgstr "Notatka"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/recurrence.py:0
+msgid "Only draft newsletters can be deleted."
+msgstr "Usunąć można tylko newsletter w wersji roboczej."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_recurrence_form
+msgid "Open broadcast"
+msgstr "Otwórz wysyłkę"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_recurrence_form
+msgid "Pause schedule"
+msgstr "Wstrzymaj harmonogram"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence_run__planned_at
+msgid "Planned send"
+msgstr "Planowana wysyłka"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__problem
+msgid "Problem"
+msgstr "Problem"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_recurrence_run__outcome__error
+msgid "Publication failed"
+msgstr "Publikacja nie powiodła się"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence_run__recurrence_id
+msgid "Recurrence"
+msgstr "Harmonogram"
+
+#. module: oducustomer
+#: model:ir.model,name:oducustomer.model_oducustomer_recurrence
+msgid "Recurring newsletter"
+msgstr "Newsletter cykliczny"
+
+#. module: oducustomer
+#: model:ir.actions.act_window,name:oducustomer.action_recurrence
+#: model:ir.ui.menu,name:oducustomer.menu_recurrence
+msgid "Recurring newsletters"
+msgstr "Newslettery cykliczne"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__cadence
+msgid "Repeat"
+msgstr "Powtarzanie"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__interval
+msgid "Repeat every"
+msgstr "Powtarzaj co"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_recurrence_form
+msgid "Resume schedule"
+msgstr "Wznów harmonogram"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__saturday
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_step__sat
+msgid "Saturday"
+msgstr "Sobota"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/recurrence.py:0
+msgid "Select at least one weekday."
+msgstr "Wybierz co najmniej jeden dzień tygodnia."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_recurrence_form
+msgid "Shorter months use their last day."
+msgstr "W krótszych miesiącach używany jest ostatni dzień miesiąca."
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_recurrence_run__outcome__late
+msgid "Skipped · over an hour late"
+msgstr "Pominięto · opóźnienie powyżej godziny"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_recurrence_run__outcome__overlap
+msgid "Skipped · previous issue unfinished"
+msgstr "Pominięto · poprzednia wysyłka nadal trwa"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__start_date
+msgid "Start Date"
+msgstr "Data rozpoczęcia"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_recurrence_form
+msgid "Start newsletter"
+msgstr "Uruchom newsletter"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_recurrence_form
+msgid ""
+"Start sending on the dates shown? Each issue uses the current email template"
+" and audience."
+msgstr ""
+"Rozpocząć wysyłkę w podanych terminach? Każde wydanie korzysta z aktualnego "
+"szablonu i bieżącej grupy odbiorców."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__sunday
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_step__sun
+msgid "Sunday"
+msgstr "Niedziela"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_recurrence_form
+msgid ""
+"The schedule skips issues more than an hour late or while the previous "
+"broadcast is unfinished. Pausing affects future issues only."
+msgstr ""
+"Harmonogram pomija wydanie, jeśli opóźnienie przekracza godzinę lub "
+"poprzednia wysyłka jeszcze trwa. Wstrzymanie dotyczy tylko przyszłych wydań."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__thursday
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_step__thu
+msgid "Thursday"
+msgstr "Czwartek"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__tuesday
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_step__tue
+msgid "Tuesday"
+msgstr "Wtorek"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__upcoming
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_recurrence_form
+msgid "Upcoming issues"
+msgstr "Nadchodzące wydania"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_recurrence__wednesday
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_step__wed
+msgid "Wednesday"
+msgstr "Środa"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_recurrence__cadence__weekly
+msgid "Weekly"
+msgstr "Co tydzień"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_recurrence_form
+msgid "e.g. Monthly product update"
+msgstr "np. Comiesięczne nowości produktowe"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_campaign_revenue
+msgid "Across all email steps"
+msgstr "Wszystkie kroki z wiadomościami"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__revenue_key
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__revenue_key
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_goal_mixin__revenue_key
+msgid "Amount property"
+msgstr "Właściwość kwoty"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/revenue.py:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__goal_events
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__goal_events
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_goal_mixin__goal_events
+msgid "Attributed events"
+msgstr "Przypisane zdarzenia"
+
+#. module: oducustomer
+#: model:ir.model,name:oducustomer.model_oducustomer_goal_credit
+msgid "Attributed goal event"
+msgstr "Zdarzenie przypisane do celu"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/revenue.py:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__goal_revenue
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__goal_revenue
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_goal_credit__amount
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_goal_mixin__goal_revenue
+msgid "Attributed revenue"
+msgstr "Przypisany przychód"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__goal_breakdown
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__goal_breakdown
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_goal_mixin__goal_breakdown
+msgid "By step and variant"
+msgstr "Według kroku i wariantu"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/revenue.py:0
+msgid "Choose a conversion event for this goal."
+msgstr "Wybierz zdarzenie konwersji dla tego celu."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/revenue.py:0
+msgid ""
+"Choose a currency and two distinct property names without surrounding "
+"spaces."
+msgstr ""
+"Wybierz walutę i dwie różne nazwy właściwości bez spacji na początku i "
+"końcu."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/revenue.py:0
+msgid "Choose a goal start supported by at least one email step."
+msgstr ""
+"Wybierz początek pomiaru obsługiwany przez co najmniej jeden krok z "
+"wiadomością."
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_goal_credit__result__count
+msgid "Conversion only"
+msgstr "Tylko konwersja"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__goal_rate
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__goal_rate
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_goal_mixin__goal_rate
+msgid "Conversion rate (%)"
+msgstr "Współczynnik konwersji (%)"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/revenue.py:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__goal_people
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__goal_people
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_goal_mixin__goal_people
+msgid "Converted contacts"
+msgstr "Kontakty z konwersją"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_revenue
+msgid ""
+"Count each matching event once. Revenue requires a matching currency code."
+msgstr ""
+"Każde pasujące zdarzenie jest liczone raz. Przychód wymaga zgodnego kodu "
+"waluty."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__revenue_currency_key
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__revenue_currency_key
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_goal_mixin__revenue_currency_key
+msgid "Currency property"
+msgstr "Właściwość waluty"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_campaign_revenue
+msgid ""
+"Each matching event counts once, against the latest eligible email. Contacts"
+" count once across all steps. An amount requires a matching currency code."
+msgstr ""
+"Każde pasujące zdarzenie jest przypisywane raz do ostatniej kwalifikującej "
+"się wiadomości. Kontakt jest liczony raz we wszystkich krokach. "
+"Uwzględnienie kwoty wymaga zgodnego kodu waluty."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/revenue.py:0
+msgid "Enter both a goal property and its expected value."
+msgstr "Podaj właściwość celu oraz jej oczekiwaną wartość."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/revenue.py:0
+msgid "Enter nonnegative contact and revenue targets."
+msgstr "Podaj nieujemne cele dotyczące liczby kontaktów i przychodów."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_goal_credit__event_at
+msgid "Event time"
+msgstr "Czas zdarzenia"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__goal_excluded
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__goal_excluded
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_goal_mixin__goal_excluded
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_goal_credit_search
+msgid "Events without revenue"
+msgstr "Zdarzenia bez przychodu"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__revenue_currency_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__revenue_currency_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_goal_mixin__revenue_currency_id
+msgid "Goal currency"
+msgstr "Waluta celu"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_revenue
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_campaign_revenue
+msgid "Goal results"
+msgstr "Wyniki celu"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__goal_updated_at
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__goal_updated_at
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_goal_mixin__goal_updated_at
+msgid "Goal updated"
+msgstr "Aktualizacja celu"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_campaign_revenue
+msgid "Goals"
+msgstr "Cele"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_goal_credit__result__currency
+msgid "Missing or different currency"
+msgstr "Brak waluty lub inna waluta"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_goal_credit__result__invalid
+msgid "Missing or invalid amount"
+msgstr "Brak kwoty lub niepoprawna kwota"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__goal_accepted
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__goal_accepted
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_goal_mixin__goal_accepted
+msgid "Reached contacts"
+msgstr "Kontakty objęte wysyłką"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_revenue
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_campaign_revenue
+msgid "Revenue"
+msgstr "Przychód"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_goal_credit__result__credited
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_goal_credit_search
+msgid "Revenue credited"
+msgstr "Przychód przypisany"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_goal_credit__result
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_goal_credit_search
+msgid "Revenue status"
+msgstr "Status przychodu"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__revenue_target
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__revenue_target
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_goal_mixin__revenue_target
+msgid "Revenue target"
+msgstr "Docelowy przychód"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__goal_revenue_progress
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__goal_revenue_progress
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_goal_mixin__goal_revenue_progress
+msgid "Revenue target reached (%)"
+msgstr "Realizacja celu przychodu (%)"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/revenue.py:0
+msgid "Set an amount property for the revenue target."
+msgstr "Wskaż właściwość kwoty dla celu przychodu."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__conversion_target
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__conversion_target
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_goal_mixin__conversion_target
+msgid "Target contacts"
+msgstr "Docelowa liczba kontaktów"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_revenue
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_campaign_revenue
+msgid "Targets"
+msgstr "Wartości docelowe"
+
+#. module: oducustomer
+#: model:ir.model.constraint,message:oducustomer.constraint_oducustomer_goal_credit_event_once
+msgid "This event has already been attributed."
+msgstr "To zdarzenie zostało już przypisane."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_revenue
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_campaign_revenue
+msgid "View attributed events"
+msgstr "Pokaż przypisane zdarzenia"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_goal_credit
+msgid "View contact"
+msgstr "Otwórz kontakt"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_goal_credit
+msgid "View event"
+msgstr "Otwórz zdarzenie"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_revenue
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_campaign_revenue
+msgid "e.g. amount"
+msgstr "np. amount"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_consent__one_click_delivery_id
+msgid "Unsubscribe message"
+msgstr "Wiadomość z linkiem do wypisu"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_recurrence_form
+msgid ""
+"<span invisible=\"cadence != 'daily'\">days</span>\n"
+"                                        <span invisible=\"cadence != 'weekly'\">weeks</span>\n"
+"                                        <span invisible=\"cadence != 'monthly'\">months</span>"
+msgstr ""
+"<span invisible=\"cadence != 'daily'\">dni</span>\n"
+"                                        <span invisible=\"cadence != 'weekly'\">tyg.</span>\n"
+"                                        <span invisible=\"cadence != 'monthly'\">mies.</span>"

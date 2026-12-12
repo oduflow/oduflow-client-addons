@@ -169,7 +169,7 @@ class Step(models.Model):
         self.env.flush_all()
         self.env.cr.execute("""
             SELECT s.id FROM oducustomer_step s JOIN oducustomer_campaign c ON c.id=s.campaign_id
-             WHERE s.kind='experiment' AND s.winner_mode='auto' AND c.state='running'
+             WHERE s.kind='experiment' AND s.winner_mode='auto' AND c.state IN ('running','finishing')
                AND s.evaluated_at IS NULL AND s.winner_route_id IS NULL
                AND coalesce(s.check_after,s.enrollment_end) <= timezone('UTC',transaction_timestamp())
              ORDER BY coalesce(s.check_after,s.enrollment_end),s.id LIMIT 16 FOR UPDATE OF s SKIP LOCKED
@@ -441,7 +441,7 @@ class PathResult(models.Model):
                            AND f.started + s.attribution_days * interval '1 day' > timezone('UTC', statement_timestamp())) AS pending
                   FROM oducustomer_route r
                   JOIN oducustomer_step s ON s.id=r.step_id AND s.kind='experiment'
-                  JOIN oducustomer_campaign c ON c.id=s.campaign_id AND c.state='running'
+                  JOIN oducustomer_campaign c ON c.id=s.campaign_id AND c.state!='draft'
                   LEFT JOIN classified f ON f.route_id=r.id
                   LEFT JOIN LATERAL (
                         SELECT 1 AS converted FROM oducustomer_event e

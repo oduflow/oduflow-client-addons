@@ -1,6 +1,8 @@
 from odoo import http
 from odoo.http import request
 
+from .deploy.oducustomer_service.public_i18n import language_tag
+
 
 class Preferences(http.Controller):
     @http.route(
@@ -15,12 +17,14 @@ class Preferences(http.Controller):
         if len(token) != 43:
             return request.not_found()
         origin = request.env.ref("oducustomer.service_config").sudo()._public_origin()
+        language = language_tag(values.get("lang"))
+        query = "?lang=" + language if language else ""
         # A form opened before cutover must reload with a service-issued CSRF token.
         return request.make_response(
             b"",
             status=303,
             headers=[
-                ("Location", f"{origin}/oducustomer/preferences/{token}"),
+                ("Location", f"{origin}/oducustomer/preferences/{token}{query}"),
                 ("Cache-Control", "no-store"),
                 ("Referrer-Policy", "no-referrer"),
             ],

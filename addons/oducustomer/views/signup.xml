@@ -23,6 +23,8 @@
                 </list></field>
             </page>
             <page string="Design" name="design">
+                <p class="text-muted">Translate the form title, introduction, field labels, header and footer with the language button on each field. Save changes before previewing another language.</p>
+                <field name="preview_languages" invisible="1"/>
                 <field name="service_header" invisible="1"/><field name="service_logo_url" invisible="1"/><field name="service_footer" invisible="1"/>
                 <div class="row g-4"><div class="col-12 col-lg-6">
                     <group string="Fields"><field name="input_background" widget="oc_form_color"/><field name="input_text" widget="oc_form_color"/><field name="input_border" widget="oc_form_color"/></group>
@@ -33,5 +35,18 @@
         </sheet></form></field>
     </record>
     <record id="action_signup_forms" model="ir.actions.act_window"><field name="name">Signup forms</field><field name="res_model">oducustomer.signup.form</field><field name="view_mode">list,form</field></record>
-    <menuitem id="menu_signup_forms" name="Signup forms" parent="menu_customer" action="action_signup_forms" sequence="8"/>
+    <menuitem id="menu_signup_forms" name="Signup forms" parent="menu_data" action="action_signup_forms" sequence="1"/>
+    <record id="view_subscription_topic_list" model="ir.ui.view">
+        <field name="name">Subscription topics</field>
+        <field name="model">oducustomer.topic</field>
+        <field name="arch" type="xml">
+            <list editable="bottom"><field name="name" string="Topic name"/></list>
+        </field>
+    </record>
+    <record id="action_subscription_topics" model="ir.actions.act_window">
+        <field name="name">Subscription topics</field>
+        <field name="res_model">oducustomer.topic</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_subscription_topics" name="Subscription topics" parent="menu_data" action="action_subscription_topics" sequence="2"/>
 </odoo>

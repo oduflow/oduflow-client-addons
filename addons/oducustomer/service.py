@@ -4,11 +4,41 @@ import json
 from urllib.parse import urlsplit
 from uuid import UUID
 
+from .deploy.oducustomer_service.public_i18n import language_tag, match_language, messages
 from .models import SMTP_RETRY_MINUTES
 from .trace_log import active, scoped
 
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, ValidationError
+from odoo.tools.translate import get_translation
+
+
+def public_languages(env):
+    # System copy comes from module catalogs even before the administrator activates
+    # a language. Read translated record fields only in installed ORM contexts.
+    result = {
+        "en": ("en_US", "English"),
+        "pl": ("pl_PL", "Polski"),
+        "ru": ("ru_RU", "Русский"),
+    }
+    installed = dict(env["res.lang"].get_installed())
+    for code, name in installed.items():
+        tag = language_tag(code)
+        if tag and code not in ("en_US", "pl_PL", "ru_RU"):
+            result[tag] = (code, name)
+    return {
+        tag: (code, name, code if code in installed else "en_US")
+        for tag, (code, name) in result.items()
+    }
+
+
+def public_copy(code):
+    return messages(lambda source: get_translation("oducustomer", code, source, ()))
+
+
+def profile_locale(profile):
+    attributes = profile.attributes
+    return language_tag(attributes.get("locale")) if isinstance(attributes, dict) else ""
 
 
 class ServiceConfig(models.Model):
@@ -18,8 +48,8 @@ class ServiceConfig(models.Model):
     name = fields.Char(default="Email service", required=True)
     form_logo = fields.Image(string="Shared form logo", max_width=640, max_height=240)
     form_logo_digest = fields.Char(compute="_compute_form_logo_digest", store=True)
-    form_header = fields.Text(string="Default header")
-    form_footer = fields.Text(string="Default footer")
+    form_header = fields.Text(string="Default header", translate=True)
+    form_footer = fields.Text(string="Default footer", translate=True)
     public_url = fields.Char(string="Public service URL")
     connections = fields.Integer(
         string="Concurrent Odoo requests", default=1, required=True
@@ -179,13 +209,28 @@ class TrackingBatch(models.Model):
 class Delivery(models.Model):
     _inherit = "oducustomer.delivery"
 
+    def _preference_label(self, language):
+        languages = public_languages(self.env)
+        code = languages[match_language(languages, language) or "en"][0]
+        return get_translation("oducustomer", code, "Email preferences", ())
+
+    def _public_topics(self):
+        topics = self.env["oducustomer.topic"].sudo().search([], order="id")
+        catalog = [(t.id, t.name) for t in topics.with_context(lang="en_US")]
+        translations = {}
+        for tag, (_, _, lang) in public_languages(self.env).items():
+            if lang != "en_US":
+                localized = [(t.id, t.name) for t in topics.with_context(lang=lang)]
+                if localized != catalog:
+                    translations[tag] = localized
+        return dict(topics=catalog, topic_translations=translations)
+
     @api.model
     def preference_states(self, tokens):
         self._worker()
         if not isinstance(tokens, list) or not 1 <= len(tokens) <= 128:
             raise ValidationError(self.env._("Invalid preference lookup."))
-        topics = self.env["oducustomer.topic"].sudo().search([], order="id")
-        catalog = [(t.id, t.name) for t in topics]
+        catalog = self._public_topics()
         profiles = (
             self.env["oducustomer.profile"]
             .sudo()
@@ -201,7 +246,8 @@ class Delivery(models.Model):
         state = dict(
             subscribed=profile.subscribed,
             selected=sorted(profile.topic_ids.ids),
-            topics=catalog,
+            locale=profile_locale(profile),
+            **catalog,
         )
         state["version"] = hashlib.sha256(
             json.dumps(state, sort_keys=True).encode()
@@ -209,10 +255,12 @@ class Delivery(models.Model):
         return state
 
     @api.model
-    def save_preferences(self, token, version, subscribed, topics):
+    def save_preferences(self, token, version, subscribed, topics, language=None):
         self._worker()
+        languages = public_languages(self.env)
         if (
-            type(subscribed) is not bool
+            (language is not None and (not isinstance(language, str) or language not in languages))
+            or type(subscribed) is not bool
             or not isinstance(topics, list)
             or any(type(t) is not int for t in topics)
         ):
@@ -225,16 +273,15 @@ class Delivery(models.Model):
         if not row:
             return {"status": "missing"}
         profile = self.env["oducustomer.profile"].sudo().browse(row[0])
-        catalog = [
-            (t.id, t.name)
-            for t in self.env["oducustomer.topic"].sudo().search([], order="id")
-        ]
+        if language:
+            profile = profile.with_context(lang=languages[language][2], consent_language=language)
+        catalog = self._public_topics()
         state = self._preference_state(profile, catalog)
         selected = sorted(set(topics))
         if selected == state["selected"] and subscribed == state["subscribed"]:
             scoped("preferences.unchanged", profile=profile)
             return {"status": "saved", "state": state}
-        if version != state["version"] or not set(selected).issubset(dict(catalog)):
+        if version != state["version"] or not set(selected).issubset(dict(catalog["topics"])):
             scoped("preferences.conflict", profile=profile)
             return {"status": "conflict", "state": state}
         profile.write(dict(subscribed=subscribed, topic_ids=[(6, 0, selected)]))
@@ -314,7 +361,7 @@ class Delivery(models.Model):
             .sudo()
             .search([("id", ">", after_id)], order="id", limit=1000)
         )
-        return targets.read(["token", "kind", "destination"])
+        return targets._service_targets()
 
     @api.model
     def apply_tracking_batch(self, batch_key, rows):
@@ -389,6 +436,7 @@ class ExternalIngress(models.AbstractModel):
     def apply_requests(self, scope, rows):
         group = {
             "events": "oducustomer.group_marketer",
+            "identify": "oducustomer.group_api_identify",
             "sends": "oducustomer.group_api_sender",
             "transactional": "oducustomer.group_api_sender",
         }.get(scope)
@@ -400,6 +448,8 @@ class ExternalIngress(models.AbstractModel):
             raise AccessError(self.env._("Integration permission required."))
         if not isinstance(rows, list) or not 1 <= len(rows) <= 32:
             raise ValidationError(self.env._("Invalid request batch."))
+        if scope == "identify":
+            return self.env["oducustomer.identify.receipt"]._apply_identify(rows)
         results = []
         for row in rows:
             try:

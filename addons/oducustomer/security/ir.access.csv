@@ -56,3 +56,12 @@ access_segment_explain,Segment explanation,oducustomer.segment.explain,oducustom
 access_template_language,Email language versions,oducustomer.template.language,oducustomer.group_marketer,crud,
 access_design_brand,Email brands,oducustomer.design.brand,oducustomer.group_marketer,crud,
 access_design_translation,Design block translations,oducustomer.design.translation,oducustomer.group_marketer,crud,
+access_snippet,Email snippets,oducustomer.snippet,oducustomer.group_marketer,crud,
+access_object_preview,Record trigger preview,oducustomer.object.preview,oducustomer.group_marketer,crud,"[('create_uid', '=', user.id)]"
+access_stop_campaign,Stop campaign,oducustomer.stop.campaign,oducustomer.group_marketer,crud,"[('create_uid', '=', user.id)]"
+access_control_log,Status history,oducustomer.control.log,oducustomer.group_marketer,r,
+access_goal_credit,Goal credits,oducustomer.goal.credit,oducustomer.group_marketer,r,
+access_people_csv,People CSV,oducustomer.people.csv,oducustomer.group_marketer,crud,"[('create_uid', '=', user.id)]"
+access_people_csv_column,People CSV column,oducustomer.people.csv.column,oducustomer.group_marketer,crud,"[('create_uid', '=', user.id)]"
+access_recurrence,Recurring newsletters,oducustomer.recurrence,oducustomer.group_marketer,crud,
+access_recurrence_run,Newsletter history,oducustomer.recurrence.run,oducustomer.group_marketer,r,

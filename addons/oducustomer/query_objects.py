@@ -42,6 +42,7 @@ class Step(models.Model):
         SOURCE_LABELS, default="event", required=True, string="Object type"
     )
     query_event = fields.Char(string="Event name filter")
+    query_trigger_order = fields.Boolean(string="Use the order that started this journey")
     query_sale_number_key = fields.Char(
         string="Order number from event",
         help="Top-level property of the triggering event, for example order_number. "
@@ -146,7 +147,14 @@ class Step(models.Model):
             company=self.env.company.id,
             seed=self.id,
         )
-        if self.query_source == "sale" and (self.query_sale_number_key or "").strip():
+        if self.query_source == "sale" and self.query_trigger_order:
+            campaign = self.campaign_id
+            if (campaign.trigger != "object" or campaign.object_model != "sale.order"
+                    or campaign.object_action == "unlinked"):
+                raise ValidationError(self.env._("Choose a sales order trigger with a current contact."))
+            config["trigger_order"] = True
+            config["relation"] = campaign._object_config()["relation"]
+        elif self.query_source == "sale" and (self.query_sale_number_key or "").strip():
             config["sale_number_key"] = self.query_sale_number_key.strip()
         if self.query_can_include_currency:
             if self.query_include_currency or self.query_include_lines:
@@ -199,7 +207,9 @@ class Step(models.Model):
         scope = profile.id if source == "event" else profile.partner_id.id
         rows = []
         if scope:
-            domain = [(relation, "=", scope)]
+            domain = [(config.get("relation", relation), "=", scope)]
+            if config.get("trigger_order"):
+                domain.append(("id", "=", config.get("trigger_id") or 0))
             if source == "event" and config["event"]:
                 domain.append(("name", "=", config["event"]))
             elif source == "sale":
@@ -303,7 +313,8 @@ class Step(models.Model):
             res_model="oducustomer.query.preview",
             views=[(False, "form")],
             target="new",
-            context={"default_step_id": self.id, "use_order_event": bool(config.get("sale_number_key") or config.get("filter_source") == "entry")},
+            context={"default_step_id": self.id, "use_trigger_order": bool(config.get("trigger_order")),
+                     "use_order_event": bool(config.get("sale_number_key") or config.get("filter_source") == "entry")},
         )
 
 
@@ -311,6 +322,8 @@ class Journey(models.Model):
     _inherit = "oducustomer.journey"
 
     def _run_query(self, query, position):
+        if query.get("trigger_order"):
+            query = dict(query, trigger_id=self.object_record_id)
         try:
             rows, value = self.env["oducustomer.step"]._query_result(
                 query, self.profile_id, self.entry_event_id
@@ -354,6 +367,7 @@ class QueryPreview(models.TransientModel):
     step_id = fields.Many2one("oducustomer.step", required=True, readonly=True)
     profile_id = fields.Many2one("oducustomer.profile", string="Test contact")
     entry_event_id = fields.Many2one("oducustomer.event", string="Sample purchase event")
+    sample_order_id = fields.Integer(string="Sample sales order ID")
 
     @api.onchange("profile_id")
     def _onchange_profile_id(self):
@@ -363,7 +377,7 @@ class QueryPreview(models.TransientModel):
     table = fields.Html(string="Matching records", compute="_preview")
     result = fields.Text(string="Journey attribute value", compute="_preview")
 
-    @api.depends("profile_id", "step_id", "entry_event_id.payload")
+    @api.depends("profile_id", "step_id", "entry_event_id.payload", "sample_order_id")
     def _preview(self):
         for preview in self:
             preview.table = preview.result = False
@@ -371,6 +385,8 @@ class QueryPreview(models.TransientModel):
                 continue
             step = preview.step_id
             config = step._query_config()
+            if config.get("trigger_order"):
+                config["trigger_id"] = preview.sample_order_id
             if config.get("sale_number_key") and not preview.entry_event_id:
                 preview.table = self.env._("Select a sample event to look up its order number.")
                 continue

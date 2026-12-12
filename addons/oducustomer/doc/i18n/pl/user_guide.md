@@ -1,9 +1,9 @@
-<!-- i18n source=user_guide.md sha=57fe193b6383 lang=pl -->
+<!-- i18n source=user_guide.md sha=cffed841d7a9 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
 
-W OduCustomer → People dodaj profil z unikatowym identyfikatorem zewnętrznym i adresem e-mail. Włącz Email consent po uzyskaniu zgody odbiorcy. W razie potrzeby wybierz tematy. Przy ponownym imporcie CSV przypisz ten sam Odoo External ID, aby zaktualizować rekord. Identyfikator biznesowy profilu również musi być unikatowy. W Activity wybierz Consent, aby zobaczyć zmiany zgody i tematów.
+W OduCustomer → People dodaj profil z unikatowym identyfikatorem zewnętrznym i adresem e-mail. Włącz Email consent po uzyskaniu zgody odbiorcy. W razie potrzeby wybierz tematy. W standardowym imporcie Odoo użyj ponownie identyfikatora Odoo External ID rekordu. Osobny kreator importu CSV porównuje identyfikator biznesowy profilu. W Activity wybierz Consent, aby zobaczyć zmiany zgody i tematów.
 
 W Segments wybierz członków ręcznie lub ustaw regułę dynamiczną. Segmenty dynamiczne łączą końcówkę adresu, zdarzenie i dodatkowe warunki profilu. Preview audience pokazuje aktualny zbiór subskrybentów. Przed wysyłką kampania tematyczna sprawdza również zgodę na dany temat.
 
@@ -449,7 +449,7 @@ Użyj `{{profile.city}}` dla atrybutu kontaktu i `{{data.reference}}` dla danych
 
 ## Wiadomości transakcyjne
 
-Otwórz OduCustomer → Wiadomości transakcyjne i utwórz wiadomość. Wybierz szablon i nadaj mu unikalny klucz, np. `order.confirmed`. Wielkość liter ma znaczenie. W razie potrzeby wybierz temat, który odbiorca musi subskrybować. Aby pokazać numer zamówienia przekazany przez aplikację, wstaw `{{data.order}}` w temacie lub treści wiadomości. Na karcie Żądania API znajdziesz przykład z własnym kluczem.
+Otwórz OduCustomer → Email → Wiadomości transakcyjne i utwórz wiadomość. Wybierz szablon i nadaj mu unikalny klucz, np. `order.confirmed`. Wielkość liter ma znaczenie. W razie potrzeby wybierz temat, który odbiorca musi subskrybować. Aby pokazać numer zamówienia przekazany przez aplikację, wstaw `{{data.order}}` w temacie lub treści wiadomości. Na karcie Żądania API znajdziesz przykład z własnym kluczem.
 
 Kliknij Opublikuj, aby utrwalić treść razem z wersjami językowymi i blokami projektu. Każde żądanie dotyczy jednego subskrybenta. Wiadomości transakcyjne mają pierwszeństwo przed marketingowymi i nie wliczają się do ogólnych limitów marketingowych. Na karcie Żądania API sprawdź, czy odbiorcę zakwalifikowano do wysyłki. Wynik wysyłki znajdziesz w dzienniku wysyłki. Zero oznacza, że profil nie spełniał warunków.
 
@@ -460,3 +460,75 @@ Kliknij Wstrzymaj, aby zatrzymać przyjmowanie nowych żądań. Wiadomości dla 
 Wybierz **Priorytet wysyłki** przed zaplanowaniem kampanii lub na karcie **Odbiorcy** wysyłki jednorazowej. Najpierw obsługiwane są żądania transakcyjne, potem wiadomości marketingowe o wysokim, zwykłym i niskim priorytecie. Priorytet obowiązuje przy wyborze gotowych zadań. Nie przerywa wysyłki wiadomości już przekazanych do usługi.
 
 W **Dzienniku wysyłki** wybierz filtr **Oczekujące z powodu globalnego limitu**. Otwórz wiadomość i porównaj termin wysyłki z polem **Termin zakończenia oczekiwania**. Jeśli limit uniemożliwia wysłanie na czas, wiadomość jest pomijana, a kontakt przechodzi dalej. Oczekiwanie lub pominięcie nie rejestruje próby SMTP. Wykres **Historia wielkości** w segmentach porównuje subskrybentów z pozostałymi członkami na bieżącej stronie, od najstarszej obserwacji.
+
+## Przygotowanie i kontrola wiadomości
+
+Otwórz **Biblioteka → Szablony wiadomości**. Biblioteka zawiera też fragmenty, bloki projektu, style marki i kolekcje. W menu **Email** znajdziesz cykliczne newslettery, wiadomości transakcyjne i dziennik wysyłki. **Formularze i dane** obejmują formularze zapisu, tematy i indeks danych.
+
+1. W **Biblioteka → Fragmenty** zapisz krótki tekst z unikatowym kluczem. Skopiuj znacznik, np. `{{snippet.support_hours}}`, do tematu, tekstu podglądu lub treści. Używaj zwykłego tekstu. Zmiany dotyczą wersji roboczych i przyszłych publikacji. Opublikowane wiadomości zachowują oryginalną treść.
+2. Wpisz tekst podglądu pod tematem. Każde tłumaczenie może mieć własny podgląd. W zakładce **Wysyłka** ustaw nazwę i adres nadawcy, adres do odpowiedzi oraz opcjonalną wersję tekstową. Adresy muszą należeć do domeny `example.test` lub jej subdomen.
+3. W zakładce **Linki** możesz włączyć parametry UTM i podać nazwę kampanii. Sprawdź **Adresy docelowe**. Parametry w oryginalnym linku mają pierwszeństwo. UTM działa także przy wyłączonym śledzeniu kliknięć. Dodaj podpisane lub prywatne adresy do **Linków bezpośrednich**, po jednym dokładnym adresie w wierszu. Usługa zachowa je bez modyfikacji i śledzenia. Używaj oryginalnych adresów w warunkach i raportach.
+4. Otwórz **Kontrolę**, podaj oczekiwane języki, np. `en, pl, ru`, i wybierz profil lub ścieżkę w podglądzie. Kontrola obejmuje wszystkie języki i obie wersje treści warunkowej. Popraw błędy przed publikacją. Ostrzeżenia wskazują brak tłumaczeń lub przykładowych danych, długie wiadomości i brak opisu obrazu. Kontrola sprawdza składnię adresów bez otwierania linków. Wyślij próbę do zapisanego profilu testowego i sprawdź wynik w Mailpit.
+
+## Zarządzanie opublikowaną kampanią
+
+Wybierz **Wstrzymaj**, aby wstrzymać nowe zapisy i zadania w kolejce. Czas oczekiwania nadal biegnie. Zatwierdzona wysyłka SMTP może się zakończyć. **Wznów** przywraca zaległe zadania do realizacji. Zdarzenia z okresu przerwy nie są odtwarzane jako nowe zapisy. Opuszczenie segmentu nadal może zakończyć ścieżkę.
+
+Ustaw termin zatrzymania w wersji roboczej lub wybierz **Zatrzymaj kampanię** po publikacji. **Pozwól dokończyć ścieżki** zamyka zapisy i pozwala obecnym uczestnikom kontynuować, także po przerwie. Sprawdź wiadomości oczekujące na zatwierdzenie. **Zakończ natychmiast** dodatkowo anuluje oczekujące zadania partiami. Przed terminem można anulować zatrzymanie. Można też przerwać kampanię kończącą ścieżki.
+
+**Historia statusów** pokazuje, kto zmienił harmonogram lub stan. Zarchiwizuj zatrzymaną kampanię, aby usunąć ją z domyślnej listy. Po przywróceniu pozostanie zatrzymana. **Nowa wersja** otwiera osobny szkic z połączeniami kroków i odwołaniami do bieżących szablonów. Sprawdź i zaplanuj go osobno. Oryginalna kampania i jej uczestnicy zostają na miejscu.
+
+## Import i eksport kontaktów
+
+1. W sekcji **Kontakty** wybierz **Importuj CSV**. Prześlij plik w kodowaniu UTF-8 z wierszem nagłówków. Wybierz tworzenie profili, aktualizowanie istniejących lub obie czynności. Opcjonalnie dodaj pasujące profile do segmentu ręcznego. Zmiany w profilach subskrybentów mogą uruchomić aktywne kampanie.
+2. Wybierz **Dopasuj kolumny**. Identyfikator profilu w Twoim systemie przypisz do pola **Identyfikator zewnętrzny**. Kreator dopasowuje profile według klucza `external_id`. Nowe profile wymagają również pól `name` i `email`. Użyj `attribute.city` dla tekstu lub `json.points` dla liczby. Możesz także dopasować własne nagłówki albo pominąć kolumny. Puste komórki zachowują poprzednie wartości.
+3. Wybierz **Podgląd importu**. Sprawdź podsumowanie i w razie potrzeby pobierz plik **Błędy wierszy**. Kreator odrzuca powtarzające się identyfikatory i adresy, konflikty z innymi profilami oraz próby zmiany dotychczasowego adresu. Opcja **Edytuj mapowanie** pozwala wprowadzić poprawki i ponownie otworzyć podgląd. Wybierz **Importuj profile** lub potwierdź **Importuj poprawne wiersze**, aby pominąć odrzucone wiersze.
+4. Aby wyeksportować dane, zaznacz kontakty i wybierz **Eksportuj CSV** lub wskaż w kreatorze segment albo wszystkie profile. Możesz wykluczyć segment, ograniczyć plik do subskrybentów i podać klucze atrybutów oddzielone przecinkami. Kliknij **Przygotuj CSV** i pobierz plik.
+
+Nowe profile powstają bez subskrypcji. Import pozostawia zgody, tematy i adresy e-mail istniejących profili bez zmian. Kolumna subskrypcji w wyeksportowanym pliku służy wyłącznie do odczytu.
+
+## Sprawdzanie profili zaktualizowanych przez integrację
+
+W sekcji **People** znajdź osobę po identyfikatorze zewnętrznym i otwórz **Attributes**. W sekcji **Recent attribute changes** zobaczysz, które wartości zmieniła integracja. Aktualizacja `plan` zachowuje pozostałe atrybuty. Nowy profil nie ma zgody na wysyłkę wiadomości. Dotychczasowe adresy, zgody i wybrane tematy pozostają bez zmian. Jeśli zmiana się nie pojawiła, przekaż administratorowi identyfikator żądania, aby mógł sprawdzić jego status.
+
+## Rozpoczynanie ścieżki na podstawie rekordu Odoo
+
+1. W kampanii wybierz **Rekord lub powiązanie Odoo**. Określ model, segment i powiązany kontakt. Wejść mogą tylko profile z aktywną subskrypcją w tym segmencie powiązane z danym kontaktem Odoo. Jeśli wybrano wymagany temat, obowiązuje też subskrypcja tego tematu.
+2. Wybierz utworzenie lub aktualizację rekordu, dodanie lub usunięcie powiązania albo datę rekordu. Przy aktualizacji pozostaw obserwowane pole puste, aby reagować na każdą właściwość z listy, albo wybierz pole i opcjonalnie podaj poprzednią i nową wartość. Na przykład obserwuj zmianę pola `state` zamówienia sprzedaży na `sale` przy potwierdzeniu lub na `cancel` przy anulowaniu. W przypadku opłaconej faktury klienta obserwuj zmianę pola `payment_state` na `paid`. Dla kontaktu śledzone jest powiązanie z firmą nadrzędną. Usunięcie powiązania wskazuje poprzedni kontakt.
+3. Dla daty wybierz pole, strefę czasową i liczbę dni kalendarzowych przed datą lub po niej. Zdecyduj, czy kontakt wchodzi raz, raz na rekord czy przy każdej pasującej zmianie lub dacie. Włącz **Zakończ, gdy rekord przestanie spełniać warunki**, aby zakończyć oczekującą ścieżkę, jeśli obserwowana wartość ponownie się zmieni lub reguły wejścia przestaną być spełnione.
+4. W **Filtrze wejścia** użyj właściwości z listy, np. `amount_total`, lub sprawdź wcześniejszą wartość za pomocą `previous_state`. **Podgląd wyzwalacza rekordu** w kampanii lub projektancie pokazuje próbkę bieżących wartości bez rozpoczynania ścieżki. Podgląd nie odtwarza poprzednich wartości. Sprawdź ID rekordu źródłowego i zapisane dane na ścieżce uczestnika.
+5. W **Dodatkowych udostępnianych polach** wpisz nazwy pól, które może widzieć marketing, np. `amount_total`. Identyfikator, nazwa oraz śledzone pole lub relacja są dodawane automatycznie. Przy zmianie właściciela użyj wyzwalacza relacji. Nowy kontakt nie otrzyma poprzednich wartości dawnego kontaktu. Użyj `{{journey.object_name}}` dla numeru zamówienia i `{{journey.object_amount_total|money}}` dla zapisanej kwoty. Dodaj rozgałęzienie na podstawie atrybutu ścieżki, np. `object_previous_state`. Aby pobrać aktualne pozycje tego samego zamówienia, dodaj krok **Zapytanie o obiekty**, wybierz zamówienia sprzedaży i włącz **Użyj zamówienia, które rozpoczęło tę ścieżkę**. Wybierz kwotę łączną i dołącz pozycje. W podglądzie podaj kontakt i ID zamówienia.
+
+## Pomiar konwersji i przychodów
+
+1. Otwórz **Cele** w kampanii lub **Cel** w wysyłce. Wybierz zdarzenie konwersji, np. `order.paid`, długość okna w dniach i moment rozpoczęcia. Liczenie od otwarcia lub kliknięcia wymaga śledzenia. Opcjonalne właściwości zdarzenia ograniczają cel do pasujących zakupów. Cel kampanii obejmuje wszystkie kroki z wiadomościami i nie zmienia celów kroków ani reguł wyjścia.
+2. Podaj docelową liczbę kontaktów, właściwość kwoty, np. `amount`, lub oba parametry. Dla przychodów wybierz właściwość waluty, zwykle `currency`, walutę celu i opcjonalną kwotę docelową. Jeśli wybrano `USD`, zdarzenie z danymi `{"amount": 125.50, "currency": "USD"}` doda 125,50. Gdy kwota jest niepoprawna, brakuje jej lub waluta jest inna, konwersja zostanie policzona bez przychodu.
+3. Po wysłaniu otwórz **Cele** lub **Wyniki** wysyłki. Raport liczy unikalne kontakty z konwersją wśród osób, dla których serwer przyjął wiadomość. Każde pasujące zdarzenie jest liczone raz na kampanię i przypisywane do ostatniej kwalifikującej się wiadomości i jej wariantu. Powracający klient może pojawić się w kilku wierszach. Liczbę unikalnych kontaktów sprawdź w podsumowaniu kampanii.
+4. Wybierz **Pokaż przypisane zdarzenia**, aby sprawdzić krok, wariant i kwotę. Przefiltruj wyniki według statusu przychodu, aby zbadać wykluczenia. Otwórz zarejestrowane zdarzenie, by sprawdzić dane, lub wybierz **Otwórz kontakt**, aby przejść do profilu.
+
+## Newslettery cykliczne
+
+Otwórz **Newslettery cykliczne** i wybierz szablon, segment oraz opcjonalny temat subskrypcji. Ustaw odstęp w dniach, tygodniach lub miesiącach, datę rozpoczęcia oraz opcjonalną datę zakończenia włącznie. Aby wysyłać newsletter co dwa tygodnie, wybierz powtarzanie co tydzień, wpisz `2` i zaznacz dni tygodnia. Tydzień zaczyna się w poniedziałek. W krótszych miesiącach w razie potrzeby używany jest ostatni dzień miesiąca.
+
+Wprowadź lokalną godzinę wysyłki i strefę czasową. Sprawdź najbliższe terminy i limity wysyłki, a następnie wybierz **Uruchom newsletter**. Każde wydanie korzysta z aktualnego szablonu. Uprawnieni odbiorcy są wybierani w momencie rozpoczęcia wysyłki. W sekcji **Historia wydań** możesz otworzyć każdą wysyłkę, sprawdzić pominięte daty i problemy z publikacją.
+
+Przed edycją wstrzymaj harmonogram. Wznowienie rozpoczyna się od najbliższego przyszłego terminu. Zakończenie harmonogramu jest nieodwracalne. Istniejące wysyłki są kontynuowane niezależnie. Aby zatrzymać bieżące wydanie, wstrzymaj je oddzielnie.
+
+## Dołączanie raportu Odoo do wiadomości transakcyjnej
+
+1. Powiąż profil odbiorcy z kontaktem Odoo wskazanym w dokumencie. Adresy e-mail muszą być zgodne.
+2. W wersji roboczej **wiadomości transakcyjnej** otwórz kartę **Załącznik PDF**. Wybierz **Dane kontaktowe**, ofertę, zamówienie sprzedaży, zaksięgowaną fakturę sprzedaży lub zaksięgowaną fakturę korygującą. Aby wysłać wiadomość bez PDF, pozostaw pole raportu puste.
+3. Zachowaj domyślny klucz `report_id` lub wpisz klucz najwyższego poziomu, który aplikacja przekazuje w `data`. Sprawdź przykład na karcie **Żądania API** i opublikuj wiadomość. Dla każdej wiadomości podaj liczbowy identyfikator rekordu Odoo. W przypadku danych kontaktowych użyj identyfikatora powiązanego kontaktu.
+4. Otwórz **Dziennik wysyłki**, aby sprawdzić stan załącznika, nazwę i rozmiar pliku oraz ewentualne błędy generowania. Jeśli PDF jest wymagany, wiadomość można wysłać dopiero po utworzeniu pliku. Stan **Załączono PDF** oznacza, że serwer pocztowy przyjął wiadomość z plikiem.
+
+## Formularze zapisu i ustawienia subskrypcji w wielu językach
+
+W sekcji **Formularze zapisu** zapisz formularz. Za pomocą przycisku języka przy każdym polu przetłumacz tytuł, wprowadzenie, etykiety widocznych pól, nagłówek i stopkę. Nazwy tematów przetłumacz w sekcji **Tematy subskrypcji**. Otwórz kartę **Wygląd**, wybierz **Język podglądu** i sprawdź zapisany tekst. W opublikowanym formularzu przycisk **Kopiuj link z językiem** daje link z parametrem takim jak `?lang=pl`. Jeśli ten parametr źródła został powiązany z atrybutem, dodaj znacznik `&utm_source=summer`.
+
+Język można wskazać w linku. W pozostałych przypadkach strona ustawień subskrypcji sprawdza atrybut `locale` kontaktu, następnie języki przeglądarki i na końcu angielski. Przy anonimowym zapisie pierwszeństwo ma język przeglądarki. Zmiana języka zachowuje wpisane odpowiedzi i zaznaczone pola. Nie powoduje wysłania wiadomości ani zapisania zgody.
+
+Wiadomość z potwierdzeniem, strona weryfikacji i wynik są wyświetlane w języku wybranym przy zapisie. Po potwierdzeniu system uzupełnia brakujący język kontaktu. Istniejąca wartość pozostaje bez zmian, chyba że powiązane pole formularza przekaże nową wartość. Strona ustawień zapisuje zmiany dopiero po wybraniu przycisku **Zapisz ustawienia**. W sekcji **Kontakty** przy zmianach zgody przez formularz publiczny widać język, w którym podjęto decyzję.
+
+## Rezygnacja z wiadomości marketingowych
+
+Aplikacja pocztowa może wyświetlić opcję rezygnacji nad treścią wiadomości marketingowej. Po jej użyciu kontakt przestaje otrzymywać wiadomości, a wybrane tematy pozostają zapisane. Aby sprawdzić tematy lub ponownie wyrazić zgodę, otwórz **Ustawienia subskrypcji** w wiadomości. Powtórzenie żądania ze starszej wiadomości nie cofnie nowszych decyzji dotyczących zgody. Wiadomości transakcyjne i potwierdzenia zapisu nie zawierają opcji rezygnacji jednym kliknięciem.

@@ -1,0 +1,73 @@
+<odoo>
+    <record id="view_stop_campaign" model="ir.ui.view">
+        <field name="name">Stop campaign</field>
+        <field name="model">oducustomer.stop.campaign</field>
+        <field name="arch" type="xml">
+            <form>
+                <group><field name="campaign_id"/><field name="timing" widget="radio" options="{'horizontal': True}"/>
+                    <field name="stop_at" invisible="timing != 'later'" required="timing == 'later'"/>
+                    <field name="policy" widget="radio"/></group>
+                <p class="text-muted" invisible="policy != 'finish'">Close admissions and let current journeys continue, including scheduled emails and waits. A paused campaign will continue processing them.</p>
+                <p role="status" class="alert alert-warning" invisible="policy != 'exit'">End journeys and skip queued messages. SMTP sends already authorized may still complete. Use Pause to continue later.</p>
+                <footer><button name="action_confirm" type="object" string="Confirm stop" class="btn-primary"/>
+                    <button string="Cancel" special="cancel"/></footer>
+            </form>
+        </field>
+    </record>
+    <record id="view_control_campaign" model="ir.ui.view">
+        <field name="name">Campaign controls</field>
+        <field name="model">oducustomer.campaign</field>
+        <field name="inherit_id" ref="view_campaign_form"/>
+        <field name="arch" type="xml">
+            <button name="action_schedule" position="after">
+                <field name="is_transactional" invisible="1"/><field name="broadcast_ids" invisible="1"/>
+                <button name="action_pause_automation" string="Pause" type="object" invisible="state != 'running' or is_transactional or broadcast_ids"/>
+                <button name="action_resume_automation" string="Resume" class="btn-primary" type="object" invisible="state != 'paused'"/>
+                <button name="action_schedule_stop" type="object" string="Stop campaign" invisible="state not in ('running','paused','finishing') or is_transactional or broadcast_ids"/>
+                <button name="action_archive_automation" type="object" string="Archive" invisible="state != 'stopped'"/>
+                <button name="action_restore_automation" type="object" string="Restore" invisible="state != 'archived'"/>
+                <button name="action_new_revision" type="object" string="New revision" invisible="state == 'draft' or is_transactional or broadcast_ids"/>
+            </button>
+            <xpath expr="//header/field[@name='state']" position="attributes">
+                <attribute name="statusbar_visible">draft,running,stopped</attribute>
+            </xpath>
+            <xpath expr="//sheet/div[hasclass('oe_title')]" position="after">
+                <div role="status" class="alert alert-info" invisible="state != 'paused'">Admissions and queued work are paused. Deadlines still run. Overdue work becomes eligible on resume.</div>
+                <div role="status" class="alert alert-info" invisible="state != 'finishing'">Admissions closed. Existing journeys continue until completion.</div>
+                <div role="status" class="alert alert-info" invisible="state != 'stopping'">Clearing pending work and ending active journeys.</div>
+            </xpath>
+            <field name="starts_at" position="after">
+                <field name="stop_at" invisible="state != 'draft' and not stop_at" readonly="state != 'draft'"/>
+                <field name="stop_policy" invisible="not stop_at" readonly="state != 'draft'"/>
+                <button name="action_cancel_stop" colspan="2" class="btn-link text-start" string="Cancel scheduled stop" type="object" invisible="not stop_at or state not in ('running','paused')"/>
+            </field>
+            <xpath expr="//sheet/notebook" position="inside">
+                <page string="Status history" name="control_history" invisible="state == 'draft' or is_transactional or broadcast_ids">
+                    <field name="control_ids" readonly="1">
+                        <list><field name="changed_at"/><field name="operation"/><field name="changed_by"/><field name="deadline"/></list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_automation_search" model="ir.ui.view">
+        <field name="name">Find campaigns</field><field name="model">oducustomer.campaign</field>
+        <field name="arch" type="xml">
+            <search><field name="name"/><field name="segment_id"/><field name="trigger"/>
+                <filter name="visible" string="Not archived" domain="[('state','!=','archived')]"/>
+                <filter name="past" string="Archived" domain="[('state','=','archived')]"/>
+                <separator/>
+                <filter name="live" string="Running" domain="[('state','=','running')]"/>
+                <filter name="paused" string="Paused" domain="[('state','=','paused')]"/>
+                <filter name="drafts" string="Drafts" domain="[('state','=','draft')]"/>
+                <filter name="stopped" string="Stopped" domain="[('state','=','stopped')]"/>
+                <group><filter name="status" string="Status" context="{'group_by':'state'}"/>
+                    <filter name="trigger_by" string="Trigger" context="{'group_by':'trigger'}"/></group>
+            </search>
+        </field>
+    </record>
+    <record id="action_campaign" model="ir.actions.act_window">
+        <field name="search_view_id" ref="view_automation_search"/>
+        <field name="context">{'search_default_visible':1}</field>
+    </record>
+</odoo>

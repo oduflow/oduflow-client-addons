@@ -120,7 +120,8 @@ class SignupPersistenceTest(unittest.TestCase):
             store.db.close()
             store = Store(path)
             (job,) = store.signup_jobs()
-            digest, key, version, email, token = job
+            digest, key, version, email, token, language = job
+            self.assertEqual(language, "en")
             self.assertEqual(hashlib.sha256(token.encode()).hexdigest(), digest)
             self.assertEqual(store.signup_jobs(), [])
             store.signup_sent(digest)
@@ -129,7 +130,7 @@ class SignupPersistenceTest(unittest.TestCase):
             store.signup_stat_ack([digest])
             self.assertEqual(store.signup_stat_batch(), [])
             store.signup_complete(digest)
-            self.assertEqual(store.signup_lookup(digest)[3:], ("{}", 1))
+            self.assertEqual(store.signup_lookup(digest)[3:], ("{}", 1, "en"))
             with store.db:
                 store.db.execute("UPDATE signup SET created=0")
             self.assertIsNone(store.signup_lookup(digest))
@@ -172,8 +173,8 @@ class SignupLinksTest(unittest.IsolatedAsyncioTestCase):
             headers = {"Cookie": "__Host-oducustomer-form=" + page.cookies["__Host-oducustomer-form"].value}
             self.assertEqual((await client.post(path, data=data, headers=headers)).status, 403)
             self.assertEqual((await client.post(url, data=data, headers=headers)).status, 200)
-            spool.call.assert_awaited_once_with("signup_request", key, "v", "join@example.test", {"source": "spring"}, {"source": "spring"})
-            spool.call.return_value = (key, "v", "join@example.test", '{"source":"spring"}', 0)
+            spool.call.assert_awaited_once_with("signup_request", key, "v", "join@example.test", {"source": "spring"}, {"source": "spring"}, "en")
+            spool.call.return_value = (key, "v", "join@example.test", '{"source":"spring"}', 0, "en")
             confirmation = await (await client.get("/forms/confirm/" + "a"*43)).text()
             self.assertNotIn("spring", confirmation)
             self.assertIn(asset, confirmation)

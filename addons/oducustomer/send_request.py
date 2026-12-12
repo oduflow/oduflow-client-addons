@@ -40,9 +40,10 @@ class SendRequest(models.Model):
         if type(campaign_id) is not int:
             raise ValidationError(self.env._("Supply a numeric campaign ID."))
         campaign = self.env["oducustomer.campaign"].sudo().browse(campaign_id).exists()
-        if not campaign or campaign.trigger != "api" or campaign.state != "running" or campaign.is_transactional:
+        if not campaign or campaign.trigger != "api" or campaign.is_transactional:
             raise ValidationError(self.env._("Select a published API campaign."))
-        return self._submit(campaign, request_key, profile_external_id, attributes, freeze=freeze)
+        closed = campaign.state != "running" or bool(campaign.stop_at and campaign.stop_at <= fields.Datetime.now())
+        return self._submit(campaign, request_key, profile_external_id, attributes, freeze=freeze, replay_only=closed)
 
     def _submit(self, campaign, request_key, profile_external_id, attributes, *, freeze=False, replay_only=False):
         """Store an authorized request and enroll its recipient(s) atomically."""
@@ -94,6 +95,8 @@ class SendRequest(models.Model):
         else:
             record = self.sudo().search([("request_key", "=", request_key)], limit=1)
             if not record:
+                if not campaign.is_transactional:
+                    raise ValidationError(self.env._("Select a published API campaign."))
                 raise ValidationError(self.env._("Choose a published transactional template key."))
             if (
                 json.dumps(record.attributes or {}, sort_keys=True) != json.dumps(attributes or {}, sort_keys=True)

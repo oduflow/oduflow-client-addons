@@ -1,4 +1,6 @@
-import { Component, useProps, xml } from "@odoo/owl";
+import { Component, signal, useProps, xml } from "@odoo/owl";
+import { CopyButton } from "@web/core/copy_button/copy_button";
+import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { CharField } from "@web/views/fields/char/char_field";
 import { standardWidgetProps } from "@web/views/widgets/standard_widget_props";
@@ -24,7 +26,34 @@ class FormPreview extends Component {
     props = useProps(standardWidgetProps);
     static template = "oducustomer.FormPreview";
 
+    static components = { CopyButton };
+    language = signal("");
+    copyText = _t("Copy language link");
+    successText = _t("Copied");
+
     get form() { return this.props.record.data; }
+    get locales() { return this.form.preview_languages || {}; }
+    get codes() { return Object.keys(this.locales); }
+    get tag() {
+        return this.language() || this.codes.find((code) => this.locales[code].current) || "en";
+    }
+    get preview() { return this.locales[this.tag] || {}; }
+    get link() {
+        return this.form.public_url ? this.form.public_url + "?lang=" + encodeURIComponent(this.tag) : "";
+    }
+    get live() { return this.preview.current || !this.props.record.resId; }
+    get header() {
+        return this.live ? this.form.header_text || this.form.service_header : this.preview.header;
+    }
+    get footer() {
+        return this.live ? this.form.footer_text || this.form.service_footer : this.preview.footer;
+    }
+    fieldLabel(field) {
+        return this.live ? field.name : this.preview.labels?.[field.key] || field.name;
+    }
+    changeLanguage(ev) {
+        this.language.set(ev.target.value);
+    }
     get inputStyle() {
         return `min-height:2.1rem;background:${this.color("input_background")};color:${this.color("input_text")};border:1px solid ${this.color("input_border")}`;
     }

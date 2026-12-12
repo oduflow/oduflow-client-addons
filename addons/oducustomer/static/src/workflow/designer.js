@@ -249,6 +249,11 @@ class WorkflowDesigner extends Component {
         });
     }
 
+    async previewTrigger() {
+        const action = await this.orm.call("oducustomer.campaign", "action_preview_object", [[this.campaign]]);
+        return this.action.doAction(action);
+    }
+
     openExited(node) {
         return this.action.doAction({
             type: "ir.actions.act_window",

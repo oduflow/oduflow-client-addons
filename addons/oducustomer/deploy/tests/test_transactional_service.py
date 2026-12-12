@@ -1,7 +1,10 @@
 import asyncio
+import base64
 import hashlib
 import tempfile
 import unittest
+from email import policy
+from email.parser import BytesParser
 from unittest.mock import AsyncMock
 
 from aiohttp import web
@@ -9,6 +12,7 @@ from aiohttp.test_utils import TestClient, TestServer
 
 from gateway import Gateway
 from spool import Store
+from worker import message_for, prepare_claims
 
 
 class TransactionalHttpTest(unittest.IsolatedAsyncioTestCase):
@@ -58,3 +62,43 @@ class TransactionalHttpTest(unittest.IsolatedAsyncioTestCase):
                 applied = dict(id=receipt["id"], status="applied", result={"request_id": 41, "enrolled": 1})
                 store.finish_ingress([applied])
                 self.assertEqual(await (await client.get(location, headers=headers)).json(), applied)
+
+
+class TransactionalReportTest(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.binary = b"%PDF-1.6\n\xff\x00\n%%EOF"
+        self.report = dict(filename="invoice-10.pdf", content=base64.b64encode(self.binary).decode())
+        self.job = dict(
+            id=5, claim="private", name="Alex", email="alex@example.test", message_ref="receipt",
+            preferences="https://example.test/profile", subject="Receipt", body="<p>Hi {{name}}</p>",
+            requires_pdf=True, mail_options=dict(include_plain=True),
+        )
+
+    async def test_report_claim_and_multipart_message(self):
+        rpc = AsyncMock(return_value=self.report)
+        claim, = await prepare_claims([self.job], rpc)
+        rpc.assert_awaited_once_with("prepare_pdf", dict(delivery_id=5, claim="private"))
+        self.assertEqual(claim, dict(id=5, claim="private", pdf_checksum=hashlib.sha256(self.binary).hexdigest()))
+        mime = BytesParser(policy=policy.default).parsebytes(message_for(self.job).as_bytes())
+        self.assertEqual(mime.get_content_type(), "multipart/mixed")
+        self.assertEqual(mime["To"], self.job["email"])
+        self.assertIn("Hi Alex", mime.get_body(("html",)).get_content())
+        self.assertIn("Hi Alex", mime.get_body(("plain",)).get_content())
+        part, = mime.iter_attachments()
+        self.assertEqual(part.get_content_type(), "application/pdf")
+        self.assertEqual(part.get_filename(), "invoice-10.pdf")
+        self.assertEqual(part.get_payload(decode=True), self.binary)
+
+    async def test_no_missing_or_corrupt_report_can_be_sent(self):
+        for report in (
+            None, False, dict(self.report, filename="../../escape.pdf"),
+            dict(self.report, filename="invoice-1.pdf\r\nBcc: other@example.test"),
+            dict(self.report, content="bad!"), dict(self.report, content="eA=="),
+            dict(self.report, content="x" * 2800000),
+        ):
+            with self.assertRaises(ValueError):
+                message_for(dict(self.job, pdf=report))
+        regular = dict(self.job, id=6, requires_pdf=False)
+        rpc = AsyncMock(side_effect=[False, TimeoutError()])
+        self.assertEqual(await prepare_claims([self.job, self.job, regular], rpc), [dict(id=6, claim="private")])
+        self.assertFalse(list(message_for(dict(regular, pdf=self.report)).iter_attachments()))

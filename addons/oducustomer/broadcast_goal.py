@@ -1,7 +1,6 @@
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
-from .tracking import _email_parts
 
 
 class Broadcast(models.Model):
@@ -38,7 +37,7 @@ class Broadcast(models.Model):
         if not self.track_engagement:
             return self.env._("Enable tracking or start the conversion window at SMTP acceptance.")
         if self.conversion_start == "click":
-            parts = _email_parts(self.template_id._composed_body(), {"open": False, "click": True})
+            parts = self.template_id._tracking_parts()
             if not any(isinstance(part, tuple) for part in parts):
                 return self.env._("Add a trackable link to the email to count conversions after a click.")
         return False

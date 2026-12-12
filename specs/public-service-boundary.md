@@ -11,8 +11,9 @@ Accepted on 2026-12-07 for OduCustomer on Odoo 20. The only Internet-facing appl
 | Email client | GET or HEAD /oducustomer/track/{kind}/{token} | Local durable tracking and redirect catalog. |
 | Recipient | GET or POST /oducustomer/preferences/{token} | Tokenized subscription, unsubscribe and topic form for an existing profile. Saving requires a browser-bound CSRF token and a private Odoo commit. |
 | Integration | POST /api/v1/events or /api/v1/sends | Durable acceptance returns HTTP 202 and a receipt URL. Repeating the same ID and body returns the existing receipt. |
+| Profile integration | POST /api/v1/identify | The separate `identify` scope queues a profile by `external_id` and `request_id`. Creation requires an unused synthetic email. Updates can change name and custom attributes. Consent, topics and existing email addresses remain unchanged. A reused key with different content returns HTTP 409. |
 | Transactional integration | POST /api/v1/transactional | The separate `transactional` scope admits one `recipient` external ID, a published `template` key, a stable `request_id` and optional `data` object. The same receipt protocol applies. |
-| Integration | GET /api/v1/receipts/{receipt} | Only the admitting integration can read queued, applied or rejected status and result. |
+| Integration | GET /api/v1/receipts/{receipt} | Only the admitting integration can read queued, applied, rejected or conflicting status and result. An identification conflict found in Odoo returns HTTP 409 on lookup. |
 | Synchronous client | POST /json/2/oducustomer.event/track or /json/2/oducustomer.send.request/send | Finishes the private operation before replying. The send response includes the enrollment count. These are exact service adapters. |
 | Visitor | GET or POST /forms/{form_key} | Renders the published definition or queues a verification email locally. |
 | Visitor | GET or POST /forms/confirm/{token} | Renders the review page or privately commits consent, attributes and campaign entry. |
@@ -39,3 +40,7 @@ Logo downloads use the existing public /forms route. Visitors fetch the cached i
 A signup POST records submission statistics alongside the local grant. The existing private settings sync exports only the grant digest, form key and configured source tags. Opening the public form or resending the same active request creates no additional reporting record.
 
 Queued event ingress reads a FIFO page bounded by 32 rows per connection. Each concurrent request uses the same integration identity and scope, and owns a disjoint set of contact identifiers. A conflicting contact or a change of identity or scope ends the wave. Send requests use one batch. The service acknowledges successful batches individually and retries failed requests from durable storage. The next wave starts after all requests in the current wave have returned.
+
+## One-click marketing opt-out
+
+The service accepts a form POST at `/oducustomer/preferences/unsubscribe/{token}`. The opaque delivery capability is bound to the address and consent generation. The gateway queues the operation behind pending SMTP reports and waits for a successful worker RPC. GET and HEAD cannot mutate preferences. The regular editor, signup confirmations and transactional messages do not use this one-purpose grant. There is no new Odoo public route or dependency on public Odoo access.
