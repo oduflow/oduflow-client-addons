@@ -242,7 +242,15 @@ class TestSmartSegment(TransactionCase):
         with patch.object(type(worker), "_worker"):
             worker.refresh_audience(catalog=True)
             self.assertTrue(self.env["oducustomer.audience.revision"].search([]))
-            worker.refresh_audience()
-            self.assertTrue(self.base.observed_at)
+            # A worker turn covers at most eight segments and can stop earlier
+            # on its time budget. Older rows may already be waiting on upgrade.
+            extra = self.segments.create([dict(name=f"Page {n}") for n in range(9)])
+            self.assertTrue(worker.refresh_audience())
+            for _ in range(self.segments.search_count([]) + 1):
+                if not worker.refresh_audience():
+                    break
+            else:
+                self.fail("Audience refresh did not drain the queue")
+            self.assertTrue(all((extra | self.base).mapped("observed_at")))
             self.assertEqual(self.base.members, 4)
             self.assertFalse(worker.refresh_audience())
