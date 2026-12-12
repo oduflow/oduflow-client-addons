@@ -390,6 +390,7 @@ class ExternalIngress(models.AbstractModel):
         group = {
             "events": "oducustomer.group_marketer",
             "sends": "oducustomer.group_api_sender",
+            "transactional": "oducustomer.group_api_sender",
         }.get(scope)
         if (
             not group
@@ -408,6 +409,8 @@ class ExternalIngress(models.AbstractModel):
                         result = self.env["oducustomer.event"]._track_received(
                             **{"payload": None, **row["body"]}, received=received
                         )
+                    elif scope == "transactional":
+                        result = self.env["oducustomer.transactional"].send(**row["body"])
                     else:
                         result = self.env["oducustomer.send.request"]._send(
                             **row["body"], freeze=True

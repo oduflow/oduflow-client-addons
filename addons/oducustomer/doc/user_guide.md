@@ -423,3 +423,39 @@ To use a fallback when a higher rate could be due to chance, enable **Require st
 Set **One extension (minutes)** to zero for a single decision. A result with p ≤ 0.05 selects the higher rate. Otherwise the remaining audience receives the fallback. Enter a positive duration to allow one extra observation period with the same sample. Each of the two planned checks then uses p ≤ 0.025. If the first result is inconclusive, recipients wait through the extension. If the second result is also inconclusive, the fallback is sent.
 
 The tab shows the p-value for each completed check, the current deadline, the selected variant and the reason. With fewer than three recipients or no SMTP acceptances in either group, the service uses the fallback directly.
+
+## Data Index and smart segments
+
+Open **Data Index** to find profile attributes, events and event properties. Filter by type or search for a key or event name. Each row shows the observed JSON types, a masked example, total occurrences, distinct contacts and the last observation. Event rows also show the last 24 hours. An attribute counts once per current profile. Its last observation uses the latest update to a profile carrying that key. Open a row to see segments and campaign triggers or goals that use it. **Create segment** starts a draft with that key already selected.
+
+1. In **Segments**, choose **Dynamic**. Any filters above **Smart rules** still apply.
+2. Select **All rules (AND)** or **Any rule (OR)**. Use **Add rule** to add a condition and **Add group** to nest another set. **Negate** reverses a condition or group.
+3. Choose a profile key, an event, email activity or another segment. Key suggestions come from the index. You can also type a key. For events, choose a count or **Never** and optionally filter a property on the same event. For click rules, enter the exact tracked URL to restrict the match to one link. Enter a rolling number of days or use zero for all time.
+4. Save and use **Preview audience** for current subscribers. **Explain membership** checks a contact against each rule and shows consent separately. A contact can belong to a segment without qualifying for email.
+5. Check **Size history** for changes in totals and **Membership history** for each observed stay. The service records its observation time. Brief changes between checks can be missed.
+
+For example, combine a plan of `pro` with at least two `purchase` events in 30 days where `amount` is at least 50. Add a **Never** rule for `refund` in the same period. Only purchases meeting the amount threshold count.
+
+## Design Studio and message languages
+
+1. Open **Email templates**, enter the subject and write the core email on **Message**. Use **Design Studio** to choose a brand and add text, images, buttons, two columns, dividers, products, order tables, logos, signatures or recommendations. Saving a new component also adds it to **Design blocks** for reuse.
+2. Select **Reuse a design block** to insert a saved component. Drag rows to set their order within each placement. Open a row to place it before or after the message. Changing a shared block updates drafts that use it. Scheduled campaigns retain their published content.
+3. For conditional content, open the row and change **Show to** from **Everyone** to a contact attribute, trigger event property or journey attribute. Choose the key and comparison. **Reverse match** inverts the result. A missing value fails a positive match. **Otherwise show** can substitute another block. Leave it empty to hide the original on a mismatch.
+4. In **Languages**, set the default code and the contact attribute that holds the language, initially `locale`. Add one row per additional language. For `pl_PL`, the system tries `pl-pl`, then `pl`, then the default. A blank subject or body uses its default independently. On a shared block, use **Language replacements** to choose the component for a translated version. Missing replacements keep the original block.
+5. Choose a preview profile and switch between **Desktop** and **Mobile**. On **Preview**, optionally select a journey belonging to that person. **Preview language** overrides the contact for preview and the Mailpit test only. Clear it to verify automatic selection. After sending, **Languages** shows accepted emails and unique opened and clicked emails by language. Open **Deliveries by language** for individual records.
+
+Use `{{profile.city}}` for a contact attribute and `{{data.reference}}` for request data, equivalent to `{{journey.reference}}`. For an order table, enter a journey list key such as `last_order_total_lines`. For recommendations, select the contact, event or journey list. The first 12 entries can display a `product` name and optional `price`. Check the preview with both populated and missing values.
+
+## Transactional emails
+
+Open OduCustomer → Transactional emails and create a message. Choose an email template and give it a unique, case-sensitive key such as `order.confirmed`. Add a required subscription topic if needed. Use `{{data.order}}` in the subject or body to show the order number supplied by the calling application. API requests shows a sample using your key.
+
+Choose Publish to freeze the message, including its language variants and design blocks. Each request targets one subscribed profile. Transactional emails take priority over marketing messages and do not count toward global marketing limits. Check API requests for enrollment and Delivery log for the sending outcome. An enrollment count of zero means the profile did not qualify.
+
+Pause stops new requests. Messages already enrolled can still be sent. Resume uses the same published content. To revise a message, publish a new key and update the calling application.
+
+## Marketing priority and waiting
+
+Choose **Send Priority** before scheduling a campaign or on the **Recipients** tab of a broadcast. Transactional requests go first, then high, normal and low priority marketing emails. Priority applies to work ready for selection. It cannot interrupt messages already handed to the service.
+
+In **Delivery log**, filter by **Waiting for a marketing slot**. Open an email to compare **Due** with the **Frequency wait deadline**. If the limit leaves no time before the deadline, the email is skipped and the journey continues. No SMTP attempt is recorded for waiting or skipping. The **Size history** chart in Segments compares subscribers with the rest of the membership on the current page, oldest first.

@@ -35,9 +35,9 @@ class Broadcast(models.Model):
                 broadcast.click_options = []
                 continue
             # Use the same frozen HTML and URL parser as SMTP, including links with no hits.
-            bodies = [revision[0]["body"]]
+            bodies = [source.template_id._catalog_body(revision[0])]
             if alternate := revision[0].get("experiment"):
-                bodies.append(alternate["body"])
+                bodies.append(source.template_id._catalog_body(alternate))
             parts = (part for body in bodies for part in _email_parts(body, {"open": False, "click": True}))
             broadcast.click_options = list(dict.fromkeys(
                 part[1] for part in parts if isinstance(part, tuple)

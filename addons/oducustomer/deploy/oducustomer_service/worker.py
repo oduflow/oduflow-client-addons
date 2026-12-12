@@ -8,7 +8,6 @@ from datetime import datetime, timezone
 from uuid import uuid4
 import logging
 import os
-import re
 import sqlite3
 import time
 from email.message import EmailMessage
@@ -17,7 +16,7 @@ from aiohttp import web
 import aiohttp
 import aiosmtplib
 
-from personalization import render_email
+from personalization import is_synthetic_recipient, render_email
 from spool import Spool
 from gateway import Gateway
 
@@ -44,7 +43,7 @@ def smtp_trace(job, event, outcome=None):
 
 def message_for(job):
     address = job["email"].strip()
-    if not re.fullmatch(r"[a-zA-Z0-9._+-]+@(?:[a-zA-Z0-9-]+\.)*example\.test", address):
+    if not is_synthetic_recipient(address):
         raise ValueError("Synthetic recipient required")
     msg = EmailMessage()
     msg["From"] = "campaigns@example.test"
@@ -121,7 +120,7 @@ async def run():
     bus_ready = asyncio.Event()
     bus = {}
     refresh_at = flush_at = settings_at = catalog_at = claim_at = 0
-    summary_at = signup_at = 0
+    summary_at = signup_at = audience_at = index_at = 0
     trace_ack = []
     config = dict(connections=1, batch_size=250, interval=5)
     timeout = aiohttp.ClientTimeout(total=30)
@@ -367,6 +366,16 @@ async def run():
                             LOG.warning("Workflow summary refresh will retry")
                             delay = 60
                         summary_at = loop.time() + max(0.1, min(60, delay))
+                    if loop.time() >= audience_at:
+                        catalog = loop.time() >= index_at
+                        try:
+                            more = await rpc("refresh_audience", {"catalog": catalog})
+                            if catalog:
+                                index_at = loop.time() + 300
+                            audience_at = loop.time() + (0.25 if more else 30)
+                        except (aiohttp.ClientError, OSError, TimeoutError):
+                            LOG.warning("Audience refresh will retry")
+                            audience_at = loop.time() + 30
                     if gateway.has_work(sending) or more_ingress:
                         continue
                 except (aiohttp.ClientError, OSError, TimeoutError):
@@ -385,6 +394,7 @@ async def run():
                                 flush_at,
                                 refresh_at,
                                 summary_at,
+                                audience_at,
                             )
                             - loop.time(),
                         ),

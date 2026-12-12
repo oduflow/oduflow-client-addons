@@ -7,7 +7,6 @@ from odoo.exceptions import UserError, ValidationError
 from odoo.tools import SQL
 
 from .conditions import minute_of_day, window_zones
-from .deploy.oducustomer_service.personalization import render_email
 from .tracking import _trackable
 
 
@@ -165,11 +164,8 @@ class Broadcast(models.Model):
 
     @api.depends(
         "campaign_id.revision",
-        "template_id.subject",
-        "template_id.body",
-        "template_id.block_ids.sequence",
-        "template_id.block_ids.placement",
-        "template_id.block_ids.block_id.body",
+        "template_id.studio_snapshot",
+        "preview_profile_id.attributes",
         "preview_profile_id.name",
         "preview_link_stats",
         "track_engagement",
@@ -177,17 +173,12 @@ class Broadcast(models.Model):
     @api.depends_context("lang")
     def _preview(self):
         for broadcast in self:
-            if broadcast.campaign_id:
-                step = broadcast.campaign_id.revision[0]
-                subject, body = step["subject"], step["body"]
-                if broadcast.track_engagement and broadcast.preview_link_stats:
-                    body = broadcast._annotate_preview_links(body)
-            else:
-                template = broadcast.template_id
-                subject = template.subject or ""
-                body = template._composed_body() if template else ""
-            broadcast.preview_subject, broadcast.preview_body = render_email(
-                subject, body, broadcast.preview_profile_id.name or "", {}
+            snapshot = (broadcast.campaign_id.revision[0] if broadcast.campaign_id
+                        else broadcast.template_id.studio_snapshot)
+            annotate = (broadcast._annotate_preview_links if broadcast.campaign_id and broadcast.track_engagement
+                        and broadcast.preview_link_stats else None)
+            broadcast.preview_subject, broadcast.preview_body, _ = broadcast.template_id._render_snapshot(
+                snapshot or {"subject": "", "body": ""}, broadcast.preview_profile_id, annotate=annotate,
             )
 
     def _annotate_preview_links(self, body):
@@ -339,6 +330,7 @@ class Broadcast(models.Model):
                     starts_at=due,
                     topic_id=self.topic_id.id,
                     track_engagement=self.track_engagement,
+                    send_priority=self.send_priority,
                     step_ids=[
                         Command.create(
                             dict(

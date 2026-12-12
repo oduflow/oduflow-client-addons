@@ -1,5 +1,4 @@
 import json
-from markupsafe import escape
 
 from ast import literal_eval
 
@@ -9,7 +8,9 @@ import random
 import uuid
 from datetime import timedelta
 
-from .deploy.oducustomer_service.personalization import EMAIL_TOKEN, ORDER_ITEM_FIELDS, ORDER_LINES_TOKEN, render_email
+from .deploy.oducustomer_service.personalization import (
+    EMAIL_TOKEN, ORDER_ITEM_FIELDS, ORDER_LINES_TOKEN, RECOMMENDATIONS_TOKEN, is_synthetic_recipient,
+)
 from .trace_log import active, scoped, smtp_context
 
 from odoo import Command, api, fields, models
@@ -522,13 +523,6 @@ class Template(models.Model):
 
     block_ids = fields.One2many("oducustomer.template.block", "template_id", copy=True)
 
-    def _composed_body(self):
-        self.ensure_one()
-        parts = {"before": [], "after": []}
-        for line in self.block_ids.sorted("sequence"):
-            parts[line.placement].append(str(line.block_id.body or ""))
-        return "".join([*parts["before"], str(self.body or ""), *parts["after"]])
-
     preview_profile_id = fields.Many2one(
         "oducustomer.profile", string="Preview profile"
     )
@@ -550,39 +544,14 @@ class Template(models.Model):
     preview_body = fields.Html(compute="_preview")
     preview_subject = fields.Char(compute="_preview")
 
-    @api.depends(
-        "preview_profile_id.name",
-        "preview_profile_id.attributes",
-        "preview_journey_id.attributes",
-        "preview_journey_id.entry_event_id.payload",
-        "subject",
-        "body",
-        "block_ids.placement",
-        "block_ids.sequence",
-        "block_ids.block_id.body",
-    )
-    def _preview(self):
-        for template in self:
-            name = template.preview_profile_id.name or ""
-            subject, body = template.subject or "", template._composed_body()
-            sample = template.preview_journey_id
-            if sample:
-                values = sample._email_template_values(subject, body)
-                template.preview_subject, template.preview_body = render_email(subject, body, name, values)
-            else:
-                template.preview_subject = subject.replace("{{name}}", name)
-                template.preview_body = body.replace("{{name}}", str(escape(name)))
-
     def action_test(self):
         self.ensure_one()
         self.check_access("write")
-        return self._test_for_profile(self.preview_profile_id, self.preview_journey_id)
+        return self._test_for_profile(self.preview_profile_id, self.preview_journey_id, self.preview_language)
 
-    def _test_for_profile(self, profile, sample=None):
+    def _test_for_profile(self, profile, sample=None, language=None):
         self.ensure_one()
-        if not profile.subscribed or not (profile.email or "").lower().endswith(
-            "@example.test"
-        ):
+        if not profile.subscribed or not is_synthetic_recipient(profile.email):
             raise UserError(
                 self.env._("Select a subscribed test profile at example.test.")
             )
@@ -603,9 +572,15 @@ class Template(models.Model):
         campaign.action_schedule()
         if sample:
             sample.check_access("read")
-            step = campaign.revision[0]
-            values = sample._email_template_values(step["subject"], step["body"])
-            campaign.journey_ids.sudo().preview_email_context = dict(name=profile.name, **values)
+        step = campaign.revision[0]
+        if sample or language or step.get("versions"):
+            selected = self._select_email(step, profile, sample, language)
+            values = (sample or self.env["oducustomer.journey"])._email_template_values(
+                selected["subject"], selected["body"], profile=profile,
+            )
+            campaign.journey_ids.sudo().preview_email_context = dict(
+                name=profile.name, selected_email=selected, **values,
+            )
         return dict(
             type="ir.actions.act_window",
             res_model=campaign._name,
@@ -646,7 +621,9 @@ class Campaign(models.Model):
     )
     signup_form_id = fields.Many2one("oducustomer.signup.form", string="Signup form", ondelete="restrict")
     _trigger_audience = models.Constraint(
-        "CHECK ((trigger='form' AND signup_form_id IS NOT NULL) OR (trigger!='form' AND segment_id IS NOT NULL))",
+        "CHECK ((is_transactional IS TRUE AND trigger='api' AND segment_id IS NULL) OR "
+        "(is_transactional IS NOT TRUE AND ((trigger='form' AND signup_form_id IS NOT NULL) "
+        "OR (trigger!='form' AND segment_id IS NOT NULL))))",
         "Choose a signup form for confirmed form entry or a segment for other triggers.",
     )
     trigger_event = fields.Char()
@@ -783,8 +760,7 @@ class Step(models.Model):
     def _publish(self, position):
         spec = dict(
             kind=self.kind,
-            subject=self.template_id.subject,
-            body=self.template_id._composed_body() if self.template_id else "",
+            **(self.template_id._email_snapshot() if self.template_id else {"subject": False, "body": ""}),
             minimum=self.min_minutes,
             maximum=self.max_minutes,
             condition=self.condition_event,
@@ -828,8 +804,7 @@ class Step(models.Model):
                 b_share=self.b_share,
                 a=arms[0].id,
                 b=arms[1].id,
-                subject=self.alternate_id.subject,
-                body=self.alternate_id._composed_body(),
+                **self.alternate_id._email_snapshot(),
             )
         return spec
 
@@ -1031,10 +1006,12 @@ class Journey(models.Model):
     # Only the one-recipient test campaign carries the values selected in Preview.
     preview_email_context = fields.Json(readonly=True, copy=False, groups="oducustomer.group_worker")
 
-    def _email_template_values(self, subject, body):
+    def _email_template_values(self, subject, body, *, profile=None):
         template = (subject or "") + (body or "")
-        if "{{event." not in template and "{{journey." not in template:
+        if not any(token in template for token in ("{{event.", "{{journey.", "{{profile.", "{{data.")):
             return {}
+        profile = self.profile_id if profile is None else profile
+        sources = {"profile": profile.attributes, "journey": self.attributes, "event": self.entry_event_id.payload}
         needs_locale = False
         references = {}
         result = {}
@@ -1042,14 +1019,14 @@ class Journey(models.Model):
             namespace, key, money, currency = match.groups()
             if namespace is None or (namespace == "event" and not self.entry_event_id):
                 continue
-            keys = references.setdefault(namespace, set())
+            keys = references.setdefault("journey" if namespace == "data" else namespace, set())
             keys.add(key)
             if money:
                 needs_locale = True
                 if not currency:
                     keys.add(f"{key}_currency")
         for namespace, keys in references.items():
-            source = self.attributes if namespace == "journey" else self.entry_event_id.payload
+            source = sources[namespace]
             attributes = source if isinstance(source, dict) else {}
             result[f"{namespace}_values"] = {
                 key: value if isinstance(value, str) else json.dumps(value)
@@ -1071,14 +1048,24 @@ class Journey(models.Model):
                     "items": projected, "currency": currency if isinstance(currency, str) else None,
                 }
                 needs_locale = True
+        for scope, key in set(RECOMMENDATIONS_TOKEN.findall(body or "")):
+            source = sources[scope]
+            items = source.get(key) if isinstance(source, dict) else None
+            if isinstance(items, list):
+                result.setdefault("recommendations", {})[f"{scope}.{key}"] = [
+                    {field: row[field] for field in ("product", "price")
+                     if isinstance(row.get(field), (str, int, float)) and not isinstance(row[field], bool)}
+                    for row in items[:12] if isinstance(row, dict)
+                ]
         if needs_locale:
-            profile_attributes = self.profile_id.attributes
+            profile_attributes = profile.attributes
             locale = profile_attributes.get("locale") if isinstance(profile_attributes, dict) else None
             result["money_locale"] = locale if isinstance(locale, str) else "en_US"
         return result
 
     def _email_values(self, step):
-        values = dict(subject=step["subject"], body=step["body"])
+        values = {}
+        snapshot = step
         experiment = step.get("experiment")
         if experiment:
             # A broadcast assigns its exact sample and winner at admission.
@@ -1087,13 +1074,12 @@ class Journey(models.Model):
                 bucket = self._bucket(experiment["seed"], self.profile_id.id)
                 variant = "B" if bucket < experiment["b_share"] else "A"
             if variant == "B":
-                values.update(
-                    subject=experiment["subject"],
-                    body=experiment["body"],
-                    arm_id=experiment["b"],
-                )
+                snapshot = experiment
+                values["arm_id"] = experiment["b"]
             else:
                 values["arm_id"] = experiment["a"]
+        selected = (self.sudo().preview_email_context or {}).get("selected_email")
+        values.update(selected or self.env["oducustomer.template"]._select_email(snapshot, self.profile_id, self))
         return values
 
     def _advance(self, now, *, wait_page=None):
@@ -1311,6 +1297,7 @@ class Journey(models.Model):
                         campaign_id=campaign.id,
                         profile_id=self.profile_id.id,
                         journey_id=self.id,
+                        dispatch_rank=self.dispatch_rank,
                         step_sequence=offset + 1,
                         **self._email_values(step),
                         **schedule,
@@ -1346,10 +1333,18 @@ class Delivery(models.Model):
 
     def _email_personalization(self):
         journey = self.journey_id
-        return journey.preview_email_context or dict(
+        values = dict(journey.preview_email_context or {}) or dict(
             name=self.profile_id.name,
-            **journey._email_template_values(self.subject, self.body),
+            **journey._email_template_values(self.subject, self.body, profile=self.profile_id),
         )
+        values.pop("selected_email", None)
+        if self.email_language:
+            step = self._published_step()
+            if self.arm_id and self.arm_id.id == step.get("experiment", {}).get("b"):
+                step = step["experiment"]
+            if step.get("versions"):
+                values["message_language"] = self.email_language
+        return values
 
     def _published_step(self):
         self.ensure_one()
@@ -1434,7 +1429,7 @@ class Delivery(models.Model):
 
     def _claim_due_journeys(self, now, tracking_pending_since, events_safe_before):
         eligible = SQL("""
-            SELECT id, due, wait_deadline <= %s AS expired FROM oducustomer_journey
+            SELECT id, due, dispatch_rank, wait_deadline <= %s AS expired FROM oducustomer_journey
              WHERE state = 'waiting' AND due <= %s
                AND NOT EXISTS (SELECT 1 FROM oducustomer_broadcast b
                     WHERE b.campaign_id=oducustomer_journey.campaign_id AND b.state='paused')
@@ -1443,26 +1438,26 @@ class Delivery(models.Model):
                                                 %s::timestamp, 'infinity'::timestamp))
         """, now, now, now, events_safe_before, tracking_pending_since)
         cr = self.env.cr
-        cr.execute(SQL("%s ORDER BY due,id LIMIT %s FOR UPDATE SKIP LOCKED", eligible, DUE_JOURNEY_LIMIT))
+        cr.execute(SQL("%s ORDER BY dispatch_rank,due,id LIMIT %s FOR UPDATE SKIP LOCKED", eligible, DUE_JOURNEY_LIMIT))
         head = cr.fetchall()
         ids = [row[0] for row in head]
-        if len(head) < DUE_JOURNEY_LIMIT or not all(expired for _, _, expired in head):
+        if len(head) < DUE_JOURNEY_LIMIT or not all(expired for _, _, _, expired in head):
             return ids
 
         # Extend only a continuous run of expired waits. Inspect the next rows
         # without locking ordinary work or crossing the ingress cutoff.
-        last_id, last_due, _ = head[-1]
-        cr.execute(SQL("%s AND (due,id) > (%s,%s) ORDER BY due,id LIMIT %s",
-                       eligible, last_due, last_id, EXPIRED_WAIT_LIMIT - DUE_JOURNEY_LIMIT))
+        last_id, last_due, rank, _ = head[-1]
+        cr.execute(SQL("%s AND (dispatch_rank,due,id) > (%s,%s,%s) ORDER BY dispatch_rank,due,id LIMIT %s",
+                       eligible, rank, last_due, last_id, EXPIRED_WAIT_LIMIT - DUE_JOURNEY_LIMIT))
         extra = []
-        for journey_id, _, expired in cr.fetchall():
+        for journey_id, _, _, expired in cr.fetchall():
             if not expired:
                 break
             extra.append(journey_id)
         if extra:
             cr.execute("""
                 SELECT id FROM oducustomer_journey WHERE id = ANY(%s)
-                 ORDER BY due,id FOR UPDATE SKIP LOCKED
+                 ORDER BY dispatch_rank,due,id FOR UPDATE SKIP LOCKED
             """, [extra])
             ids.extend(row[0] for row in cr.fetchall())
         return ids
@@ -1547,7 +1542,7 @@ class Delivery(models.Model):
                                WHERE prior.campaign_id=d.campaign_id AND prior.profile_id=d.profile_id
                                  AND prior.journey_id IS NOT DISTINCT FROM d.journey_id AND prior.id < d.id
                                  AND (prior.state IN ('pending','claimed','sending') OR (prior.state='unknown' AND prior.routed_unknown_at IS NULL)))
-            ORDER BY d.due, d.id LIMIT 16 FOR UPDATE OF d SKIP LOCKED
+            ORDER BY d.dispatch_rank, d.due, d.id LIMIT 16 FOR UPDATE OF d SKIP LOCKED
         """,
             [now, now, now.date(), now, now],
         )
@@ -1567,7 +1562,7 @@ class Delivery(models.Model):
                     self.env._("Campaign consent withdrawn."), exit_reason="consent"
                 )
                 continue
-            if record.smtp_retry_count and record.recipient_email != profile.email:
+            if (record.smtp_retry_count or record.campaign_id.is_transactional) and record.recipient_email != profile.email:
                 record._skip_step(
                     self.env._("Recipient address or campaign consent changed."), exit_reason="recipient"
                 )

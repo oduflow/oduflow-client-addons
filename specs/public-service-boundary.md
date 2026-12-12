@@ -11,6 +11,7 @@ Accepted on 2026-12-07 for OduCustomer on Odoo 20. The only Internet-facing appl
 | Email client | GET or HEAD /oducustomer/track/{kind}/{token} | Local durable tracking and redirect catalog. |
 | Recipient | GET or POST /oducustomer/preferences/{token} | Tokenized subscription, unsubscribe and topic form for an existing profile. Saving requires a browser-bound CSRF token and a private Odoo commit. |
 | Integration | POST /api/v1/events or /api/v1/sends | Durable acceptance returns HTTP 202 and a receipt URL. Repeating the same ID and body returns the existing receipt. |
+| Transactional integration | POST /api/v1/transactional | The separate `transactional` scope admits one `recipient` external ID, a published `template` key, a stable `request_id` and optional `data` object. The same receipt protocol applies. |
 | Integration | GET /api/v1/receipts/{receipt} | Only the admitting integration can read queued, applied or rejected status and result. |
 | Synchronous client | POST /json/2/oducustomer.event/track or /json/2/oducustomer.send.request/send | Finishes the private operation before replying. The send response includes the enrollment count. These are exact service adapters. |
 | Visitor | GET or POST /forms/{form_key} | Renders the published definition or queues a verification email locally. |

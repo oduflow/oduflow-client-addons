@@ -26,7 +26,7 @@ class Broadcast(models.Model):
 
     @api.depends(
         "conversion_start", "track_engagement",
-        "template_id.body", "template_id.block_ids.block_id.body",
+        "template_id.studio_snapshot",
     )
     def _review_issue(self):
         super()._review_issue()

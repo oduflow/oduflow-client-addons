@@ -1,0 +1,20 @@
+.oc_smart_rules {
+    .oc_smart_group {
+        background: rgba($o-brand-primary, .08);
+    }
+    .oc_smart_rule {
+        border-inline-start: 3px solid rgba($o-brand-primary, .35);
+        background: var(--body-bg, transparent);
+    }
+    .o_input {
+        width: 10rem;
+        max-width: 100%;
+        &[type="number"] {
+            width: 5rem;
+        }
+    }
+    .oc_smart_reference {
+        width: 14rem;
+        max-width: 100%;
+    }
+}

@@ -1,0 +1,188 @@
+<odoo>
+    <record id="view_design_brand_list" model="ir.ui.view">
+        <field name="name">Email brand styles</field>
+        <field name="model">oducustomer.design.brand</field>
+        <field name="arch" type="xml">
+            <list><field name="name"/><field name="font"/><field name="width"/><field name="accent" widget="oc_form_color"/></list>
+        </field>
+    </record>
+    <record id="view_design_brand_form" model="ir.ui.view">
+        <field name="name">Email brand style</field>
+        <field name="model">oducustomer.design.brand</field>
+        <field name="arch" type="xml">
+            <form><sheet>
+                <div class="oe_title"><h1><field name="name" placeholder="Brand name"/></h1></div>
+                <group>
+                    <group string="Message">
+                        <field name="font"/><field name="width"/>
+                        <field name="background" widget="oc_form_color"/><field name="ink" widget="oc_form_color"/>
+                    </group>
+                    <group string="Buttons">
+                        <field name="accent" widget="oc_form_color"/><field name="button_text" widget="oc_form_color"/>
+                    </group>
+                </group>
+            </sheet></form>
+        </field>
+    </record>
+    <record id="action_design_brand" model="ir.actions.act_window">
+        <field name="name">Brand styles</field>
+        <field name="res_model">oducustomer.design.brand</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_design_brand" name="Brand styles" parent="menu_customer" action="action_design_brand" sequence="8"/>
+
+    <record id="view_design_block_studio_list" model="ir.ui.view">
+        <field name="name">Email components</field>
+        <field name="model">oducustomer.design.block</field>
+        <field name="inherit_id" ref="view_design_block_list"/>
+        <field name="arch" type="xml">
+            <field name="name" position="after"><field name="kind"/></field>
+        </field>
+    </record>
+    <record id="view_design_block_studio_form" model="ir.ui.view">
+        <field name="name">Edit an email component</field>
+        <field name="model">oducustomer.design.block</field>
+        <field name="inherit_id" ref="view_design_block_form"/>
+        <field name="arch" type="xml">
+            <field name="body" position="replace">
+                <group>
+                    <field name="kind"/>
+                    <field name="caption" invisible="kind not in ('image','logo','button','product')"
+                           required="kind in ('image','logo','button','product')"/>
+                    <field name="price" invisible="kind != 'product'"/>
+                    <field name="image_url" placeholder="https://…" invisible="kind not in ('image','logo','product')"
+                           required="kind in ('image','logo')"/>
+                    <field name="link_url" placeholder="https://…" invisible="kind not in ('image','logo','product','button')"
+                           required="kind == 'button'"/>
+                    <field name="data_source" invisible="kind != 'recommendations'"/>
+                    <field name="data_key" invisible="kind not in ('order','recommendations')" required="kind in ('order','recommendations')"/>
+                </group>
+                <p class="text-muted" invisible="kind != 'order'">Use a journey list such as <code>last_order_total_lines</code>.</p>
+                <p class="text-muted" invisible="kind != 'recommendations'">Each list item needs a <code>product</code> name and can include a <code>price</code>. Up to 12 items appear.</p>
+                <div class="row" invisible="kind not in ('html','signature','columns')">
+                    <div class="col"><field name="body" widget="html" required="kind in ('html','signature','columns')"
+                                            placeholder="Write the content to reuse in email templates…"/></div>
+                    <div class="col" invisible="kind != 'columns'">
+                        <field name="right_body" widget="html" required="kind == 'columns'" placeholder="Right column"/>
+                    </div>
+                </div>
+                <separator string="Language replacements"/>
+                <field name="translation_ids">
+                    <list editable="bottom">
+                        <field name="code" placeholder="pl"/>
+                        <field name="replacement_id" options="{'no_quick_create': True}"/>
+                    </list>
+                </field>
+            </field>
+        </field>
+    </record>
+    <record id="view_template_studio_form" model="ir.ui.view">
+        <field name="name">Email design studio</field>
+        <field name="model">oducustomer.template</field>
+        <field name="inherit_id" ref="view_template_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[field[@name='block_ids']]" position="replace"/>
+            <xpath expr="//page[field[@name='body']]" position="before">
+                <page name="studio" string="Design Studio">
+                    <div class="o_oc_studio">
+                        <div>
+                            <group><field name="brand_id" options="{'no_quick_create': True}" placeholder="Use original formatting"/></group>
+                            <widget name="oc_studio_palette"/>
+                            <separator string="Design blocks"/>
+                            <p class="text-muted">Drag to reorder. Open a row to change placement, add a condition or choose an alternative block.</p>
+                            <field name="block_ids" nolabel="1">
+                                <list default_order="sequence, id">
+                                    <control><create string="Reuse a design block"/></control>
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="block_id"/>
+                                    <field name="placement"/>
+                                    <field name="condition_source"/>
+                                    <field name="key" column_invisible="1"/>
+                                    <field name="comparison" column_invisible="1"/>
+                                    <field name="value" column_invisible="1"/>
+                                    <field name="upper_value" column_invisible="1"/>
+                                    <field name="negate" column_invisible="1"/>
+                                    <field name="fallback_block_id" column_invisible="1"/>
+                                </list>
+                                <form string="Block placement">
+                                    <group>
+                                        <field name="block_id" options="{'no_quick_create': True}"/>
+                                        <field name="placement"/><field name="sequence" invisible="1"/>
+                                        <field name="condition_source"/>
+                                    </group>
+                                    <group string="Condition" invisible="condition_source == 'always'">
+                                        <field name="key" required="condition_source != 'always'"/>
+                                        <field name="comparison"/>
+                                        <field name="value" invisible="comparison == 'exists'"
+                                               required="condition_source != 'always' and comparison != 'exists'"/>
+                                        <field name="upper_value" invisible="comparison != 'between'"
+                                               required="condition_source != 'always' and comparison == 'between'"/>
+                                        <field name="negate"/>
+                                        <field name="fallback_block_id" options="{'no_quick_create': True}" placeholder="Hide this block"/>
+                                    </group>
+                                </form>
+                            </field>
+                        </div>
+                        <div>
+                            <group><field name="preview_profile_id" options="{'no_create':True}"/>
+                                <field name="preview_language" placeholder="Use contact language"/></group>
+                            <widget name="oc_studio_preview"/>
+                        </div>
+                    </div>
+                </page>
+            </xpath>
+            <xpath expr="//page[field[@name='body']]" position="after">
+                <page string="Languages" name="languages">
+                    <group>
+                        <group><field name="default_language" placeholder="en"/></group>
+                        <group><field name="language_attribute" placeholder="locale"/></group>
+                    </group>
+                    <p class="text-muted">Use codes such as pl or pt-BR. Empty subjects and messages use the default version. Set block translations on the reusable block.</p>
+                    <field name="language_ids">
+                        <list><field name="code"/><field name="subject"/></list>
+                        <form string="Language version"><group><field name="code" placeholder="pl"/><field name="subject"/></group>
+                            <field name="body" widget="html" placeholder="Use the default message"/>
+                        </form>
+                    </field>
+                    <separator string="Results by language"/>
+                    <field name="language_results" invisible="1"/>
+                    <widget name="oc_studio_results"/>
+                    <button name="action_language_deliveries" type="object" string="Deliveries by language" class="btn-secondary" invisible="not id"/>
+                </page>
+            </xpath>
+            <xpath expr="//page/field[@name='body']" position="before">
+                <p class="text-muted">Use <code>{{profile.city}}</code> for a contact attribute or <code>{{data.reference}}</code> for request data.</p>
+            </xpath>
+            <field name="preview_journey_id" position="after">
+                <field name="preview_language" placeholder="Use contact language"/>
+                <field name="resolved_language" readonly="1"/>
+            </field>
+            <field name="preview_body" position="replace">
+                <field name="preview_body" invisible="1"/>
+                <widget name="oc_studio_preview"/>
+            </field>
+        </field>
+    </record>
+    <record id="view_delivery_studio_list" model="ir.ui.view">
+        <field name="name">Delivery language</field>
+        <field name="model">oducustomer.delivery</field>
+        <field name="inherit_id" ref="view_delivery_list"/>
+        <field name="arch" type="xml">
+            <field name="profile_id" position="after">
+                <field name="email_language" optional="show"/>
+                <field name="design_template_id" optional="hide"/>
+            </field>
+        </field>
+    </record>
+    <record id="view_delivery_studio_form" model="ir.ui.view">
+        <field name="name">Delivery language details</field>
+        <field name="model">oducustomer.delivery</field>
+        <field name="inherit_id" ref="view_delivery_form"/>
+        <field name="arch" type="xml">
+            <field name="profile_id" position="after">
+                <field name="email_language" invisible="not email_language"/>
+                <field name="design_template_id" invisible="not design_template_id"/>
+            </field>
+        </field>
+    </record>
+</odoo>

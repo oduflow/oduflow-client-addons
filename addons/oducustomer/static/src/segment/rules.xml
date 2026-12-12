@@ -1,0 +1,99 @@
+<templates xml:space="preserve">
+    <t t-name="oducustomer.SmartRules">
+        <fieldset class="oc_smart_rules" t-att-disabled="this.props.readonly">
+            <datalist t-att-id="this.props.id + '_events'">
+                <option t-foreach="this.options('event')" t-as="entry" t-key="entry.id" t-att-value="entry.name"/>
+            </datalist>
+            <datalist t-att-id="this.props.id + '_attributes'">
+                <option t-foreach="this.options('attribute')" t-as="entry" t-key="entry.id" t-att-value="entry.name" t-out="entry.value_types"/>
+            </datalist>
+            <div t-foreach="this.rows" t-as="row" t-key="row.key"
+                 class="d-flex align-items-center gap-2 flex-wrap mb-1 px-2 py-2 rounded"
+                 t-att-class="row.node.children ? 'oc_smart_group' : 'oc_smart_rule'"
+                 t-att-style="'margin-inline-start:' + row.path.length * 1.15 + 'rem'">
+                <t t-set="rule" t-value="row.node"/>
+                <t t-if="rule.children">
+                    <select class="o_input fw-bold" aria-label="Match rules"
+                            t-on-change="(ev) => this.patch(row, {kind: ev.target.value})">
+                        <option value="all" t-att-selected="rule.kind === 'all'">All rules (AND)</option>
+                        <option value="any" t-att-selected="rule.kind === 'any'">Any rule (OR)</option>
+                    </select>
+                    <button type="button" class="btn btn-link btn-sm" t-on-click="() => this.add(row, 'attribute')">+ Add rule</button>
+                    <button type="button" class="btn btn-link btn-sm" t-if="row.path.length &lt; 4" t-on-click="() => this.add(row, 'any')">+ Add group</button>
+                </t>
+                <t t-else="">
+                    <select class="o_input" aria-label="Rule source" t-on-change="(ev) => this.replace(row, ev.target.value)">
+                        <option value="attribute" t-att-selected="rule.kind === 'attribute'">Profile attribute</option>
+                        <option value="event" t-att-selected="rule.kind === 'event'">Event</option>
+                        <option value="email" t-att-selected="rule.kind === 'email'">Email activity</option>
+                        <option value="segment" t-att-selected="rule.kind === 'segment'">Segment</option>
+                    </select>
+                    <t t-if="rule.kind === 'event'">
+                        <input class="o_input" t-att-list="this.props.id + '_events'" placeholder="Event name" t-att-value="rule.name"
+                               t-on-change="(ev) => this.patch(row, {name: ev.target.value})"/>
+                        <select class="o_input" aria-label="Event count"
+                                t-on-change="(ev) => this.patch(row, {occurrence: ev.target.value})">
+                            <option value="at_least" t-att-selected="!rule.occurrence || rule.occurrence === 'at_least'">At least</option>
+                            <option value="exact" t-att-selected="rule.occurrence === 'exact'">Exactly</option>
+                            <option value="at_most" t-att-selected="rule.occurrence === 'at_most'">At most</option>
+                            <option value="none" t-att-selected="rule.occurrence === 'none'">Never</option>
+                        </select>
+                        <input t-if="rule.occurrence !== 'none'" class="o_input" type="number" min="1" max="1000000" aria-label="Occurrences"
+                               t-att-value="rule.count ?? 1" t-on-change="(ev) => this.patch(row, {count: Number(ev.target.value)})"/>
+                        <datalist t-att-id="this.props.id + row.key">
+                            <option t-foreach="this.options('property', rule.name)" t-as="entry" t-key="entry.id"
+                                    t-att-value="entry.name" t-out="entry.value_types"/>
+                        </datalist>
+                        <input class="o_input" t-att-list="this.props.id + row.key" placeholder="Optional property" t-att-value="rule.key || ''"
+                               t-on-change="(ev) => this.property(row, ev.target.value)"/>
+                    </t>
+                    <input t-if="rule.kind === 'attribute'" class="o_input" placeholder="Attribute key" t-att-list="this.props.id + '_attributes'"
+                           t-att-value="rule.key" t-on-change="(ev) => this.patch(row, {key: ev.target.value})"/>
+                    <t t-if="rule.kind === 'attribute' || (rule.kind === 'event' &amp;&amp; rule.key)">
+                        <select class="o_input" aria-label="Comparison" t-on-change="(ev) => this.patch(row, {op: ev.target.value})">
+                            <option value="exists" t-att-selected="rule.op === 'exists'">Exists</option>
+                            <option value="eq" t-att-selected="rule.op === 'eq'">Equals</option>
+                            <option value="contains" t-att-selected="rule.op === 'contains'">Contains</option>
+                            <option value="num_eq" t-att-selected="rule.op === 'num_eq'">Numerically equal</option>
+                            <option value="lt" t-att-selected="rule.op === 'lt'">Less than</option>
+                            <option value="lte" t-att-selected="rule.op === 'lte'">At most</option>
+                            <option value="gt" t-att-selected="rule.op === 'gt'">Greater than</option>
+                            <option value="gte" t-att-selected="rule.op === 'gte'">At least</option>
+                        </select>
+                        <input t-if="rule.op !== 'exists'" class="o_input" placeholder="Value" t-att-value="rule.value || ''"
+                               t-on-change="(ev) => this.patch(row, {value: ev.target.value})"/>
+                    </t>
+                    <select t-if="rule.kind === 'email'" class="o_input" aria-label="Email activity"
+                            t-on-change="(ev) => this.patch(row, {metric: ev.target.value, destination: undefined})">
+                        <option value="accepted" t-att-selected="rule.metric === 'accepted'">SMTP accepted</option>
+                        <option value="open" t-att-selected="rule.metric === 'open'">Opened</option>
+                        <option value="click" t-att-selected="rule.metric === 'click'">Clicked</option>
+                        <option value="failed" t-att-selected="rule.metric === 'failed'">Failed</option>
+                        <option value="skipped" t-att-selected="rule.metric === 'skipped'">Skipped</option>
+                        <option value="unknown" t-att-selected="rule.metric === 'unknown'">Unconfirmed</option>
+                    </select>
+                    <input t-if="rule.kind === 'email' &amp;&amp; rule.metric === 'click'" class="o_input" placeholder="Optional exact URL"
+                           t-att-value="rule.destination || ''" t-on-change="(ev) => this.patch(row, {destination: ev.target.value || undefined})"/>
+                    <div class="oc_smart_reference" t-if="rule.kind === 'segment' || rule.kind === 'email'">
+                        <Many2XAutocomplete t-props="this.reference(row)"/>
+                    </div>
+                    <label class="d-flex gap-1 align-items-center mb-0" t-if="rule.kind === 'event' || rule.kind === 'email'">
+                        Last
+                        <input type="number" class="o_input" min="0" max="36500" t-att-value="rule.days || 0"
+                               t-on-change="(ev) => this.patch(row, {days: Number(ev.target.value)})"/>
+                        days (0 = all time)
+                    </label>
+                </t>
+                <label class="ms-auto mb-0 d-flex gap-1 align-items-center">
+                    <input type="checkbox" class="form-check-input m-0" t-att-checked="rule.negate"
+                           t-on-change="(ev) => this.patch(row, {negate: ev.target.checked})"/>
+                    Negate
+                </label>
+                <button t-if="row.path.length" type="button" class="btn btn-link btn-sm text-danger"
+                        t-on-click="() => this.remove(row)" title="Remove" aria-label="Remove">
+                    <i class="oi" data-icon="delete"/>
+                </button>
+            </div>
+        </fieldset>
+    </t>
+</templates>

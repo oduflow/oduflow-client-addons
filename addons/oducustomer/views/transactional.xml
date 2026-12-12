@@ -1,0 +1,77 @@
+<odoo>
+    <record id="view_transactional_list" model="ir.ui.view">
+        <field name="name">Transactional email list</field>
+        <field name="model">oducustomer.transactional</field>
+        <field name="arch" type="xml">
+            <list duplicate="0">
+                <field name="name"/>
+                <field name="template_key"/>
+                <field name="template_id"/>
+                <field name="topic_id" optional="hide"/>
+                <field name="accepted_count"/>
+                <field name="state" widget="badge" decoration-success="state == 'published'"
+                       decoration-warning="state == 'paused'"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_transactional_form" model="ir.ui.view">
+        <field name="name">Transactional email form</field>
+        <field name="model">oducustomer.transactional</field>
+        <field name="arch" type="xml">
+            <form duplicate="0">
+                <header>
+                    <button type="object" name="action_publish" string="Publish" class="btn-primary" invisible="state != 'draft'"/>
+                    <button type="object" name="action_publish" string="Resume" class="btn-primary" invisible="state != 'paused'"/>
+                    <button type="object" name="action_pause" string="Pause" invisible="state != 'published'"/>
+                    <button type="object" name="action_deliveries" string="Delivery log" invisible="state == 'draft'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="state != 'draft'" placeholder="Order confirmation"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="template_key" readonly="state != 'draft'" placeholder="order.confirmed"/>
+                            <field name="template_id" readonly="state != 'draft'" options="{'no_quick_create': True}"/>
+                        </group>
+                        <group>
+                            <field name="topic_id" readonly="state != 'draft'"/>
+                            <field name="accepted_count" invisible="state == 'draft'"/>
+                        </group>
+                    </group>
+                    <p class="text-muted" invisible="state != 'draft'">Publishing freezes the email template and key. Each request targets one subscribed profile.</p>
+                    <p class="text-muted" invisible="state != 'paused'">New requests are paused. Previously enrolled messages can still be sent.</p>
+                    <notebook>
+                        <page string="Content">
+                            <group><field name="preview_subject"/></group>
+                            <field name="preview_body" widget="html" nolabel="1"/>
+                        </page>
+                        <page string="API requests">
+                            <p class="text-muted">Use the template key and the recipient’s external ID with POST /api/v1/transactional. Retry with the same request ID and data.</p>
+                            <p class="text-muted">Add {{data.order}} to the email template to show the order number from the example.</p>
+                            <group><field name="request_example" class="font-monospace"/></group>
+                            <field name="request_ids" readonly="1" nolabel="1" invisible="state == 'draft'">
+                                <list create="0" edit="0" delete="0" default_order="id desc">
+                                    <field name="create_date"/>
+                                    <field name="request_key" string="Request ID"/>
+                                    <field name="profile_id"/>
+                                    <field name="enrolled"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_transactional" model="ir.actions.act_window">
+        <field name="name">Transactional emails</field>
+        <field name="res_model">oducustomer.transactional</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <record id="action_campaign" model="ir.actions.act_window">
+        <field name="domain">[('broadcast_ids', '=', False), ('is_transactional', '=', False)]</field>
+    </record>
+    <menuitem id="menu_transactional" name="Transactional emails" parent="menu_customer" action="action_transactional" sequence="3"/>
+</odoo>

@@ -152,7 +152,16 @@ msgid "Arrival at step"
 msgstr "Время входа на шаг"
 
 #. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_branch_contact__profile_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_exit_contact__profile_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment_explain__profile_id
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_send_time_preview__profile_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_waiting_contact__profile_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_window_preview__profile_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_workflow_contact__profile_id
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_design_block__data_source__profile
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_email_outcome_list
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_exit_journey_list
 msgid "Contact"
 msgstr "Контакт"
 
@@ -181,8 +190,8 @@ msgid "Choose a tracked link from the selected email."
 msgstr "Выберите отслеживаемую ссылку из указанного письма."
 
 #. module: oducustomer
-#: model:ir.ui.menu,name:oducustomer.menu_collection
 #: model:ir.actions.act_window,name:oducustomer.action_collection
+#: model:ir.ui.menu,name:oducustomer.menu_collection
 msgid "Collections"
 msgstr "Коллекции"
 
@@ -624,6 +633,8 @@ msgstr "Статус"
 
 #. module: oducustomer
 #: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__state__draft
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_campaign__state__draft
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_transactional__state__draft
 msgid "Draft"
 msgstr "Черновик"
 
@@ -645,6 +656,8 @@ msgstr "Завершена"
 
 #. module: oducustomer
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__template_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery__design_template_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_transactional__template_id
 msgid "Email template"
 msgstr "Шаблон письма"
 
@@ -654,9 +667,16 @@ msgid "Preview contact"
 msgstr "Контакт для предпросмотра"
 
 #. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/people/history.js:0
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__preview_subject
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery__subject
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template__subject
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template_language__subject
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_transactional__preview_subject
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_form
 msgid "Subject"
-msgstr "Тема письма"
+msgstr "Тема"
 
 #. module: oducustomer
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__preview_body
@@ -671,6 +691,7 @@ msgstr "Сегмент аудитории"
 
 #. module: oducustomer
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__topic_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_transactional__topic_id
 msgid "Required subscription topic"
 msgstr "Тема подписки"
 
@@ -741,10 +762,20 @@ msgstr "Ожидают"
 
 #. module: oducustomer
 #. odoo-javascript
-#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__accepted
-#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_delivery_attempt__outcome__accepted
-#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__previous_metric__accepted
+#. odoo-python
+#: code:addons/oducustomer/performance.py:0
 #: code:addons/oducustomer/static/src/broadcast/volume.xml:0
+#: code:addons/oducustomer/static/src/people/history.js:0
+#: code:addons/oducustomer/static/src/segment/rules.xml:0
+#: code:addons/oducustomer/static/src/studio/studio.xml:0
+#: code:addons/oducustomer/static/src/workflow/designer.js:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__accepted
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_transactional__accepted_count
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__previous_metric__accepted
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_condition__metric__accepted
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_delivery__state__accepted
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_delivery_attempt__outcome__accepted
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_profile_activity__kind__accepted
 msgid "SMTP accepted"
 msgstr "Принято SMTP"
 
@@ -767,16 +798,32 @@ msgid "Unconfirmed"
 msgstr "Без подтверждения"
 
 #. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/performance/performance.js:0
+#: code:addons/oducustomer/static/src/performance/performance.xml:0
+#: code:addons/oducustomer/static/src/segment/rules.xml:0
+#: code:addons/oducustomer/static/src/studio/studio.xml:0
+#: code:addons/oducustomer/static/src/workflow/designer.js:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_arm__opened
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__opened
 #: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__previous_metric__open
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_condition__metric__open
 msgid "Opened"
-msgstr "Открыли"
+msgstr "Открыто"
 
 #. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/performance/performance.js:0
+#: code:addons/oducustomer/static/src/performance/performance.xml:0
+#: code:addons/oducustomer/static/src/segment/rules.xml:0
+#: code:addons/oducustomer/static/src/studio/studio.xml:0
+#: code:addons/oducustomer/static/src/workflow/designer.js:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_arm__clicked
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__clicked
 #: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__previous_metric__click
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_condition__metric__click
 msgid "Clicked"
-msgstr "Перешли по ссылке"
+msgstr "Переходы"
 
 #. module: oducustomer
 #. odoo-python
@@ -792,7 +839,10 @@ msgid "Recipients"
 msgstr "Получатели"
 
 #. module: oducustomer
+#: model:ir.actions.act_window,name:oducustomer.action_delivery
+#: model:ir.ui.menu,name:oducustomer.menu_delivery
 #: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_transactional_form
 msgid "Delivery log"
 msgstr "Журнал отправки"
 
@@ -802,17 +852,25 @@ msgid "e.g. Product launch"
 msgstr "Например, запуск продукта"
 
 #. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_block__body
 #: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_transactional_form
 msgid "Content"
 msgstr "Содержание"
 
 #. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_transactional__preview_body
 #: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_design_brand_form
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_form
 msgid "Message"
-msgstr "Письмо"
+msgstr "Сообщение"
 
 #. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/signup/design.xml:0
 #: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_form
 msgid "Preview"
 msgstr "Предпросмотр"
 
@@ -889,7 +947,14 @@ msgid "Engagement"
 msgstr "Вовлечённость"
 
 #. module: oducustomer
+#. odoo-javascript
+#. odoo-python
+#: code:addons/oducustomer/performance.py:0
+#: code:addons/oducustomer/static/src/signup/design.xml:0
+#: code:addons/oducustomer/static/src/workflow/designer.js:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_profile__email
 #: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_review
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_step_form
 msgid "Email"
 msgstr "Письмо"
 
@@ -974,8 +1039,9 @@ msgstr "Возобновить отправку"
 
 #. module: oducustomer
 #: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__state__paused
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_transactional__state__paused
 msgid "Paused"
-msgstr "На паузе"
+msgstr "Приостановлено"
 
 #. module: oducustomer
 #: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_form
@@ -1186,8 +1252,9 @@ msgstr "Пока нет зарегистрированных переходов.
 #. module: oducustomer
 #. odoo-javascript
 #: code:addons/oducustomer/static/src/broadcast/links.xml:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_block__link_url
 msgid "Destination URL"
-msgstr "Адрес ссылки"
+msgstr "Адрес перехода"
 
 #. module: oducustomer
 #. odoo-javascript
@@ -1569,6 +1636,10 @@ msgstr "Начало отсчёта"
 #. module: oducustomer
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__conversion_filter_ids
 #: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_goal
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_data_index_search
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_event_form
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_event_preview
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_step_form
 msgid "Event properties"
 msgstr "Свойства события"
 
@@ -1625,11 +1696,18 @@ msgstr "Свойство события конверсии рассылки"
 
 #. module: oducustomer
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_goal_filter__property_name
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_data_index__kind__property
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_campaign_form
 msgid "Event property"
 msgstr "Свойство события"
 
 #. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/segment/rules.xml:0
 #: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_goal_filter__expected_value
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_condition__comparison__eq
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_route__comparison__eq
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_template_block__comparison__eq
 msgid "Equals"
 msgstr "Равно"
 
@@ -2015,3 +2093,1569 @@ msgstr "Резервный вариант также используется, �
 #: model_terms:ir.ui.view,arch_db:oducustomer.view_broadcast_ab
 msgid "Observation extended once. Remaining recipients are waiting."
 msgstr "Наблюдение продлено один раз. Остальные получатели ждут."
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/segment/rules.xml:0
+msgid "+ Add group"
+msgstr "+ Добавить группу"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/segment/rules.xml:0
+msgid "+ Add rule"
+msgstr "+ Добавить правило"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/smart_segment.py:0
+msgid "A segment cannot depend on itself, even indirectly."
+msgstr "Сегмент не может зависеть от самого себя даже косвенно."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_transactional__request_ids
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_campaign_form
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_transactional_form
+msgid "API requests"
+msgstr "Запросы API"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_transactional_form
+msgid ""
+"Add {{data.order}} to the email template to show the order number from the "
+"example."
+msgstr ""
+"Чтобы показать номер заказа из примера, добавьте {{data.order}} в шаблон "
+"письма."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment__rule
+msgid "Additional conditions"
+msgstr "Дополнительные условия"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_template_block__placement__after
+msgid "After message"
+msgstr "После сообщения"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/smart_segment.py:0
+msgid "All rules"
+msgstr "Все правила"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/segment/rules.xml:0
+msgid "All rules (AND)"
+msgstr "Все правила (И)"
+
+#. module: oducustomer
+#: model:ir.model.constraint,message:oducustomer.constraint_oducustomer_data_index_identity
+msgid "Already indexed."
+msgstr "Уже в индексе."
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/segment/rules.js:0
+msgid "Any campaign"
+msgstr "Любая кампания"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/smart_segment.py:0
+msgid "Any rule"
+msgstr "Любое правило"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/segment/rules.xml:0
+msgid "Any rule (OR)"
+msgstr "Любое правило (ИЛИ)"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/segment/rules.xml:0
+msgid "At least"
+msgstr "Не менее"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/segment/rules.xml:0
+msgid "At most"
+msgstr "Не более"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template_block__key
+msgid "Attribute or property"
+msgstr "Атрибут или свойство"
+
+#. module: oducustomer
+#: model:ir.model,name:oducustomer.model_oducustomer_data_index
+msgid "Audience data index"
+msgstr "Индекс данных аудитории"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/segment/trend.xml:0
+msgid "Audience over time"
+msgstr "Динамика аудитории"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_brand__background
+msgid "Background"
+msgstr "Фон"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_template_block__placement__before
+msgid "Before message"
+msgstr "Перед сообщением"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_studio_form
+msgid "Block placement"
+msgstr "Расположение блока"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template__brand_id
+msgid "Brand"
+msgstr "Бренд"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_design_brand_form
+msgid "Brand name"
+msgstr "Название бренда"
+
+#. module: oducustomer
+#: model:ir.actions.act_window,name:oducustomer.action_design_brand
+#: model:ir.ui.menu,name:oducustomer.menu_design_brand
+msgid "Brand styles"
+msgstr "Фирменные стили"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/studio/studio.js:0
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_design_block__kind__button
+msgid "Button"
+msgstr "Кнопка"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_brand__accent
+msgid "Button color"
+msgstr "Цвет кнопки"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_brand__button_text
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_signup_form__button_text
+msgid "Button text"
+msgstr "Текст кнопки"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_design_brand_form
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_signup_form
+msgid "Buttons"
+msgstr "Кнопки"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/people/history.js:0
+#: code:addons/oducustomer/static/src/performance/performance.js:0
+#: code:addons/oducustomer/static/src/performance/performance.xml:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_admission_page__campaign_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_arm__campaign_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_branch_contact__campaign_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__campaign_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_condition__campaign_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery__campaign_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_email_conversion__campaign_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_exit_contact__campaign_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_journey__campaign_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_path_result__campaign_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_profile_activity__campaign_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment_entry__campaign_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_send_request__campaign_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_step__campaign_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_tracker__campaign_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_transactional__campaign_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_waiting_contact__campaign_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_workflow_contact__campaign_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_workflow_summary__campaign_id
+msgid "Campaign"
+msgstr "Кампания"
+
+#. module: oducustomer
+#: model:ir.actions.act_window,name:oducustomer.action_campaign
+#: model:ir.ui.menu,name:oducustomer.menu_campaign
+msgid "Campaigns"
+msgstr "Кампании"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/design_studio.py:0
+msgid "Choose a message width between 360 and 800 pixels."
+msgstr "Выберите ширину письма от 360 до 800 пикселей."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/send_request.py:0
+#: code:addons/oducustomer/transactional.py:0
+msgid "Choose a published transactional template key."
+msgstr "Выберите ключ опубликованного шаблона транзакционного письма."
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/segment/rules.js:0
+msgid "Choose a segment"
+msgstr "Выберите сегмент"
+
+#. module: oducustomer
+#: model:ir.model.constraint,message:oducustomer.constraint_oducustomer_transactional_unique_key
+msgid "Choose a unique transactional template key."
+msgstr "Выберите уникальный ключ шаблона транзакционного письма."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/smart_segment.py:0
+msgid "Choose an existing segment."
+msgstr "Выберите существующий сегмент."
+
+#. module: oducustomer
+#: model:ir.model.constraint,message:oducustomer.constraint_oducustomer_template_language_unique_code
+msgid "Choose each template language only once."
+msgstr "Каждый язык шаблона можно выбрать только один раз."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/smart_segment.py:0
+msgid "Complete each smart rule and remove empty groups."
+msgstr "Заполните все умные правила и удалите пустые группы."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_block__kind
+msgid "Component"
+msgstr "Компонент"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_template_block__condition_source__profile
+msgid "Contact attribute"
+msgstr "Атрибут контакта"
+
+#. module: oducustomer
+#. odoo-javascript
+#. odoo-python
+#: code:addons/oducustomer/smart_segment.py:0
+#: code:addons/oducustomer/static/src/segment/rules.xml:0
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_condition__comparison__contains
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_route__comparison__contains
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_template_block__comparison__contains
+msgid "Contains"
+msgstr "Содержит"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_brand__width
+msgid "Content width (px)"
+msgstr "Ширина содержимого (пкс)"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_data_index_form
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_data_index_list
+msgid "Create segment"
+msgstr "Создать сегмент"
+
+#. module: oducustomer
+#: model:ir.actions.act_window,name:oducustomer.action_data_index
+#: model:ir.ui.menu,name:oducustomer.menu_data_index
+msgid "Data Index"
+msgstr "Индекс данных"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template__default_language
+msgid "Default Language"
+msgstr "Основной язык"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/design_studio.py:0
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_studio_form
+msgid "Deliveries by language"
+msgstr "Доставки по языкам"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment_snapshot__departed
+msgid "Departed"
+msgstr "Вышли"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment_history__left_at
+msgid "Departure observed"
+msgstr "Выход обнаружен"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_studio_form
+msgid "Design Studio"
+msgstr "Студия дизайна"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template_block__block_id
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_design_block_list
+msgid "Design block"
+msgstr "Блок письма"
+
+#. module: oducustomer
+#: model:ir.actions.act_window,name:oducustomer.action_design_block
+#: model:ir.ui.menu,name:oducustomer.menu_design_block
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_form
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_studio_form
+msgid "Design blocks"
+msgstr "Блоки писем"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/studio/studio.xml:0
+msgid "Desktop"
+msgstr "Компьютер"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_admission_page__dispatch_rank
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery__dispatch_rank
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_journey__dispatch_rank
+msgid "Dispatch Rank"
+msgstr "Порядок отправки"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/studio/studio.js:0
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_design_block__kind__divider
+msgid "Divider"
+msgstr "Разделитель"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_studio_form
+msgid ""
+"Drag to reorder. Open a row to change placement, add a condition or choose "
+"an alternative block."
+msgstr ""
+"Перетащите строки, чтобы изменить порядок. Откройте строку для выбора "
+"положения, условия или альтернативного блока."
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_segment__kind__domain
+msgid "Dynamic"
+msgstr "Динамический"
+
+#. module: oducustomer
+#: model:ir.model.constraint,message:oducustomer.constraint_oducustomer_design_translation_unique_code
+msgid "Each block can have one replacement per language."
+msgstr "Для каждого блока доступна одна замена на язык."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_design_block_studio_form
+msgid ""
+"Each list item needs a <code>product</code> name and can include a "
+"<code>price</code>. Up to 12 items appear."
+msgstr ""
+"Укажите название <code>product</code> для каждой позиции и при желании цену "
+"<code>price</code>. Видно до 12 позиций."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/design_studio.py:0
+msgid "Edit the default language on the Message tab."
+msgstr "Измените основную версию на вкладке «Сообщение»."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/smart_segment.py:0
+msgid "Eligible for audience preview"
+msgstr "Входит в предпросмотр аудитории"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/send_request.py:0
+#: code:addons/oducustomer/transactional.py:0
+msgid "Email API sender access required."
+msgstr "Нужны права отправки писем через API."
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/segment/rules.xml:0
+msgid "Email activity"
+msgstr "Действие с письмом"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/smart_segment.py:0
+msgid "Email activity · %s"
+msgstr "Действие с письмом · %s"
+
+#. module: oducustomer
+#: model:ir.model,name:oducustomer.model_oducustomer_design_brand
+msgid "Email brand style"
+msgstr "Фирменный стиль письма"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment__email_suffix
+msgid "Email ends with"
+msgstr "Адрес заканчивается на"
+
+#. module: oducustomer
+#: model:ir.model,name:oducustomer.model_oducustomer_template_language
+msgid "Email language variant"
+msgstr "Языковой вариант письма"
+
+#. module: oducustomer
+#: model:ir.actions.act_window,name:oducustomer.action_service_config
+#: model:ir.ui.menu,name:oducustomer.menu_service
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_service_config
+msgid "Email service"
+msgstr "Почтовый сервис"
+
+#. module: oducustomer
+#: model:ir.actions.act_window,name:oducustomer.action_template
+#: model:ir.ui.menu,name:oducustomer.menu_template
+msgid "Email templates"
+msgstr "Шаблоны писем"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_service_config__marketing_day
+msgid "Emails in 24 hours"
+msgstr "Писем за 24 часа"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_service_config__marketing_week
+msgid "Emails in 7 days"
+msgstr "Писем за 7 дней"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_send_request__enrolled
+msgid "Enrolled"
+msgstr "Включено в отправку"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/design_studio.py:0
+msgid "Enter a condition attribute or property."
+msgstr "Укажите атрибут или свойство условия."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/design_studio.py:0
+msgid "Enter a language code such as en, pl or pt-BR."
+msgstr "Укажите код языка, например en, pl или pt-BR."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/design_studio.py:0
+msgid "Enter a valid contact attribute for language selection."
+msgstr "Укажите корректный атрибут контакта для выбора языка."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/smart_segment.py:0
+msgid "Enter a valid numeric threshold."
+msgstr "Введите допустимое числовое пороговое значение."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/design_studio.py:0
+msgid "Enter the block content."
+msgstr "Введите содержимое блока."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/design_studio.py:0
+msgid "Enter the button destination."
+msgstr "Укажите адрес перехода по кнопке."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/design_studio.py:0
+msgid "Enter the content of both columns."
+msgstr "Заполните обе колонки."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_form
+msgid "Envelope"
+msgstr "Заголовок письма"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment__attribute_value
+msgid "Equals text"
+msgstr "Равно тексту"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/people/history.js:0
+#: code:addons/oducustomer/static/src/segment/rules.xml:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_data_index__event_name
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_profile__event_ids
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_profile_activity__event_id
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_data_index__kind__event
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_profile_activity__kind__event
+msgid "Event"
+msgstr "Событие"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/segment/rules.xml:0
+msgid "Event count"
+msgstr "Количество событий"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/smart_segment.py:0
+msgid "Event · %s"
+msgstr "Событие · %s"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_data_index_search
+msgid "Events"
+msgstr "События"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_template_block__condition_source__always
+msgid "Everyone"
+msgstr "Всем"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/segment/rules.xml:0
+msgid "Exactly"
+msgstr "Ровно"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_transactional__request_example
+msgid "Example request"
+msgstr "Пример запроса"
+
+#. module: oducustomer
+#. odoo-javascript
+#. odoo-python
+#: code:addons/oducustomer/smart_segment.py:0
+#: code:addons/oducustomer/static/src/segment/rules.xml:0
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_condition__comparison__exists
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_route__comparison__exists
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_template_block__comparison__exists
+msgid "Exists"
+msgstr "Существует"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/smart_segment.py:0
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_segment_form_smart
+msgid "Explain membership"
+msgstr "Объяснить участие"
+
+#. module: oducustomer
+#: model:ir.model,name:oducustomer.model_oducustomer_segment_explain
+msgid "Explain segment membership"
+msgstr "Объяснить участие в сегменте"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment_history__entered_at
+msgid "First observed"
+msgstr "Первое наблюдение"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_brand__font
+msgid "Font"
+msgstr "Шрифт"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery__frequency_deadline
+msgid "Frequency wait deadline"
+msgstr "Крайний срок ожидания"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/frequency.py:0
+msgid "Global marketing limit reached."
+msgstr "Достигнут общий лимит маркетинговых писем."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment__event_name
+msgid "Has performed event"
+msgstr "Выполнено событие"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_studio_form
+msgid "Hide this block"
+msgstr "Скрыть блок"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__send_priority__high
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_campaign__send_priority__high
+msgid "High"
+msgstr "Высокий"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment__history_ids
+msgid "History"
+msgstr "История"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/studio/studio.js:0
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_design_block__kind__image
+msgid "Image"
+msgstr "Изображение"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_block__image_url
+msgid "Image URL"
+msgstr "Адрес изображения"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_data_index_search
+msgid "In current data"
+msgstr "Есть в текущих данных"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__is_transactional
+msgid "Is Transactional"
+msgstr "Транзакционное письмо"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment_snapshot__joined
+msgid "Joined"
+msgstr "Вошли"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/send_request.py:0
+msgid "Journey attributes must be a JSON object."
+msgstr "Атрибуты пути должны быть объектом JSON."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_data_index__name
+msgid "Key"
+msgstr "Ключ"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_data_index__kind
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_profile_activity__kind
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment__kind
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_step__kind
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_tracker__kind
+msgid "Kind"
+msgstr "Тип"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_block__caption
+msgid "Label or alternative text"
+msgstr "Подпись или альтернативный текст"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/studio/studio.xml:0
+#: model:oducustomer.query.field,name:oducustomer.query_partner_lang
+msgid "Language"
+msgstr "Язык"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template__language_results
+msgid "Language Results"
+msgstr "Результаты по языкам"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template__language_attribute
+msgid "Language attribute"
+msgstr "Атрибут языка"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_translation__code
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template_language__code
+msgid "Language code"
+msgstr "Код языка"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_design_block_studio_form
+msgid "Language replacements"
+msgstr "Замены по языкам"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/studio/studio.xml:0
+msgid "Language results appear after the first accepted email."
+msgstr "Результаты по языкам появятся после приёма первого письма."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_studio_form
+msgid "Language version"
+msgstr "Языковая версия"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template__language_ids
+msgid "Language versions"
+msgstr "Языковые версии"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_studio_form
+msgid "Languages"
+msgstr "Языки"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/segment/rules.xml:0
+msgid "Last"
+msgstr "Последние"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/smart_segment.py:0
+msgid "Last %s days"
+msgstr "Последние %s дн."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_data_index__recent_count
+msgid "Last 24 hours"
+msgstr "Последние 24 часа"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_data_index__last_seen
+msgid "Last Seen"
+msgstr "Последнее наблюдение"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment__observed_at
+msgid "Last count"
+msgstr "Последний подсчёт"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_data_index_form
+msgid "Last seen uses the latest update to a profile that contains this key."
+msgstr ""
+"Время последнего наблюдения соответствует последнему обновлению профиля с "
+"этим ключом."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_block__data_key
+msgid "List attribute"
+msgstr "Атрибут со списком"
+
+#. module: oducustomer
+#: model:ir.model,name:oducustomer.model_oducustomer_design_translation
+msgid "Localized email component"
+msgstr "Локализованный компонент письма"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/studio/studio.js:0
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_design_block__kind__logo
+msgid "Logo"
+msgstr "Логотип"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__send_priority__low
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_campaign__send_priority__low
+msgid "Low"
+msgstr "Низкий"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_segment__kind__manual
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_step__winner_mode__manual
+msgid "Manual"
+msgstr "Вручную"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/smart_segment.py:0
+msgid "Manual membership"
+msgstr "Ручное участие"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_service_frequency
+msgid "Marketing limits per contact"
+msgstr "Лимиты маркетинговых писем на контакт"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_data_index__sample
+msgid "Masked sample"
+msgstr "Скрытый пример"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/segment/rules.xml:0
+msgid "Match rules"
+msgstr "Соответствие правилам"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_service_config__marketing_wait
+msgid "Maximum wait (hours)"
+msgstr "Максимальное ожидание (часы)"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/smart_segment.py:0
+msgid "Member of %s"
+msgstr "Участник сегмента %s"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_admission_page__members
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_batch_page__members
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment__members
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment_snapshot__members
+msgid "Members"
+msgstr "Участники"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_segment_form
+msgid "Membership"
+msgstr "Участие"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_segment_form_smart
+msgid "Membership history"
+msgstr "История участия"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery__email_language
+msgid "Message language"
+msgstr "Язык письма"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_service_config__marketing_gap
+msgid "Minimum gap (minutes)"
+msgstr "Минимальный интервал (минуты)"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/studio/studio.xml:0
+msgid "Mobile"
+msgstr "Телефон"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/segment/rules.xml:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_condition__negate
+msgid "Negate"
+msgstr "Отрицание"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/segment/rules.xml:0
+msgid "Never"
+msgstr "Никогда"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/studio/studio.js:0
+msgid "New design block · %s"
+msgstr "Новый блок дизайна · %s"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_transactional_form
+msgid ""
+"New requests are paused. Previously enrolled messages can still be sent."
+msgstr ""
+"Приём новых запросов приостановлен. Письма для уже включённых получателей "
+"ещё могут быть отправлены."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/data_index.py:0
+msgid "New segment"
+msgstr "Новый сегмент"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/frequency.py:0
+msgid "No marketing slot within the maximum wait."
+msgstr "До конца срока ожидания отправка невозможна."
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_broadcast__send_priority__normal
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_campaign__send_priority__normal
+msgid "Normal"
+msgstr "Обычный"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/segment/rules.xml:0
+msgid "Numerically equal"
+msgstr "Численно равно"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment_snapshot__observed_at
+msgid "Observed At"
+msgstr "Время наблюдения"
+
+#. module: oducustomer
+#: model:ir.model,name:oducustomer.model_oducustomer_segment_history
+msgid "Observed segment membership"
+msgstr "Наблюдаемое участие в сегменте"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_data_index__value_types
+msgid "Observed types"
+msgstr "Обнаруженные типы"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/segment/rules.xml:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_data_index__observations
+msgid "Occurrences"
+msgstr "Число наблюдений"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/transactional.py:0
+msgid "Only draft transactional emails can be edited."
+msgstr "Редактировать можно только черновики транзакционных писем."
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/segment/rules.xml:0
+msgid "Optional exact URL"
+msgstr "Точный URL (необязательно)"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/segment/rules.xml:0
+msgid "Optional property"
+msgstr "Свойство (необязательно)"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_transactional_form
+msgid "Order confirmation"
+msgstr "Подтверждение заказа"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/studio/studio.js:0
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_design_block__kind__order
+msgid "Order table"
+msgstr "Таблица заказа"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/smart_segment.py:0
+msgid "Other dynamic filters"
+msgstr "Другие динамические фильтры"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/segment/trend.xml:0
+msgid "Other members"
+msgstr "Остальные участники"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template_block__fallback_block_id
+msgid "Otherwise show"
+msgstr "Иначе показать"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_transactional_form
+msgid "Pause"
+msgstr "Приостановить"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/transactional.py:0
+msgid "Pause published transactional emails to stop new requests."
+msgstr ""
+"Чтобы остановить приём новых запросов, приостановите опубликованные "
+"транзакционные письма."
+
+#. module: oducustomer
+#: model:ir.actions.act_window,name:oducustomer.action_profile
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_data_index__people
+#: model:ir.ui.menu,name:oducustomer.menu_profile
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_segment_form
+msgid "People"
+msgstr "Контакты"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_segment_form_smart
+msgid ""
+"People must also match the filters above. The audience preview includes "
+"subscribed members only."
+msgstr ""
+"Контакты также должны соответствовать фильтрам выше. В предпросмотре "
+"аудитории видны только подписчики."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template_block__placement
+msgid "Placement"
+msgstr "Расположение"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_segment_form
+msgid "Preview audience"
+msgstr "Просмотр аудитории"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template__preview_language
+msgid "Preview language"
+msgstr "Язык предпросмотра"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template__preview_profile_id
+msgid "Preview profile"
+msgstr "Контакт для предпросмотра"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_block__price
+msgid "Price or detail"
+msgstr "Цена или описание"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/studio/studio.js:0
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_design_block__kind__product
+msgid "Product"
+msgstr "Товар"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_attribute_change__profile_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_attribute_edit__profile_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast_csv__profile_ids
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_changed_profile__profile_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_consent__profile_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_delivery__profile_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_email_conversion__profile_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_event__profile_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_journey__profile_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_profile_activity__profile_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment_entry__profile_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment_history__profile_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_send_request__profile_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_signup_receipt__profile_id
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_profile_form
+msgid "Profile"
+msgstr "Профиль"
+
+#. module: oducustomer
+#. odoo-javascript
+#. odoo-python
+#: code:addons/oducustomer/smart_segment.py:0
+#: code:addons/oducustomer/static/src/segment/rules.xml:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment__attribute_key
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_assignment__source__profile
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_condition__source__profile
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_data_index__kind__attribute
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_step__split_source__profile
+msgid "Profile attribute"
+msgstr "Атрибут контакта"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_segment_form
+msgid "Profile attribute filter"
+msgstr "Фильтр атрибутов контакта"
+
+#. module: oducustomer
+#: model_terms:ir.actions.act_window,help:oducustomer.action_data_index
+msgid ""
+"Profile attributes, events and event properties appear after the service "
+"scans your data."
+msgstr ""
+"Атрибуты профилей, события и их свойства появятся после проверки данных "
+"сервисом."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/design_studio.py:0
+msgid "Provide a label or alternative text for this block."
+msgstr "Добавьте подпись или альтернативный текст для блока."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/design_studio.py:0
+msgid "Provide a public HTTPS image URL."
+msgstr "Укажите общедоступный HTTPS-адрес изображения."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_transactional_form
+msgid "Publish"
+msgstr "Опубликовать"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_signup_form__published
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_transactional__state__published
+msgid "Published"
+msgstr "Опубликовано"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_transactional_form
+msgid ""
+"Publishing freezes the email template and key. Each request targets one "
+"subscribed profile."
+msgstr ""
+"При публикации шаблон и ключ фиксируются. Каждый запрос адресован одному "
+"подписчику."
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/studio/studio.js:0
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_design_block__kind__recommendations
+msgid "Recommendations"
+msgstr "Рекомендации"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_block__data_source
+msgid "Recommendations from"
+msgstr "Источник рекомендаций"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_data_index__refreshed_at
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_workflow_summary__refreshed_at
+msgid "Refreshed At"
+msgstr "Обновлено"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/smart_segment.py:0
+msgid "Remove this segment from other smart rules before deleting it."
+msgstr "Перед удалением сегмента исключите его из других умных правил."
+
+#. module: oducustomer
+#: model:ir.ui.menu,name:oducustomer.menu_performance
+msgid "Reports"
+msgstr "Отчёты"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_transactional_form
+msgid "Request ID"
+msgstr "Идентификатор запроса"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/send_request.py:0
+msgid "Request key belongs to a different send."
+msgstr "Ключ запроса относится к другой отправке."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_send_request__requested_email
+msgid "Requested address"
+msgstr "Адрес при получении запроса"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_studio_form
+msgid "Results by language"
+msgstr "Результаты по языкам"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_transactional_form
+msgid "Resume"
+msgstr "Возобновить"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_studio_form
+msgid "Reuse a design block"
+msgstr "Использовать готовый блок"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template_block__negate
+msgid "Reverse match"
+msgstr "Обратить результат"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_block__right_body
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_design_block_studio_form
+msgid "Right column"
+msgstr "Правая колонка"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/segment/rules.xml:0
+msgid "Rule source"
+msgstr "Источник правила"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/segment/rules.xml:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__segment_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_condition__segment_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_data_index__segment_ids
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_route__segment_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment_explain__segment_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment_history__segment_id
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment_snapshot__segment_id
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_condition__source__segment
+msgid "Segment"
+msgstr "Сегмент"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/smart_segment.py:0
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_step__split_source__segment
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_workflow_step_form
+msgid "Segment membership"
+msgstr "Участие в сегменте"
+
+#. module: oducustomer
+#: model:ir.model,name:oducustomer.model_oducustomer_segment_snapshot
+msgid "Segment size history"
+msgstr "История размера сегмента"
+
+#. module: oducustomer
+#: model:ir.actions.act_window,name:oducustomer.action_segment
+#: model:ir.ui.menu,name:oducustomer.menu_segment
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_data_index_form
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_profile_form
+msgid "Segments"
+msgstr "Сегменты"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/design_studio.py:0
+msgid "Select a different block for the translation."
+msgstr "Выберите другой блок для перевода."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/send_request.py:0
+msgid "Select a published API campaign."
+msgstr "Выберите опубликованную API-кампанию."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template__resolved_language
+msgid "Selected language"
+msgstr "Выбранный язык"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_broadcast__send_priority
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_campaign__send_priority
+msgid "Send Priority"
+msgstr "Приоритет отправки"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template_block__condition_source
+msgid "Show to"
+msgstr "Кому показывать"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/studio/studio.js:0
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_design_block__kind__signature
+msgid "Signature"
+msgstr "Подпись"
+
+#. module: oducustomer
+#: model:ir.actions.act_window,name:oducustomer.action_signup_forms
+#: model:ir.ui.menu,name:oducustomer.menu_signup_forms
+msgid "Signup forms"
+msgstr "Формы подписки"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_segment_form_smart
+msgid "Size history"
+msgstr "История размера"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_service_config__marketing_overflow__skip
+msgid "Skip this email"
+msgstr "Пропустить письмо"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_profile__smart_match
+msgid "Smart Match"
+msgstr "Совпадение по правилам"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment__smart_rules
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_segment_form_smart
+msgid "Smart rules"
+msgstr "Умные правила"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment__snapshot_ids
+msgid "Snapshot"
+msgstr "Снимок"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/transactional.py:0
+msgid ""
+"Start the template key with a letter. Use up to 100 ASCII letters, digits, "
+"dots, hyphens or underscores."
+msgstr ""
+"Начните ключ шаблона с буквы. Допускается до 100 символов — латинские буквы "
+"ASCII, цифры, точки, дефисы и знаки подчёркивания."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template__studio_snapshot
+msgid "Studio Snapshot"
+msgstr "Снимок студии"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/segment/trend.xml:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment__subscribers
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_segment_snapshot__subscribers
+msgid "Subscribed members"
+msgstr "Подписанные участники"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/send_request.py:0
+msgid "Supply a numeric campaign ID."
+msgstr "Укажите числовой идентификатор кампании."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/send_request.py:0
+msgid "Supply a request key of 1 to 200 characters."
+msgstr "Укажите ключ запроса длиной от 1 до 200 символов."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/send_request.py:0
+#: code:addons/oducustomer/transactional.py:0
+msgid "Supply a valid profile identifier."
+msgstr "Укажите корректный идентификатор профиля."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_transactional__template_key
+msgid "Template key"
+msgstr "Ключ шаблона"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/studio/studio.js:0
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_design_block__kind__html
+msgid "Text"
+msgstr "Текст"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_brand__ink
+msgid "Text color"
+msgstr "Цвет текста"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/frequency.py:0
+msgid "The frequency wait expired."
+msgstr "Истёк срок ожидания отправки."
+
+#. module: oducustomer
+#: model:ir.model.constraint,message:oducustomer.constraint_oducustomer_transactional_unique_campaign
+msgid "This campaign already has a transactional email."
+msgstr "У этой кампании уже есть транзакционное письмо."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_segment_form_smart
+msgid ""
+"Times show when the service observed a change. Brief changes between checks "
+"can be missed."
+msgstr ""
+"Указано время обнаружения изменения сервисом. Кратковременные изменения "
+"между проверками могут остаться незамеченными."
+
+#. module: oducustomer
+#: model:ir.model,name:oducustomer.model_oducustomer_transactional
+msgid "Transactional email"
+msgstr "Транзакционное письмо"
+
+#. module: oducustomer
+#: model:ir.actions.act_window,name:oducustomer.action_transactional
+#: model:ir.ui.menu,name:oducustomer.menu_transactional
+msgid "Transactional emails"
+msgstr "Транзакционные письма"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_block__translation_ids
+msgid "Translation"
+msgstr "Перевод"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_design_block__data_source__event
+msgid "Trigger event"
+msgstr "Событие запуска"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_template_block__condition_source__event
+msgid "Trigger event property"
+msgstr "Свойство события запуска"
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_data_index__campaign_ids
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_data_index_form
+msgid "Triggers and goals"
+msgstr "Триггеры и цели"
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/studio/studio.js:0
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_design_block__kind__columns
+msgid "Two columns"
+msgstr "Две колонки"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_data_index_search
+msgid "Type"
+msgstr "Тип"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/send_request.py:0
+msgid "Unknown profile."
+msgstr "Неизвестный профиль."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/smart_segment.py:0
+msgid "Use 0 for all time or up to 36,500 days."
+msgstr "Укажите 0 за всё время или до 36 500 дней."
+
+#. module: oducustomer
+#: model:ir.model.constraint,message:oducustomer.constraint_oducustomer_service_config_marketing_bounds
+msgid "Use 0–1000 emails, a gap of 0–10080 minutes and a wait of 1–744 hours."
+msgstr ""
+"Задайте от 0 до 1000 писем, интервал от 0 до 10080 минут и ожидание от 1 до "
+"744 часов."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_studio_form
+msgid ""
+"Use <code>{{profile.city}}</code> for a contact attribute or "
+"<code>{{data.reference}}</code> for request data."
+msgstr ""
+"Используйте <code>{{profile.city}}</code> для атрибута контакта или "
+"<code>{{data.reference}}</code> для данных запроса."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/transactional.py:0
+msgid "Use Transactional emails to publish a single-recipient message."
+msgstr ""
+"Опубликуйте письмо для одного получателя в разделе «Транзакционные письма»."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/design_studio.py:0
+msgid "Use a fixed HTTPS URL without credentials or placeholders."
+msgstr "Укажите постоянный HTTPS-адрес без учётных данных и подстановок."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_design_block_studio_form
+msgid "Use a journey list such as <code>last_order_total_lines</code>."
+msgstr "Укажите список пути, например <code>last_order_total_lines</code>."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/design_studio.py:0
+msgid ""
+"Use a list attribute containing letters, digits, underscores or hyphens."
+msgstr ""
+"Используйте буквы, цифры, подчёркивания или дефисы в имени атрибута списка."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/smart_segment.py:0
+msgid "Use at most 128 rules and groups across linked segments."
+msgstr "Во всех связанных сегментах может быть не более 128 правил и групп."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/smart_segment.py:0
+msgid "Use at most eight linked segments in a chain."
+msgstr "В цепочке может быть не более восьми связанных сегментов."
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/smart_segment.py:0
+msgid "Use at most six levels and 64 rules or groups per segment."
+msgstr "Используйте не более шести уровней и 64 правил или групп на сегмент."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_design_translation__replacement_id
+msgid "Use block"
+msgstr "Использовать блок"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_studio_form
+msgid ""
+"Use codes such as pl or pt-BR. Empty subjects and messages use the default "
+"version. Set block translations on the reusable block."
+msgstr ""
+"Используйте коды, например pl или pt-BR. Пустая тема или текст заменяются "
+"основной версией. Переводы блоков задаются в общем блоке."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_studio_form
+msgid "Use contact language"
+msgstr "Язык контакта"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_studio_form
+msgid "Use original formatting"
+msgstr "Исходное оформление"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/design_studio.py:0
+msgid "Use six hexadecimal digits after # for each brand color."
+msgstr ""
+"После # в каждом фирменном цвете укажите шесть шестнадцатеричных цифр."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_template_studio_form
+msgid "Use the default message"
+msgstr "Использовать основной текст"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_transactional_form
+msgid ""
+"Use the template key and the recipient’s external ID with POST "
+"/api/v1/transactional. Retry with the same request ID and data."
+msgstr ""
+"В запросе POST /api/v1/transactional укажите ключ шаблона и внешний "
+"идентификатор получателя. При повторной попытке сохраните идентификатор "
+"запроса и данные."
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/segment/rules.xml:0
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_attribute_edit__value
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_condition__value
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_route__value
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_template_block__value
+msgid "Value"
+msgstr "Значение"
+
+#. module: oducustomer
+#: model:ir.model.fields.selection,name:oducustomer.selection__oducustomer_service_config__marketing_overflow__defer
+msgid "Wait for a free slot"
+msgstr "Дождаться возможности отправки"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_delivery_frequency_filter
+msgid "Waiting for a marketing slot"
+msgstr "Ожидают отправки из-за общего лимита"
+
+#. module: oducustomer
+#. odoo-python
+#: code:addons/oducustomer/frequency.py:0
+msgid "Waiting for a marketing slot."
+msgstr "Ожидает отправки из-за общего лимита."
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_segment_form_smart
+msgid "Waiting for the next service count."
+msgstr "Ожидание следующего подсчёта сервисом."
+
+#. module: oducustomer
+#: model:ir.model.fields,field_description:oducustomer.field_oducustomer_service_config__marketing_overflow
+msgid "When a limit is reached"
+msgstr "При достижении лимита"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_service_frequency
+msgid ""
+"Zero disables a limit. Rolling periods cover all marketing campaigns and "
+"broadcasts. Transactional emails are excluded."
+msgstr ""
+"Ноль отключает лимит. В скользящих периодах учитываются все кампании и "
+"разовые рассылки, кроме транзакционных писем."
+
+#. module: oducustomer
+#. odoo-javascript
+#: code:addons/oducustomer/static/src/segment/rules.xml:0
+msgid "days (0 = all time)"
+msgstr "дн. (0 = всё время)"
+
+#. module: oducustomer
+#: model_terms:ir.ui.view,arch_db:oducustomer.view_transactional_form
+msgid "order.confirmed"
+msgstr "order.confirmed"

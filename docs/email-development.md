@@ -235,3 +235,11 @@ To verify a follow-up, send a tracked invitation to three synthetic contacts in 
 Verify broadcast A/B tests in isolated Mailpit with ten synthetic recipients, a 40% sample and a one-minute observation period. Check that the first four emails split evenly. Click one B link twice and verify that B wins with one success out of two. Confirm that six more recipients get B exactly once. Repeat with an open on A and unsubscribe a waiting contact. Expect five more A messages and no email to the withdrawn contact.
 
 Exercise three private Mailpit broadcasts with 12 distinct synthetic recipients each. A single check with 4/4 versus 0/4 selects A. With a one-minute extension, 0/5 versus 4/5 must wait for the second check. Click the last B link during the extension to select B. In a third test, keep 1/5 versus 0/5 through both checks and verify that the configured B fallback is sent. Expect 28 sample emails followed by eight remaining emails, one per address.
+
+## Verify audience, design and delivery policies together
+
+Use an isolated Mailpit and subscribed example.test addresses. Submit a purchase with an amount and check Data Index after a service cycle. Combine a purchase threshold, a nested plan group and no refunds in seven days. Verify the explanation for each profile and compare membership history with the chart after a refund. Keep consent separate from raw membership.
+
+Publish a branded message with a translated button for the free plan and a different block for the paid plan. Set the locale to pl_PL, ru_RU and an untranslated locale on three profiles. Check language resolution, subject, body, link selection and default content in Mailpit. Review desktop and mobile layouts and the per-language totals.
+
+Set one marketing email per day with a 48-hour deferral. Make high and low priority emails ready together for one profile. Only the high priority message should appear immediately. Call the transactional endpoint twice with an identical request, then change the payload under the same ID. Check one receipt email, the replayed receipt and HTTP 409 for conflicting content. Verify the deferred marketing email resumes once after its reservation expires. Restore the fixture or remove the test settings.

@@ -1,0 +1,43 @@
+<templates xml:space="preserve">
+    <t t-name="oducustomer.StudioPalette">
+        <div t-if="!this.props.readonly" class="o_oc_studio_palette mb-3">
+            <button type="button" class="btn btn-outline-secondary" t-foreach="this.components" t-as="part"
+                    t-key="part[0]" t-on-click="() => this.addBlock(part[0], part[2])">
+                <i class="oi" t-att-data-icon="part[1]" aria-hidden="true"/>
+                <span t-out="part[2]"/>
+            </button>
+        </div>
+    </t>
+    <t t-name="oducustomer.StudioPreview">
+        <div class="o_oc_studio_preview bg-light rounded border p-2 mb-3">
+            <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+                <div class="btn-group">
+                    <button type="button" class="btn btn-sm" t-att-class="this.mobile() ? 'btn-secondary' : 'btn-primary'"
+                            t-on-click="() => this.mobile.set(false)" t-att-aria-pressed="!this.mobile()">
+                        <i class="oi me-1" data-icon="desktop_windows" aria-hidden="true"/>Desktop
+                    </button>
+                    <button type="button" class="btn btn-sm" t-att-class="this.mobile() ? 'btn-primary' : 'btn-secondary'"
+                            t-on-click="() => this.mobile.set(true)" t-att-aria-pressed="this.mobile()">
+                        <i class="oi me-1" data-icon="smartphone" aria-hidden="true"/>Mobile
+                    </button>
+                </div>
+                <span class="badge text-bg-secondary text-uppercase ms-auto" t-out="this.data.resolved_language"/>
+            </div>
+            <div class="mx-auto rounded border overflow-hidden bg-white" t-att-style="this.mobile() ? 'max-width:375px' : 'max-width:840px'">
+                <div class="fw-semibold border-bottom p-2 text-break" t-out="this.data.preview_subject"/>
+                <iframe title="Email preview" sandbox="" referrerpolicy="no-referrer" class="d-block w-100 border-0"
+                        t-att-srcdoc="this.document"/>
+            </div>
+        </div>
+    </t>
+    <t t-name="oducustomer.StudioResults">
+        <table t-if="this.rows.length" class="table table-sm">
+            <thead><tr><th>Language</th><th>SMTP accepted</th><th>Opened</th><th>Clicked</th></tr></thead>
+            <tbody><tr t-foreach="this.rows" t-as="row" t-key="row[0]">
+                <th scope="row" class="text-uppercase" t-out="row[0]"/>
+                <td t-out="row[1].accepted"/><td t-out="row[1].open || 0"/><td t-out="row[1].click || 0"/>
+            </tr></tbody>
+        </table>
+        <p t-else="" class="text-muted">Language results appear after the first accepted email.</p>
+    </t>
+</templates>

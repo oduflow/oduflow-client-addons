@@ -1,0 +1,26 @@
+<templates xml:space="preserve">
+    <t t-name="oducustomer.SegmentTrend">
+        <t t-set="points" t-value="this.points"/>
+        <div t-if="points.length" class="rounded border px-3 py-2 mb-3">
+            <div class="d-flex gap-3 align-items-center flex-wrap mb-2">
+                <strong>Audience over time</strong>
+                <span><i class="d-inline-block rounded me-1 bg-primary" style="width:10px;height:10px"/>Subscribed members</span>
+                <span><i class="d-inline-block rounded me-1 bg-secondary" style="width:10px;height:10px"/>Other members</span>
+            </div>
+            <div class="d-flex align-items-end gap-1 border-bottom bg-light" style="height: 112px">
+                <div t-foreach="points" t-as="point" t-key="point_index"
+                     class="flex-fill h-100 d-flex justify-content-center align-items-end"
+                     t-att-title="point.date + ' · ' + point.subscribed + ' / ' + point.total">
+                    <div class="bg-secondary rounded-top d-flex align-items-end w-100"
+                         t-att-style="'max-width:48px;height:' + point.height">
+                        <div class="bg-primary w-100" t-att-style="'height:' + point.fill"/>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex justify-content-between small text-muted mt-1">
+                <span t-out="points[0].date"/>
+                <span t-if="points.length > 1" t-out="points[points.length - 1].date"/>
+            </div>
+        </div>
+    </t>
+</templates>

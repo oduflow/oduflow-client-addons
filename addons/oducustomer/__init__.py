@@ -32,3 +32,8 @@ from . import broadcast_audience
 from . import broadcast_goal
 from . import broadcast_volume
 from . import broadcast_ab
+from . import frequency
+from . import transactional
+from . import smart_segment
+from . import data_index
+from . import design_studio

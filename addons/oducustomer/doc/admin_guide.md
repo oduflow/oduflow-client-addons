@@ -159,3 +159,38 @@ The service updates daily volume with the existing minute summary. Completed bro
 Broadcast A/B tests use the regular service summary and claim cycle. Allow time for sample retries, local schedules, pacing, summary refresh and queued tracking. The observation period runs in wall-clock time, including pauses. While paused, winner selection and new sends wait for resumption. Remaining recipients keep their original earliest send times and pass the usual consent and rate checks. A conversion must meet the goal and occur by the test deadline to influence selection. Later conversions still appear in overall results.
 
 Significance testing is optional per broadcast. The fallback defaults to A and the extension defaults to zero. Set up to 525600 extra minutes before confirming. The service compares the two groups only at the planned cutoffs. An extension starts at the original deadline, even when the queue drains late or the broadcast is paused. It gives the same recipients more time to respond. It does not add test recipients or extend the conversion goal window.
+
+## Audience refreshes
+
+Customer Marketing can read the Data Index and membership history. The delivery service updates these through its private worker account. Upgrade the addon and worker together. The catalog checks for changes every five minutes. New segments normally enter the queue within 30 seconds. Counts can lag behind while the worker drains a backlog. A missing count means the first observation is pending.
+
+Check **Data Index** → **Refreshed at** and **Segments** → **Last count**. If stale, verify worker connectivity and look for audience refresh retries. Live preview and enrollment still use the current filters. Protect key and event names as metadata. Sample values are masked, but the names themselves are visible to marketers.
+
+## Shared email design
+
+Customer Marketing users can manage **Brand styles**, reusable components and translations. Choose six-digit hexadecimal colors, a font and a width of 360–800 pixels. Use fixed public HTTPS addresses for image and button components. Changing a brand or component affects drafts across the workspace. Publish a new campaign to use the changes for future sends.
+
+Map the template language attribute to a contact field containing a language code, for example `locale` with `pl_PL`. Provide translated content explicitly. Test the default and each translation with synthetic subscribed contacts. Historical deliveries without a stored template and language are absent from language totals. Mailpit tests created with the new editor count as deliveries.
+
+## Transactional API
+
+Grant the service integration the `transactional` scope. Its private Odoo account needs Customer Service Ingress and Customer Email API Sender. Send JSON to `POST /api/v1/transactional` on the email service with the integration’s bearer token.
+
+```json
+{
+  "template": "order.confirmed",
+  "recipient": "customer-42",
+  "request_id": "order-598",
+  "data": {"order": "598"}
+}
+```
+
+Use a published template key and one existing profile’s external ID. The optional `data` object supplies values for this message only. Use a unique `request_id` of 1–200 characters across all send integrations in the database. Repeat the same ID and body on retry.
+
+HTTP 202 confirms queuing. Follow the `Location` URL with the same bearer token until the receipt is `applied` or `rejected`. A repeat returns the existing receipt with HTTP 200. Changed content under the same ID returns HTTP 409 while the receipt is retained. An applied receipt includes the internal request number and `enrolled` count. Check Delivery log and Mailpit for delivery.
+
+## Global marketing limits
+
+Under **Email service**, set per-contact limits over the previous 24 hours and seven days, plus a minimum interval in minutes. Each zero disables one rule. All three default to zero. For example, set 1, 3 and 480 for at most one email in any 24 hours, three per week and an eight-hour minimum gap. Existing per-step caps still skip an email when reached.
+
+Choose to skip immediately or wait for the next available slot. The maximum wait starts with the first deferral and defaults to 48 hours. Changes apply at the next authorization and do not wake deferred emails early. Transactional emails neither consume nor wait for marketing slots. Consent, topic checks and transport limits still apply.

@@ -7,7 +7,6 @@ from odoo.tools import SQL
 
 from .admission import PAGE
 from .broadcast import Broadcast
-from .deploy.oducustomer_service.personalization import render_email
 from .tracking import _email_parts
 
 
@@ -88,19 +87,14 @@ class BroadcastTest(models.Model):
     ab_result_b = fields.Char(string="Variant B", compute="_test_results")
     _due_tests = models.Index("(ab_deadline, id) WHERE state='sending' AND ab_winner IS NULL AND ab_deadline IS NOT NULL")
 
-    @api.depends("ab_enabled", "ab_template_id.subject", "ab_template_id.body",
-                 "ab_template_id.block_ids.sequence", "ab_template_id.block_ids.placement",
-                 "ab_template_id.block_ids.block_id.body", "preview_profile_id.name", "campaign_id.revision")
+    @api.depends("ab_enabled", "ab_template_id.studio_snapshot", "preview_profile_id.name",
+                 "preview_profile_id.attributes", "campaign_id.revision")
     def _preview_b(self):
         for b in self:
             b.ab_subject = b.ab_body = False
             if b.ab_enabled and b.ab_template_id:
-                if b.campaign_id:
-                    snapshot = b.campaign_id.revision[0]["experiment"]
-                    subject, body = snapshot["subject"], snapshot["body"]
-                else:
-                    subject, body = b.ab_template_id.subject, b.ab_template_id._composed_body()
-                b.ab_subject, b.ab_body = render_email(subject or "", body, b.preview_profile_id.name or "", {})
+                snapshot = b.campaign_id.revision[0]["experiment"] if b.campaign_id else b.ab_template_id.studio_snapshot
+                b.ab_subject, b.ab_body, _ = b.ab_template_id._render_snapshot(snapshot, b.preview_profile_id)
 
     def action_test_b(self):
         self.ensure_one()
@@ -111,7 +105,7 @@ class BroadcastTest(models.Model):
 
     @api.depends("ab_enabled", "ab_template_id", "ab_percent", "ab_minutes", "ab_metric",
                  "ab_significance", "ab_extra_minutes",
-                 "ab_template_id.body", "ab_template_id.block_ids.block_id.body")
+                 "ab_template_id.studio_snapshot")
     def _review_issue(self):
         super()._review_issue()
 
@@ -190,11 +184,11 @@ class BroadcastTest(models.Model):
                                       WHEN mod(n, 2) = 1 THEN 'A' ELSE 'B' END AS cohort
                   FROM sized
             )
-            INSERT INTO oducustomer_admission_page(campaign_id, due, members, ab_group)
-            SELECT %s, due, jsonb_agg(id ORDER BY n), cohort
+            INSERT INTO oducustomer_admission_page(campaign_id, due, members, ab_group, dispatch_rank)
+            SELECT %s, due, jsonb_agg(id ORDER BY n), cohort, %s
               FROM groups GROUP BY due, cohort, (n - 1) / %s ORDER BY min(n)
             RETURNING ab_group, jsonb_array_length(members)
-        """, member_times, self.ab_percent, self.campaign_id.id, PAGE))
+        """, member_times, self.ab_percent, self.campaign_id.id, self.campaign_id._dispatch_rank(), PAGE))
         count = sum(size for _, size in pages)
         sample = sum(size for group, size in pages if group != "rest")
         values = dict(ab_sample=sample)

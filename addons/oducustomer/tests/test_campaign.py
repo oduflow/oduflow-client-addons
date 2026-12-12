@@ -4387,6 +4387,59 @@ class TestEmailCampaign(TransactionCase):
         )
         self.assertEqual(c.journey_ids.state, "exit")
 
+    def test_marketing_priority_and_deferred_recheck(self):
+        config = self.env.ref("oducustomer.service_config")
+        config.write(dict(marketing_day=1, marketing_week=3, marketing_gap=60,
+                          marketing_overflow="defer", marketing_wait=48))
+        low = self.campaign(send_priority="low")
+        high = self.campaign(send_priority="high")
+        low.action_schedule()
+        high.action_schedule()
+        jobs = self.delivery.claim_batch()
+        self.assertEqual([j["id"] for j in jobs], [high.delivery_ids.id, low.delivery_ids.id])
+        claims = [dict(id=j["id"], claim=j["claim"]) for j in jobs]
+        self.assertEqual(self.delivery.authorize_batch(claims), high.delivery_ids.ids)
+        pending = low.delivery_ids
+        self.assertEqual(pending.state, "pending")
+        self.assertFalse(pending.claim)
+        self.assertFalse(pending.attempt_ids)
+        self.assertEqual(pending.due, high.delivery_ids.claimed_at + timedelta(days=1))
+        self.assertTrue(pending.frequency_deadline)
+        self.assertFalse(self.delivery.authorize_send(pending.id, jobs[1]["claim"]))
+        self.delivery.finish(jobs[0]["id"], jobs[0]["claim"], "accepted")
+        due = pending.due
+        with patch.object(fields.Datetime, "now", return_value=due):
+            (job,) = self.delivery.claim_batch()
+            self.assertTrue(self.delivery.authorize_send(job["id"], job["claim"]))
+            self.assertFalse(pending.frequency_deadline)
+
+    def test_marketing_windows_skip_and_expiry(self):
+        config = self.env.ref("oducustomer.service_config")
+        config.write(dict(marketing_week=1, marketing_day=2))
+        def offer():
+            campaign = self.campaign()
+            campaign.action_schedule()
+            (job,) = self.delivery.claim_batch()
+            self.delivery.authorize_send(job["id"], job["claim"])
+            return campaign.delivery_ids
+        first = offer()
+        self.delivery.finish(first.id, first.claim, "unknown")
+        first.claimed_at = fields.Datetime.now() - timedelta(days=2)
+        self.assertEqual(offer().state, "skipped")
+        config.write(dict(marketing_overflow="defer", marketing_wait=48))
+        self.assertEqual(offer().state, "skipped")
+        config.write(dict(marketing_week=0, marketing_gap=30))
+        first.claimed_at = fields.Datetime.now()
+        waiting = offer()
+        self.assertEqual(waiting.due, first.claimed_at + timedelta(minutes=30))
+        waiting.write(dict(frequency_deadline=fields.Datetime.now()-timedelta(seconds=1),
+                           due=fields.Datetime.now()))
+        (job,) = self.delivery.claim_batch()
+        self.assertFalse(self.delivery.authorize_send(job["id"],job["claim"]))
+        self.assertEqual(waiting.state, "skipped")
+        first.dispatch_rank = 0
+        self.assertEqual(offer().state, "sending")
+
     def test_frequency_reservation_across_campaigns_and_expiry(self):
         first = self.campaign()
         capped = self.campaign(

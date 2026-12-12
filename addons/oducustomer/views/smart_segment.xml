@@ -1,0 +1,149 @@
+<odoo>
+    <record id="view_data_index_list" model="ir.ui.view">
+        <field name="name">Audience data index</field>
+        <field name="model">oducustomer.data.index</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" decoration-muted="observations == 0">
+                <field name="kind" widget="badge"/>
+                <field name="event_name"/>
+                <field name="name"/>
+                <field name="value_types"/>
+                <field name="sample"/>
+                <field name="observations"/>
+                <field name="recent_count"/>
+                <field name="people"/>
+                <field name="last_seen"/>
+                <field name="refreshed_at" optional="hide"/>
+                <button name="action_segment" type="object" string="Create segment"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_data_index_form" model="ir.ui.view">
+        <field name="name">Observed audience key</field>
+        <field name="model">oducustomer.data.index</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0">
+                <header><button name="action_segment" type="object" string="Create segment" class="btn-primary"/></header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="kind"/>
+                            <field name="event_name" invisible="kind != 'property'"/>
+                            <field name="value_types"/>
+                            <field name="sample" invisible="kind == 'event'"/>
+                        </group>
+                        <group>
+                            <field name="observations"/>
+                            <field name="recent_count" invisible="kind == 'attribute'"/>
+                            <field name="people"/>
+                            <field name="last_seen"/>
+                            <field name="refreshed_at"/>
+                        </group>
+                    </group>
+                    <p class="text-muted" invisible="kind != 'attribute'">Last seen uses the latest update to a profile that contains this key.</p>
+                    <notebook>
+                        <page string="Segments">
+                            <field name="segment_ids" readonly="1"><list><field name="name"/><field name="members"/><field name="observed_at"/></list></field>
+                        </page>
+                        <page string="Triggers and goals">
+                            <field name="campaign_ids" readonly="1"><list><field name="name"/><field name="trigger"/><field name="state"/></list></field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_data_index_search" model="ir.ui.view">
+        <field name="name">Search audience data</field>
+        <field name="model">oducustomer.data.index</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', ('name','ilike',self), ('event_name','ilike',self)]"/>
+                <field name="value_types"/>
+                <filter name="attributes" string="Profile attributes" domain="[('kind','=','attribute')]"/>
+                <filter name="events" string="Events" domain="[('kind','=','event')]"/>
+                <filter name="properties" string="Event properties" domain="[('kind','=','property')]"/>
+                <separator/>
+                <filter name="observed" string="In current data" domain="[('observations','&gt;',0)]"/>
+                <group><filter name="group_kind" string="Type" context="{'group_by':'kind'}"/></group>
+            </search>
+        </field>
+    </record>
+    <record id="action_data_index" model="ir.actions.act_window">
+        <field name="name">Data Index</field>
+        <field name="res_model">oducustomer.data.index</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p>Profile attributes, events and event properties appear after the service scans your data.</p>
+        </field>
+    </record>
+    <menuitem id="menu_data_index" name="Data Index" parent="menu_customer" action="action_data_index" sequence="3"/>
+    <record id="view_segment_list_smart" model="ir.ui.view">
+        <field name="name">Segment membership counts</field>
+        <field name="model">oducustomer.segment</field>
+        <field name="inherit_id" ref="view_segment_list"/>
+        <field name="arch" type="xml">
+            <field name="kind" position="after">
+                <field name="members"/>
+                <field name="subscribers"/>
+                <field name="observed_at"/>
+            </field>
+        </field>
+    </record>
+    <record id="view_segment_form_smart" model="ir.ui.view">
+        <field name="name">Smart segment editor</field>
+        <field name="model">oducustomer.segment</field>
+        <field name="inherit_id" ref="view_segment_form"/>
+        <field name="arch" type="xml">
+            <button name="action_members" position="after">
+                <button name="action_explain" type="object" string="Explain membership"/>
+            </button>
+            <xpath expr="//group[field[@name='attribute_key'] or group/field[@name='attribute_key']]" position="after">
+                <div invisible="kind != 'domain'" class="mb-3">
+                    <h4>Smart rules</h4>
+                    <p class="text-muted mb-2">People must also match the filters above. The audience preview includes subscribed members only.</p>
+                    <field name="smart_rules" widget="oc_segment_rules" nolabel="1" class="w-100"/>
+                </div>
+            </xpath>
+            <xpath expr="//notebook" position="attributes">
+                <attribute name="invisible">False</attribute>
+            </xpath>
+            <xpath expr="//page[field[@name='profile_ids']]" position="attributes">
+                <attribute name="invisible">kind != 'manual'</attribute>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Size history">
+                    <p invisible="observed_at" class="text-muted">Waiting for the next service count.</p>
+                    <group invisible="not observed_at" col="6"><field name="members"/><field name="subscribers"/><field name="observed_at"/></group>
+                    <widget name="oc_segment_trend" invisible="not observed_at"/>
+                    <field name="snapshot_ids" readonly="1">
+                        <list create="0" edit="0" delete="0" open_form_view="0">
+                            <field name="observed_at"/><field name="members"/><field name="subscribers"/>
+                            <field name="joined"/><field name="departed"/>
+                        </list>
+                    </field>
+                </page>
+                <page string="Membership history">
+                    <p class="text-muted">Times show when the service observed a change. Brief changes between checks can be missed.</p>
+                    <field name="history_ids" readonly="1">
+                        <list create="0" edit="0" delete="0">
+                            <field name="profile_id"/><field name="entered_at"/><field name="left_at"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_segment_explain" model="ir.ui.view">
+        <field name="name">Explain membership</field>
+        <field name="model">oducustomer.segment.explain</field>
+        <field name="arch" type="xml">
+            <form>
+                <group><field name="segment_id"/><field name="profile_id" options="{'no_create':True}"/></group>
+                <field name="result" nolabel="1" class="w-100 font-monospace" style="white-space:pre-wrap"/>
+                <footer><button string="Close" special="cancel"/></footer>
+            </form>
+        </field>
+    </record>
+</odoo>

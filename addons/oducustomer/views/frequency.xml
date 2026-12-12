@@ -1,0 +1,64 @@
+<odoo>
+    <record id="view_service_frequency" model="ir.ui.view">
+        <field name="name">Email service marketing limits</field>
+        <field name="model">oducustomer.service.config</field>
+        <field name="inherit_id" ref="view_service_config"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <group string="Marketing limits per contact">
+                    <group>
+                        <field name="marketing_day"/>
+                        <field name="marketing_week"/>
+                        <field name="marketing_gap"/>
+                    </group>
+                    <group>
+                        <field name="marketing_overflow"/>
+                        <field name="marketing_wait" invisible="marketing_overflow != 'defer'"/>
+                        <p colspan="2" class="text-muted">Zero disables a limit. Rolling periods cover all marketing campaigns and broadcasts. Transactional emails are excluded.</p>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_campaign_frequency" model="ir.ui.view">
+        <field name="name">Campaign sending priority</field>
+        <field name="model">oducustomer.campaign</field>
+        <field name="inherit_id" ref="view_campaign_form"/>
+        <field name="arch" type="xml">
+            <field name="starts_at" position="after">
+                <field name="send_priority" readonly="state != 'draft'"/>
+            </field>
+        </field>
+    </record>
+    <record id="view_broadcast_frequency" model="ir.ui.view">
+        <field name="name">Broadcast sending priority</field>
+        <field name="model">oducustomer.broadcast</field>
+        <field name="inherit_id" ref="view_broadcast_form"/>
+        <field name="arch" type="xml">
+            <field name="frequency_count" position="before">
+                <field name="send_priority" readonly="state != 'draft'"/>
+            </field>
+        </field>
+    </record>
+    <record id="view_delivery_frequency" model="ir.ui.view">
+        <field name="name">Email frequency wait</field>
+        <field name="model">oducustomer.delivery</field>
+        <field name="inherit_id" ref="view_delivery_form"/>
+        <field name="arch" type="xml">
+            <field name="due" position="after">
+                <field name="frequency_deadline" invisible="not frequency_deadline"/>
+            </field>
+        </field>
+    </record>
+    <record id="view_delivery_frequency_filter" model="ir.ui.view">
+        <field name="name">Find emails waiting for frequency limits</field>
+        <field name="model">oducustomer.delivery</field>
+        <field name="inherit_id" ref="view_delivery_search"/>
+        <field name="arch" type="xml">
+            <filter name="awaiting_approval" position="after">
+                <separator/>
+                <filter name="frequency_wait" string="Waiting for a marketing slot" domain="[('frequency_deadline','!=',False), ('state','in',['pending','claimed'])]"/>
+            </filter>
+        </field>
+    </record>
+</odoo>

@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=f55dff725d44 lang=pl -->
+<!-- i18n source=user_guide.md sha=57fe193b6383 lang=pl -->
 # Kampanie e-mail
 
 ## Odbiorcy i zgody
@@ -424,3 +424,39 @@ Aby przy niewystarczających danych skorzystać z wariantu rezerwowego, na karci
 Aby przeprowadzić jedną ocenę, ustaw zero w polu **Jednorazowe przedłużenie (minuty)**. Przy p ≤ 0,05 wygrywa wariant z wyższym wskaźnikiem. W przeciwnym razie pozostali odbiorcy otrzymają wariant rezerwowy. Podaj dodatnią liczbę minut, aby umożliwić dodatkową obserwację tej samej grupy. Wtedy każda z dwóch zaplanowanych ocen stosuje próg p ≤ 0,025. Jeśli wynik pierwszej oceny jest nierozstrzygający, pozostali odbiorcy czekają do końca przedłużenia. Jeśli druga ocena także nie rozstrzygnie testu, usługa wyśle wariant rezerwowy.
 
 Na karcie widoczne są wartość p każdej zakończonej oceny, bieżący termin, wybrany wariant i powód wyboru. Gdy odbiorców jest mniej niż trzech lub w co najmniej jednej grupie SMTP nie przyjął żadnej wiadomości, usługa od razu wybiera wariant rezerwowy.
+
+## Indeks danych i inteligentne segmenty
+
+Otwórz **Indeks danych**, aby znaleźć atrybuty profili, zdarzenia i ich właściwości. Wybierz typ lub wyszukaj klucz albo nazwę zdarzenia. W każdym wierszu widać zaobserwowane typy JSON, zamaskowany przykład, liczbę wystąpień, liczbę unikalnych kontaktów i czas ostatniej obserwacji. Wiersze zdarzeń pokazują też liczbę z ostatnich 24 godzin. Każdy bieżący profil z atrybutem liczy się raz. Czas ostatniej obserwacji odpowiada ostatniej aktualizacji profilu z tym kluczem. Otwórz wiersz, aby zobaczyć segmenty oraz wyzwalacze i cele kampanii, które go używają. Przycisk **Utwórz segment** otwiera wersję roboczą z wybranym kluczem.
+
+1. W sekcji **Segmenty** wybierz **Dynamiczny**. Filtry nad sekcją **Inteligentne reguły** nadal obowiązują.
+2. Wybierz **Wszystkie reguły (I)** lub **Dowolna reguła (LUB)**. Kliknij **Dodaj regułę**, aby dodać warunek, lub **Dodaj grupę**, aby zagnieździć zestaw warunków. Opcja **Negacja** odwraca wynik warunku lub grupy.
+3. Wybierz klucz profilu, zdarzenie, aktywność e-mail lub inny segment. Podpowiedzi kluczy pochodzą z indeksu. Możesz też wpisać klucz. Dla zdarzeń podaj liczbę lub wybierz **Nigdy** i opcjonalnie ustaw filtr właściwości tego samego zdarzenia. W regułach kliknięć wpisz dokładny śledzony URL, aby ograniczyć wynik do jednego linku. Podaj liczbę ostatnich dni lub zero dla całego okresu.
+4. Zapisz zmiany i wybierz **Podgląd odbiorców**, aby zobaczyć aktualnych subskrybentów. Opcja **Wyjaśnij członkostwo** sprawdza każdą regułę dla kontaktu i osobno pokazuje zgodę. Kontakt może należeć do segmentu bez uprawnień do otrzymywania e-maili.
+5. Na karcie **Historia liczebności** widać zmiany liczby osób, a na karcie **Historia członkostwa** każdy zaobserwowany okres członkostwa. Usługa zapisuje czas obserwacji. Może pominąć krótkie zmiany między kontrolami.
+
+Przykładowo wybierz plan `pro` i co najmniej dwa zdarzenia `purchase` w ciągu 30 dni z wartością `amount` co najmniej 50. Dodaj regułę **Nigdy** dla `refund` w tym samym okresie. Liczą się wyłącznie zakupy spełniające próg kwotowy.
+
+## Studio projektowe i języki wiadomości
+
+1. Otwórz **Szablony e-mail**, wpisz temat i przygotuj główną treść na karcie **Wiadomość**. W **Studiu projektowym** wybierz styl marki i dodaj tekst, obrazy, przyciski, dwie kolumny, separatory, produkty, tabele zamówień, logo, podpisy lub rekomendacje. Zapisany komponent trafia też do **Bloków projektu**, gdzie można go ponownie wykorzystać.
+2. Wybierz **Użyj istniejącego bloku projektu**, aby wstawić zapisany komponent. Przeciągnij wiersze, aby zmienić ich kolejność w danym położeniu. Otwórz wiersz i umieść blok przed wiadomością lub po niej. Zmiana wspólnego bloku aktualizuje korzystające z niego szkice. Zaplanowane kampanie zachowują opublikowaną treść.
+3. Aby dodać treść warunkową, otwórz wiersz i w polu **Pokaż odbiorcom** zamiast **Wszyscy** wybierz atrybut kontaktu, właściwość zdarzenia wyzwalającego lub atrybut ścieżki. Wybierz klucz i porównanie. **Odwróć wynik** odwraca wynik porównania. Brak wartości oznacza niespełnienie warunku dodatniego. W polu **W przeciwnym razie pokaż** możesz wskazać inny blok. Pozostaw je puste, aby ukryć oryginał, gdy warunek nie jest spełniony.
+4. Na karcie **Języki** ustaw kod domyślny i atrybut kontaktu określający język, początkowo `locale`. Dodaj wiersz dla każdego kolejnego języka. Dla `pl_PL` system sprawdza kolejno `pl-pl`, `pl` i język domyślny. Pusty temat lub treść niezależnie korzystają z wersji domyślnej. W sekcji **Zamienniki językowe** wspólnego bloku wybierz komponent dla tłumaczenia. Gdy brak zamiennika, pozostaje oryginalny blok.
+5. Wybierz profil podglądu i przełączaj widok między **Komputerem** a **Telefonem**. Na karcie **Podgląd** możesz wybrać ścieżkę tej osoby. **Język podglądu** zastępuje język kontaktu tylko w podglądzie i teście Mailpit. Wyczyść pole, aby sprawdzić wybór automatyczny. Po wysyłce karta **Języki** pokazuje liczbę przyjętych wiadomości oraz unikalnych wiadomości z otwarciami i kliknięciami w każdym języku. Otwórz **Dostarczenia według języka**, aby zobaczyć poszczególne rekordy.
+
+Użyj `{{profile.city}}` dla atrybutu kontaktu i `{{data.reference}}` dla danych żądania, równoważnego z `{{journey.reference}}`. W tabeli zamówienia wpisz klucz listy ścieżki, np. `last_order_total_lines`. Dla rekomendacji wybierz listę kontaktu, zdarzenia lub ścieżki. Pierwsze 12 pozycji może wyświetlać nazwę `product` oraz opcjonalną cenę `price`. Sprawdź podgląd zarówno z danymi, jak i bez nich.
+
+## Wiadomości transakcyjne
+
+Otwórz OduCustomer → Wiadomości transakcyjne i utwórz wiadomość. Wybierz szablon i nadaj mu unikalny klucz, np. `order.confirmed`. Wielkość liter ma znaczenie. W razie potrzeby wybierz temat, który odbiorca musi subskrybować. Aby pokazać numer zamówienia przekazany przez aplikację, wstaw `{{data.order}}` w temacie lub treści wiadomości. Na karcie Żądania API znajdziesz przykład z własnym kluczem.
+
+Kliknij Opublikuj, aby utrwalić treść razem z wersjami językowymi i blokami projektu. Każde żądanie dotyczy jednego subskrybenta. Wiadomości transakcyjne mają pierwszeństwo przed marketingowymi i nie wliczają się do ogólnych limitów marketingowych. Na karcie Żądania API sprawdź, czy odbiorcę zakwalifikowano do wysyłki. Wynik wysyłki znajdziesz w dzienniku wysyłki. Zero oznacza, że profil nie spełniał warunków.
+
+Kliknij Wstrzymaj, aby zatrzymać przyjmowanie nowych żądań. Wiadomości dla już zakwalifikowanych odbiorców mogą nadal zostać wysłane. Opcja Wznów zachowuje opublikowaną treść. Aby zmienić wiadomość, opublikuj ją z nowym kluczem i zaktualizuj klucz w aplikacji.
+
+## Priorytet i oczekiwanie wiadomości marketingowych
+
+Wybierz **Priorytet wysyłki** przed zaplanowaniem kampanii lub na karcie **Odbiorcy** wysyłki jednorazowej. Najpierw obsługiwane są żądania transakcyjne, potem wiadomości marketingowe o wysokim, zwykłym i niskim priorytecie. Priorytet obowiązuje przy wyborze gotowych zadań. Nie przerywa wysyłki wiadomości już przekazanych do usługi.
+
+W **Dzienniku wysyłki** wybierz filtr **Oczekujące z powodu globalnego limitu**. Otwórz wiadomość i porównaj termin wysyłki z polem **Termin zakończenia oczekiwania**. Jeśli limit uniemożliwia wysłanie na czas, wiadomość jest pomijana, a kontakt przechodzi dalej. Oczekiwanie lub pominięcie nie rejestruje próby SMTP. Wykres **Historia wielkości** w segmentach porównuje subskrybentów z pozostałymi członkami na bieżącej stronie, od najstarszej obserwacji.

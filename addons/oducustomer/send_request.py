@@ -37,7 +37,16 @@ class SendRequest(models.Model):
     ):
         if not self.env.user.has_group("oducustomer.group_api_sender"):
             raise AccessError(self.env._("Email API sender access required."))
-        if not isinstance(request_key, str) or not 1 <= len(request_key.strip()) <= 200:
+        if type(campaign_id) is not int:
+            raise ValidationError(self.env._("Supply a numeric campaign ID."))
+        campaign = self.env["oducustomer.campaign"].sudo().browse(campaign_id).exists()
+        if not campaign or campaign.trigger != "api" or campaign.state != "running" or campaign.is_transactional:
+            raise ValidationError(self.env._("Select a published API campaign."))
+        return self._submit(campaign, request_key, profile_external_id, attributes, freeze=freeze)
+
+    def _submit(self, campaign, request_key, profile_external_id, attributes, *, freeze=False, replay_only=False):
+        """Store an authorized request and enroll its recipient(s) atomically."""
+        if not isinstance(request_key, str) or not request_key.strip() or len(request_key) > 200:
             raise ValidationError(
                 self.env._("Supply a request key of 1 to 200 characters.")
             )
@@ -45,11 +54,6 @@ class SendRequest(models.Model):
             raise ValidationError(
                 self.env._("Journey attributes must be a JSON object.")
             )
-        if type(campaign_id) is not int:
-            raise ValidationError(self.env._("Supply a numeric campaign ID."))
-        campaign = self.env["oducustomer.campaign"].sudo().browse(campaign_id).exists()
-        if not campaign or campaign.trigger != "api" or campaign.state != "running":
-            raise ValidationError(self.env._("Select a published API campaign."))
         profile = None
         if profile_external_id is not None:
             if (
@@ -65,34 +69,34 @@ class SendRequest(models.Model):
             if not profile:
                 raise ValidationError(self.env._("Unknown profile."))
         profile_id = profile.id if profile is not None else None
-        self.env.cr.execute(
-            """
-            INSERT INTO oducustomer_send_request
-                (request_key,campaign_id,profile_id,enrolled,create_uid,create_date,attributes)
-            VALUES (%s,%s,%s,0,%s,timezone('UTC', now()),%s::jsonb)
-            ON CONFLICT (request_key) DO NOTHING RETURNING id
-        """,
-            [
-                request_key,
-                campaign.id,
-                profile_id,
-                self.env.uid,
-                json.dumps(attributes or {}),
-            ],
-        )
-        inserted = self.env.cr.fetchone()
+        inserted = None
+        if not replay_only:
+            self.env.cr.execute(
+                """
+                INSERT INTO oducustomer_send_request
+                    (request_key,campaign_id,profile_id,enrolled,create_uid,create_date,attributes)
+                VALUES (%s,%s,%s,0,%s,timezone('UTC', now()),%s::jsonb)
+                ON CONFLICT (request_key) DO NOTHING RETURNING id
+                """,
+                [request_key, campaign.id, profile_id, self.env.uid, json.dumps(attributes or {})],
+            )
+            inserted = self.env.cr.fetchone()
         if inserted:
             record = self.sudo().browse(inserted[0])
-            record.enrolled = (
-                campaign._freeze_audience(record.id)
-                if freeze and profile is None
-                else campaign._enroll(profile, request_id=record.id)
-            )
+            if campaign.is_transactional:
+                record.enrolled = campaign._enroll_transactional(profile, record)
+            elif freeze and profile is None:
+                record.enrolled = campaign._freeze_audience(record.id)
+            else:
+                record.enrolled = campaign._enroll(profile, request_id=record.id)
+            campaign.invalidate_recordset(["send_request_ids"], flush=False)
             self.env["oducustomer.delivery"]._wake()
         else:
             record = self.sudo().search([("request_key", "=", request_key)], limit=1)
+            if not record:
+                raise ValidationError(self.env._("Choose a published transactional template key."))
             if (
-                (record.attributes or {}) != (attributes or {})
+                json.dumps(record.attributes or {}, sort_keys=True) != json.dumps(attributes or {}, sort_keys=True)
                 or record.campaign_id != campaign
                 or record.profile_id.id != (profile_id or False)
             ):

@@ -24,6 +24,8 @@ class AdmissionPage(models.Model):
     request_id = fields.Many2one("oducustomer.send.request", ondelete="cascade")
     ab_group = fields.Selection([("A", "A"), ("B", "B"), ("rest", "Waiting for winner")])
     members = fields.Json(required=True)
+    dispatch_rank = fields.Integer(default=2, required=True)
+    _priority = models.Index("(dispatch_rank,id)")
     due = fields.Datetime(required=True)
 
 
@@ -220,8 +222,8 @@ class Campaign(models.Model):
             SQL(
                 """
                 WITH added AS (
-                    INSERT INTO oducustomer_journey (campaign_id,profile_id,position,due,state,request_id,entry_event_id,entry_date,repeat_event_id,segment_entry_id,segment_single,signup_entry,ab_variant,create_date)
-                    SELECT %s,id,0,%s,'waiting',%s,%s,%s,%s,%s,%s,%s::jsonb,%s,statement_timestamp() AT TIME ZONE 'UTC' FROM (%s) members
+                    INSERT INTO oducustomer_journey (campaign_id,profile_id,position,due,state,request_id,entry_event_id,entry_date,repeat_event_id,segment_entry_id,segment_single,signup_entry,ab_variant,dispatch_rank,create_date)
+                    SELECT %s,id,0,%s,'waiting',%s,%s,%s,%s,%s,%s,%s::jsonb,%s,%s,statement_timestamp() AT TIME ZONE 'UTC' FROM (%s) members
                     ON CONFLICT DO NOTHING RETURNING id,profile_id
                 )
                 SELECT count(*), json_agg(json_build_array(id,profile_id)) FILTER (
@@ -240,6 +242,7 @@ class Campaign(models.Model):
                 segment_entries and self.segment_frequency == "once",
                 json.dumps(signup_entry) if signup_entry is not None else None,
                 ab_variant,
+                self._dispatch_rank(),
                 members,
                 active(self),
                 fields.Datetime.now(),
@@ -294,13 +297,13 @@ class Campaign(models.Model):
         rows = self.env.execute_query(
             SQL(
                 """
-            INSERT INTO oducustomer_admission_page(campaign_id,request_id,due,members)
-            SELECT %s,%s,due,jsonb_agg(id ORDER BY id)
+            INSERT INTO oducustomer_admission_page(campaign_id,request_id,due,members,dispatch_rank)
+            SELECT %s,%s,due,jsonb_agg(id ORDER BY id),%s
             FROM (SELECT id,due,(row_number() OVER (PARTITION BY due ORDER BY id)-1)/%s AS page
                     FROM (%s) eligible) numbered
             GROUP BY due,page ORDER BY due,page RETURNING jsonb_array_length(members)
         """,
-                self.id, request_id, PAGE, member_times,
+                self.id, request_id, self._dispatch_rank(), PAGE, member_times,
             )
         )
         return sum(n for (n,) in rows)
@@ -318,7 +321,7 @@ class Delivery(models.Model):
                  LEFT JOIN oducustomer_broadcast b ON b.campaign_id=p.campaign_id
                 WHERE b.state IS DISTINCT FROM 'paused'
                   AND (p.ab_group IS DISTINCT FROM 'rest' OR b.ab_winner IS NOT NULL)
-                ORDER BY p.id LIMIT 1 FOR UPDATE OF p SKIP LOCKED"""
+                ORDER BY p.dispatch_rank,p.id LIMIT 1 FOR UPDATE OF p SKIP LOCKED"""
         )
         page = cr.fetchone()
         campaigns = self.env["oducustomer.campaign"].sudo()

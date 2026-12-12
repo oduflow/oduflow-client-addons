@@ -232,8 +232,7 @@ class Rule(models.Model):
     click_destination = fields.Char(string="Clicked link")
     click_options = fields.Json(compute="_compute_click_options")
 
-    @api.depends("message_id.template_id.body", "message_id.template_id.block_ids.block_id.body",
-                 "message_id.alternate_id.body", "message_id.alternate_id.block_ids.block_id.body")
+    @api.depends("message_id.template_id.studio_snapshot", "message_id.alternate_id.studio_snapshot")
     def _compute_click_options(self):
         for rule in self:
             templates = rule.message_id.template_id | rule.message_id.alternate_id

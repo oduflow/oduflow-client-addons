@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=e97482ce24d4 lang=pl -->
+<!-- i18n source=admin_guide.md sha=e8a810c26314 lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw publiczny adres HTTPS usługi w Email service. Wszystkie odnośniki modułu przeznaczone dla odbiorców korzystają z tego adresu. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -160,3 +160,38 @@ Usługa aktualizuje dzienny wolumen wraz z minutowym podsumowaniem. Po zakończe
 Testy A/B korzystają ze zwykłego podsumowania i cyklu pobierania zadań usługi. Uwzględnij czas ponowień, harmonogramy lokalne, limity tempa, odświeżanie podsumowania i kolejkę śledzenia. Obserwacja trwa również podczas wstrzymania. Wybór zwycięzcy i nowe wysyłki czekają na wznowienie. Pozostali odbiorcy zachowują pierwotne najwcześniejsze terminy wysyłki i podlegają kontroli zgód oraz limitów. Na wynik wpływają konwersje zgodne z celem do końca testu włącznie. Późniejsze konwersje pozostają w wynikach ogólnych.
 
 Istotność statystyczną można włączyć dla każdej wysyłki osobno. Domyślny wariant rezerwowy to A, a przedłużenie wynosi zero minut. Przed potwierdzeniem można ustawić do 525600 dodatkowych minut. Usługa porównuje grupy tylko w zaplanowanych terminach. Przedłużenie liczy się od pierwotnego terminu, nawet przy opóźnieniu kolejki lub wstrzymaniu wysyłki. Ci sami odbiorcy mają więcej czasu na reakcję. Wielkość grupy testowej i okres pomiaru konwersji pozostają takie same.
+
+## Odświeżanie odbiorców
+
+Użytkownicy grupy Customer Marketing mogą przeglądać indeks danych i historię członkostwa. Usługa dostarczania aktualizuje je za pomocą prywatnego konta procesu roboczego. Aktualizuj moduł i proces roboczy razem. Katalog sprawdza zmiany co pięć minut. Nowe segmenty zwykle trafiają do kolejki w ciągu 30 sekund. Przy dużej kolejce wyniki mogą być opóźnione. Brak czasu zliczenia oznacza, że pierwsza obserwacja jest w toku.
+
+Sprawdź pola **Indeks danych** → **Odświeżono** i **Segmenty** → **Ostatnie zliczenie**. Jeśli dane są nieaktualne, sprawdź połączenie procesu roboczego i poszukaj w dzienniku prób ponownego odświeżenia odbiorców. Podgląd i zapisy do kampanii nadal używają bieżących filtrów. Chroń nazwy kluczy i zdarzeń jako metadane. Przykładowe wartości są zamaskowane, ale nazwy są widoczne dla marketerów.
+
+## Wspólny projekt wiadomości e-mail
+
+Użytkownicy grupy Customer Marketing mogą zarządzać **Stylami marki**, komponentami wielokrotnego użytku i tłumaczeniami. Wybierz sześciocyfrowe kolory szesnastkowe, czcionkę i szerokość od 360 do 800 pikseli. W obrazach i przyciskach stosuj stałe publiczne adresy HTTPS. Zmiana marki lub komponentu wpływa na szkice w całym obszarze roboczym. Opublikuj nową kampanię, aby uwzględnić zmiany w przyszłych wysyłkach.
+
+Powiąż atrybut języka szablonu z polem kontaktu zawierającym kod języka, np. `locale` z wartością `pl_PL`. Wprowadź treść tłumaczeń. Sprawdź wersję domyślną i każde tłumaczenie na fikcyjnych kontaktach z aktywną subskrypcją. Historyczne dostarczenia bez zapisanego szablonu i języka nie wchodzą do statystyk językowych. Testy Mailpit utworzone w nowym edytorze liczą się jako dostarczenia.
+
+## API wiadomości transakcyjnych
+
+Przyznaj integracji usługi pocztowej zakres `transactional`. Jej wewnętrzne konto Odoo musi należeć do grup Customer Service Ingress i Customer Email API Sender. Wyślij JSON pod adres `POST /api/v1/transactional` usługi pocztowej z tokenem Bearer tej integracji.
+
+```json
+{
+  "template": "order.confirmed",
+  "recipient": "customer-42",
+  "request_id": "order-598",
+  "data": {"order": "598"}
+}
+```
+
+Podaj klucz opublikowanego szablonu i zewnętrzny identyfikator jednego istniejącego profilu. Opcjonalny obiekt `data` przekazuje wartości tylko dla tej wiadomości. Wybierz `request_id` o długości od 1 do 200 znaków, unikalny wśród wszystkich integracji wysyłających wiadomości w tej bazie danych. Przy ponawianiu zachowaj ten sam identyfikator i treść żądania.
+
+Kod HTTP 202 potwierdza dodanie do kolejki. Sprawdzaj adres z nagłówka `Location` z tym samym tokenem Bearer, aż status żądania zmieni się na `applied` lub `rejected`. Ponowne żądanie zwraca dotychczasowe potwierdzenie z kodem HTTP 200. Dopóki potwierdzenie jest przechowywane, zmiana treści przy tym samym identyfikatorze powoduje błąd HTTP 409. Potwierdzenie przetworzonego żądania zawiera wewnętrzny numer żądania i liczbę zakwalifikowanych odbiorców `enrolled`. Sprawdź dostawę w dzienniku wysyłki i w Mailpit.
+
+## Globalne limity wiadomości marketingowych
+
+W ustawieniach **Usługi pocztowej** określ limity na kontakt w ciągu ostatnich 24 godzin i siedmiu dni oraz minimalny odstęp w minutach. Zero wyłącza daną regułę. Domyślnie wszystkie trzy wartości wynoszą zero. Na przykład wartości 1, 3 i 480 dopuszczają jedną wiadomość w ciągu dowolnych 24 godzin i trzy w tygodniu przy odstępie co najmniej ośmiu godzin. Osiągnięcie limitu danego kroku nadal powoduje pominięcie wiadomości.
+
+Wybierz natychmiastowe pominięcie lub oczekiwanie na możliwość wysyłki. Maksymalny czas oczekiwania wynosi domyślnie 48 godzin od pierwszego odroczenia. Zmiany obowiązują przy kolejnej autoryzacji i nie przyspieszają już odroczonych wysyłek. Wiadomości transakcyjne nie zużywają limitu marketingowego i nie czekają na jego zwolnienie. Nadal obowiązują zgody, subskrypcje tematów i ograniczenia transportowe.

@@ -79,6 +79,12 @@ OPERATIONS = {
         "request_key",
         {"campaign_id", "request_key", "profile_external_id", "attributes"},
     ),
+    "transactional": (
+        "oducustomer.transactional",
+        "send",
+        "request_id",
+        {"template", "recipient", "request_id", "data"},
+    ),
 }
 
 
@@ -143,9 +149,11 @@ class Gateway:
         app.router.add_get(path, self.preferences)
         app.router.add_post(path, self.preferences)
         for scope, (model, method, _, _) in OPERATIONS.items():
-            app.router.add_post(
-                f"/json/2/{model}/{method}", self.integration, name=f"sync-{scope}"
-            )
+            # Only the two historical integrations have public synchronous adapters.
+            if scope in ("events", "sends"):
+                app.router.add_post(
+                    f"/json/2/{model}/{method}", self.integration, name=f"sync-{scope}"
+                )
             app.router.add_post(
                 f"/api/v1/{scope}", self.integration, name=f"queue-{scope}"
             )
@@ -327,7 +335,7 @@ class Gateway:
         if not isinstance(body, dict) or body.keys() - allowed:
             raise web.HTTPBadRequest(text="Invalid request fields.")
         key = body.get(key_field)
-        if not isinstance(key, str) or not 1 <= len(key.strip()) <= 200:
+        if not isinstance(key, str) or not key.strip() or len(key) > 200:
             raise web.HTTPBadRequest(text="A stable request ID is required.")
         try:
             json.dumps(body, ensure_ascii=False, allow_nan=False).encode()
@@ -345,6 +353,13 @@ class Gateway:
                 valid_text(profile)
                 and valid_text(body.get("name"))
                 and isinstance(body.get("payload", {}), (dict, type(None)))
+            )
+        elif scope == "transactional":
+            valid = (
+                valid_text(body.get("recipient"))
+                and valid_text(body.get("template"))
+                and re.fullmatch(r"[a-zA-Z][a-zA-Z0-9._-]{0,99}", body["template"])
+                and isinstance(body.get("data", {}), dict)
             )
         else:
             campaign_id = body.get("campaign_id")

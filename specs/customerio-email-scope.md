@@ -5,17 +5,18 @@ The reference workspace review on 2026-12-06 included People, Segments, Data ind
 | Reference workflow | OduCustomer implementation | Boundary |
 | --- | --- | --- |
 | Identify a person and review activity | Profile, external identifier, optional contact link, named events and consent history | One workspace per database. |
-| Define an audience | Manual membership, email suffix, event and additional domain conditions with audience preview | Only supported profile fields are available to runtime evaluation. |
+| Define an audience | Data Index, manual lists, nested dynamic rules for properties, events, link activity and other segments, consent-aware preview and explanations | Membership history records observations. Brief changes between scans can be missed. |
 | One-time broadcast | Schedule a current-audience campaign with one email | The initial enrollment is a snapshot. Later opt-outs still apply. |
 | Automation | Visual workflow designer, event or segment entry, waits, grouped conditions, Yes/No branches, ordered Multi-Split and percentage-based Random Cohort, Wait Until with a timeout destination, weekly calendar windows, shared continuations, exit event, optional exit on leaving the entry segment and participant paths | Once per contact by default. Optional re-entry modes cover distinct segment memberships, distinct attribute dates and matching event IDs. |
-| Write and test content | HTML editor, reusable template, name personalization, preview and synthetic test delivery | The initial editor uses Odoo's HTML field. |
+| Write and test content | HTML editor, reusable template, name personalization, preview and synthetic test delivery | The core message uses HTML with a component palette and desktop/mobile previews. |
 | Inspect results | Participant deadlines, message states, SMTP acceptance counts and Mailpit captures | Unique opened and clicked emails plus timestamped per-link requests are observable on this stack. |
+| Contact frequency | Rolling daily and weekly caps, minimum gap, priority and bounded deferral | Global marketing limits default to off. Transactional mail is excluded. |
 | Subscription center | Global consent, topic selection, tokenized public preferences and history | Change requests are POSTs protected by CSRF. |
-| Transactional and API-triggered sends | Published API campaigns, individual or audience scope, idempotent request keys | Same consent and Mailpit transport as scheduled sends. |
+| Transactional and API-triggered sends | Transactional emails use a published template key, one profile, request data and priority delivery. Ordinary API campaigns support individual or audience scope. | Both paths require idempotent request keys and use the same consent and Mailpit transport as scheduled sends. |
 | A/B email steps | Published A/B content, stable profile split and per-variant results | Operator selects the template for the next campaign. |
 | Campaign performance | Inclusive send-date range, unique engagement, weighted rates, drilldowns and CSV export | Engagement is attributed to the original send period. |
 | Saved reports | Private named periods, reopen with live metrics and delete with confirmation | Fixed inclusive dates per marketer. |
-| Design Studio components | Shared HTML blocks, ordered placements, personalized preview and publication snapshots | Blocks appear before or after the editable message body. |
+| Design Studio components | Shared conditional components, brand styles, language variants, per-language reporting and publication snapshots | Components appear before or after the main body. Fallback uses the default language. |
 
 The [Broadcasts inventory and implementation plan](customerio-broadcasts.md) covers the dedicated one-time send screens, historical results and the API-triggered automation entry point reviewed on December 9.
 
