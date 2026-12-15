@@ -15,3 +15,11 @@ from . import test_identify
 from . import test_one_click
 from . import test_simulation_actions
 from . import test_simulation
+from . import test_simulation_paths
+from . import test_simulation_stored_revision
+from . import test_query_objects
+from . import test_condition_rules
+from . import test_route_graph
+from . import test_path_experiment
+from . import test_workflow_runtime
+from . import test_automation_control_guards
