@@ -34,3 +34,14 @@ from . import test_delivery_policy_edges
 from . import test_email_review_checks
 from . import test_design_studio_edges
 from . import test_transactional_pdf_edges
+from . import test_service_rpc_edges
+from . import test_trace_edges
+from . import test_data_index_edges
+from . import test_identify_edges
+from . import test_people_edges
+from . import test_signup_edges
+from . import test_people_csv_edges
+from . import test_smart_segment_edges
+from . import test_segment_entry_edges
+from . import test_object_trigger_edges
+from . import test_models_edges
