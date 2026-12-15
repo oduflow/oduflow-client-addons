@@ -45,3 +45,5 @@ from . import test_smart_segment_edges
 from . import test_segment_entry_edges
 from . import test_object_trigger_edges
 from . import test_models_edges
+from . import test_public_redirects
+from . import test_migrations
