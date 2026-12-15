@@ -8,8 +8,11 @@ from .deploy.oducustomer_service.public_i18n import language_tag, match_language
 from .models import SMTP_RETRY_MINUTES
 from .trace_log import active, scoped
 
+from psycopg2 import DataError
+from psycopg2.errors import ProgramLimitExceeded
+
 from odoo import api, fields, models
-from odoo.exceptions import AccessError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools.translate import get_translation
 
 
@@ -466,7 +469,9 @@ class ExternalIngress(models.AbstractModel):
                             **row["body"], freeze=True
                         )
                 status = "applied"
-            except (TypeError, ValueError, ValidationError, AccessError):
+            except (TypeError, ValueError, UserError, DataError, ProgramLimitExceeded):
+                # A row that can never be stored must not fail its batch. The service
+                # would replay that batch forever ahead of the integration's later commands.
                 status, result = (
                     "rejected",
                     "Invalid request or insufficient permission.",

@@ -112,10 +112,12 @@ class Store(SignupStore):
                 result["result"] = json.loads(row[1])
             return result
 
-    def ingress_batches(self, connections):
+    def ingress_batches(self, connections, held=()):
+        # A held integration keeps its own order. It must not stall the others.
+        skip = f" AND actor NOT IN ({','.join('?' * len(held))})" if held else ""
         rows = self.db.execute(
             "SELECT receipt,actor,scope,body,received FROM ingress "
-            "WHERE status='queued' ORDER BY rowid LIMIT ?", (32 * connections,)
+            f"WHERE status='queued'{skip} ORDER BY rowid LIMIT ?", (*held, 32 * connections)
         ).fetchall()
         if not rows:
             return []

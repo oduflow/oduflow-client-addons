@@ -350,7 +350,7 @@ async def run():
             preparing = None
             smtp = None
             sending = {}
-            retry_ingress_at = 0
+            ingress_retry = {}
 
             async def send_group(jobs):
                 results = await asyncio.gather(*(deliver(job) for job in jobs))
@@ -373,13 +373,17 @@ async def run():
                         wake.set()
                     await gateway.pump(rpc, sending)
                     more_ingress = False
-                    if loop.time() >= retry_ingress_at and (
-                        batches := await spool.call("ingress_batches", config["connections"])
+                    for actor in [a for a, at in ingress_retry.items() if at <= loop.time()]:
+                        del ingress_retry[actor]
+                    if batches := await spool.call(
+                        "ingress_batches", config["connections"], tuple(ingress_retry)
                     ):
                         applied = await asyncio.gather(*(apply_ingress(*b) for b in batches))
-                        more_ingress = all(applied)
-                        if not more_ingress:
-                            retry_ingress_at = loop.time() + 5
+                        if not all(applied):
+                            # Only this integration waits. An expired key or a refused
+                            # batch must not hold back commands from the others.
+                            ingress_retry[batches[0][0]] = loop.time() + 5
+                        more_ingress = True
                     if loop.time() >= settings_at:
                         report = await spool.call("queue_report", config.get("report_ingress_metrics", False))
                         report["include_signup_forms"] = loop.time() >= signup_at
@@ -509,6 +513,7 @@ async def run():
                                 refresh_at,
                                 summary_at,
                                 audience_at,
+                                *ingress_retry.values(),
                             )
                             - loop.time(),
                         ),

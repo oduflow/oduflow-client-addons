@@ -24,6 +24,15 @@ EXPIRED_WAIT_LIMIT = 256
 SMTP_RETRY_MINUTES = (1, 5, 15)
 
 BRANCH_REPORT_KINDS = {"branch", "split", "until", "cohort", "experiment"}
+# Comparisons with literal values only. The any operators take a nested domain.
+RULE_OPERATORS = frozenset(
+    {
+        "=", "!=", "<", "<=", ">", ">=", "in", "not in",
+        "like", "not like", "ilike", "not ilike",
+        "=like", "not =like", "=ilike", "not =ilike",
+        "child_of", "parent_of",
+    }
+)
 
 
 class _WaitPage:
@@ -431,13 +440,24 @@ class Segment(models.Model):
                 "topic_ids",
                 "event_ids.name",
             }
+            scalar = (str, int, float, bool, type(None))
             for term in conditions:
                 if isinstance(term, str) and term in ("&", "|", "!"):
                     continue
+                # The service evaluates this domain without access rules. A nested
+                # domain on a relation would read any model linked to the contact.
                 if (
                     not isinstance(term, (tuple, list))
                     or len(term) != 3
                     or term[0] not in allowed
+                    or term[1] not in RULE_OPERATORS
+                    or not (
+                        isinstance(term[2], scalar)
+                        or (
+                            isinstance(term[2], (tuple, list))
+                            and all(isinstance(value, scalar) for value in term[2])
+                        )
+                    )
                 ):
                     raise ValueError()
             return fields.Domain(conditions)

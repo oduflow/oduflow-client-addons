@@ -1848,6 +1848,28 @@ class TestEmailCampaign(TransactionCase):
         with self.assertRaises(AccessError):
             model.apply_requests("sends", rows)
 
+        # One command that can never be stored is rejected alone. Failing the batch
+        # would make the service replay it ahead of the integration's later commands.
+        events = type(self.env["oducustomer.event"])
+        stored = events._track_received
+
+        def refuse_poison(self, profile_external_id, event_id, *args, **kwargs):
+            if event_id == "poison":
+                raise UserError("Unavailable")
+            return stored(self, profile_external_id, event_id, *args, **kwargs)
+
+        batch = [
+            dict(row, id=key, body=dict(row["body"], event_id=key))
+            for row in rows
+            for key in ("poison", "later")
+        ]
+        with patch.object(events, "_track_received", refuse_poison):
+            results = model.apply_requests("events", batch)
+        self.assertEqual([r["status"] for r in results], ["rejected", "applied"])
+        self.assertEqual(
+            self.env["oducustomer.event"].search_count([("external_id", "=", "later")]), 1
+        )
+
     def test_paged_publication_preserves_original_members(self):
         from unittest.mock import patch
         from .. import admission
@@ -2100,6 +2122,32 @@ class TestEmailCampaign(TransactionCase):
         self.assertEqual(len(campaign.journey_ids), 1)
         self.assertFalse(self.delivery.claim_batch())
         self.assertEqual(campaign.journey_ids.state, "exit")
+
+    def test_dynamic_segment_rule_accepts_only_literal_comparisons(self):
+        segments = self.env["oducustomer.segment"]
+        # The service evaluates rules without access rules. A nested domain
+        # would let a marketer test data on any model linked to a contact.
+        for rule in (
+            "[('partner_id', 'any', [('user_ids.login', '=', 'admin')])]",
+            "[('partner_id', 'not any', [('bank_ids.acc_number', 'like', '1')])]",
+            "[('external_id', 'in', [['alex-test']])]",
+        ):
+            with self.assertRaises(ValidationError):
+                segments.create(dict(name="Nested", kind="domain", rule=rule))
+        flat = segments.create(
+            dict(
+                name="Flat",
+                kind="domain",
+                rule=repr(
+                    [
+                        "|",
+                        ("external_id", "in", [self.profile.external_id]),
+                        ("event_ids.name", "=like", "check%"),
+                    ]
+                ),
+            )
+        )
+        self.assertIn(self.profile, flat._audience())
 
     def test_engagement_tracking(self):
         from lxml import html

@@ -79,6 +79,21 @@ class DurableIngressTest(unittest.TestCase):
             self.assertEqual([r["body"]["profile_external_id"] for r in later[2]], ["33", "65"])
             store.db.close()
 
+    def test_held_integration_keeps_its_order_without_blocking_others(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = Store(os.path.join(tmp, "queue.sqlite"))
+            store.admit("first", "events", "1", {"profile_external_id": "a"})
+            store.admit("second", "events", "1", {"profile_external_id": "a"})
+            store.admit("first", "sends", "2", {"campaign_id": 1})
+            [(actor, scope, head)] = store.ingress_batches(1)
+            self.assertEqual((actor, scope, len(head)), ("first", "events", 1))
+            [(actor, scope, other)] = store.ingress_batches(1, ("first",))
+            self.assertEqual((actor, scope, len(other)), ("second", "events", 1))
+            self.assertEqual(store.ingress_batches(1, ("first", "second")), [])
+            # A later scope of the held integration never overtakes its first command.
+            self.assertEqual(store.ingress_batches(1), [("first", "events", head)])
+            store.db.close()
+
     def test_restart_replay_scope_and_conflict(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "queue.sqlite")

@@ -3,6 +3,8 @@
 import asyncio
 from collections import Counter
 from datetime import datetime, timezone
+import hashlib
+import json
 import os
 from pathlib import Path
 import tempfile
@@ -183,6 +185,77 @@ class TrackingServiceTest(unittest.IsolatedAsyncioTestCase):
             finally:
                 release.set()
                 await spool.close()
+
+    async def test_refused_integration_does_not_block_another(self):
+        asyncio.get_running_loop().set_debug(False)
+        refused = 0
+
+        async def rpc(request):
+            nonlocal refused
+            method = request.match_info["method"]
+            if method == "apply_requests":
+                if request.headers["Authorization"] == "Bearer expired":
+                    refused += 1
+                    return web.Response(status=401)
+                rows = (await request.json())["rows"]
+                reply = [dict(id=row["id"], status="applied", result=True) for row in rows]
+            elif method == "service_settings":
+                reply = dict(connections=1, batch_size=10, interval=1)
+            elif method == "claim_batch":
+                reply = dict(jobs=[], more_due=False)
+            elif method == "bus_settings":
+                reply = dict(channel="qa", version="qa")
+            elif method == "tracking_targets":
+                reply = []
+            else:
+                reply = 60 if method == "refresh_workflow_summary" else False
+            return web.json_response(reply)
+
+        def identity(bearer, key):
+            return dict(scopes=["events"], sha256=hashlib.sha256(bearer.encode()).hexdigest(), odoo_key=key)
+
+        app = web.Application()
+        app.router.add_post("/json/2/{model}/{method}", rpc)
+        body = {"event_id": "1", "profile_external_id": "a", "name": "seen"}
+        async with TestServer(app) as mock, aiohttp.ClientSession() as client:
+            with tempfile.TemporaryDirectory() as temp:
+                path = str(Path(temp) / "tracking.sqlite3")
+                config = Path(temp) / "integrations.json"
+                config.write_text(json.dumps(dict(
+                    stale=identity("stale-bearer", "expired"), healthy=identity("healthy-bearer", "current"),
+                )))
+                # The integration whose private key expired is first in the queue.
+                db = Store(path)
+                _, held = db.admit("stale", "events", "1", body)
+                _, later = db.admit("healthy", "events", "1", body)
+                db.db.close()
+
+                async def receipt(bearer, row):
+                    async with client.get(
+                        f"http://127.0.0.1:8080/api/v1/receipts/{row['id']}",
+                        headers={"Authorization": "Bearer " + bearer},
+                    ) as response:
+                        return (await response.json())["status"]
+
+                with patch.dict(os.environ, dict(
+                    ODOO_URL=str(mock.make_url("/")).rstrip("/"), ODOO_API_KEY="fixture",
+                    ODOO_DATABASE="fixture", TRACKING_DB=path, INTEGRATION_CONFIG=str(config),
+                )):
+                    task = asyncio.create_task(run())
+                    try:
+                        async with asyncio.timeout(20):
+                            while True:
+                                try:
+                                    if await receipt("healthy-bearer", later) == "applied":
+                                        break
+                                except aiohttp.ClientConnectionError:
+                                    pass
+                                await asyncio.sleep(0.05)
+                        self.assertGreater(refused, 0)
+                        self.assertEqual(await receipt("stale-bearer", held), "queued")
+                    finally:
+                        task.cancel()
+                        await asyncio.gather(task, return_exceptions=True)
 
     async def test_offline_restart_and_bounded_replay(self):
         asyncio.get_running_loop().set_debug(False)
