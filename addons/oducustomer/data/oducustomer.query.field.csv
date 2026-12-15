@@ -1,0 +1,12 @@
+id,name,source,field_name
+query_event_name,Event name,event,name
+query_event_external_id,External event ID,event,external_id
+query_event_date,Recorded at,event,create_date
+query_partner_name,Contact name,partner,name
+query_partner_city,City,partner,city
+query_partner_zip,Postal code,partner,zip
+query_partner_lang,Language,partner,lang
+query_sale_ref,Order number,sale,name
+query_sale_total,Total amount,sale,amount_total
+query_sale_date,Order date,sale,date_order
+query_sale_state,Order status,sale,state

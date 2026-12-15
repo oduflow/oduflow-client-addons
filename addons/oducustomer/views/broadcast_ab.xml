@@ -1,0 +1,101 @@
+<odoo>
+    <record id="view_broadcast_ab" model="ir.ui.view">
+        <field name="name">Broadcast A/B test</field>
+        <field name="model">oducustomer.broadcast</field>
+        <field name="inherit_id" ref="view_broadcast_form"/>
+        <field name="arch" type="xml">
+            <field name="template_id" position="after">
+                <field name="ab_enabled" readonly="state != 'draft'"/>
+                <field name="ab_template_id" invisible="not ab_enabled" options="{'no_quick_create':True}" readonly="state != 'draft'"/>
+            </field>
+            <button name="action_test_email" position="after">
+                <button name="action_test_b" type="object" string="Test B in Mailpit" invisible="state != 'draft' or not ab_enabled or not ab_template_id or not preview_profile_id"/>
+            </button>
+            <field name="preview_body" position="after">
+                <group string="Variant B preview" invisible="not ab_enabled or not ab_template_id">
+                    <field name="ab_subject"/>
+                </group>
+                <field name="ab_body" nolabel="1" invisible="not ab_enabled or not ab_template_id"/>
+            </field>
+            <xpath expr="//page[.//field[@name='preview_body']]" position="after">
+                <page string="A/B test" invisible="not ab_enabled">
+                    <group>
+                        <group string="Test settings">
+                            <field name="ab_percent" readonly="state != 'draft'"/>
+                            <field name="ab_metric" readonly="state != 'draft'"/>
+                            <field name="ab_minutes" readonly="state != 'draft'"/>
+                        </group>
+                        <group string="Audience split">
+                            <field name="estimate" invisible="captured_at"/>
+                            <field name="audience_size" invisible="not captured_at"/>
+                            <field name="ab_group_size"/>
+                            <field name="ab_remaining"/>
+                        </group>
+                    </group>
+                    <group string="Decision rule">
+                        <group>
+                            <field name="ab_significance" readonly="state != 'draft'"/>
+                            <field name="ab_fallback" invisible="not ab_significance" readonly="state != 'draft'"/>
+                            <field name="ab_extra_minutes" invisible="not ab_significance" readonly="state != 'draft'"/>
+                        </group>
+                        <group invisible="not ab_significance">
+                            <p colspan="2" class="text-muted" invisible="ab_extra_minutes">One two-sided Fisher test at p ≤ 0.05. If the result is inconclusive, send the fallback. Set extra minutes for a second check.</p>
+                            <p colspan="2" class="text-muted" invisible="not ab_extra_minutes">Two-sided Fisher test at p ≤ 0.025 per check. If the first result is inconclusive, extend once. If the second is also inconclusive, send the fallback.</p>
+                            <p colspan="2" class="text-muted">The fallback also applies to fewer than three recipients or a variant with no SMTP acceptances.</p>
+                        </group>
+                    </group>
+                    <p class="text-muted" invisible="ab_significance">The first template is A. Two equal random groups receive A and B. Observation starts when the service confirms all test outcomes. The remaining recipients get the higher-rate variant. A wins ties and is sent directly to audiences smaller than three.</p>
+                    <group invisible="not captured_at">
+                        <group string="Test results">
+                            <field name="ab_result_a"/>
+                            <field name="ab_result_b"/>
+                            <p colspan="2" class="text-muted">Rates use unique test emails accepted by SMTP. Results freeze when the winner is selected.</p>
+                        </group>
+                        <group string="Automatic selection">
+                            <field name="ab_deadline" invisible="not ab_deadline"/>
+                            <field name="ab_first_check" invisible="not ab_first_check"/>
+                            <field name="ab_last_check" invisible="not ab_last_check"/>
+                            <field name="ab_winner" widget="badge" invisible="not ab_winner"
+                                   decoration-success="ab_reason in ('rate','significant')"
+                                   decoration-warning="ab_reason not in ('rate','significant')"/>
+                            <field name="ab_reason" invisible="not ab_winner"/>
+                            <p colspan="2" invisible="ab_winner or ab_deadline or not audience_size">Waiting for test deliveries to finish.</p>
+                            <p colspan="2" invisible="ab_winner or not ab_first_check">Observation extended once. Remaining recipients are waiting.</p>
+                            <p colspan="2" invisible="ab_winner or not ab_deadline or ab_first_check">Waiting for the observation period and queued activity.</p>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+            <field name="results_at" position="after">
+                <field name="ab_winner" invisible="not ab_winner"/>
+            </field>
+        </field>
+    </record>
+    <record id="view_broadcast_review_ab" model="ir.ui.view">
+        <field name="name">Review broadcast A/B test</field>
+        <field name="model">oducustomer.broadcast</field>
+        <field name="inherit_id" ref="view_broadcast_review"/>
+        <field name="arch" type="xml">
+            <xpath expr="//footer" position="before">
+                <field name="ab_enabled" invisible="1"/>
+                <group invisible="not ab_enabled">
+                    <group string="A/B test">
+                        <field name="ab_template_id" readonly="1"/>
+                        <field name="ab_subject"/>
+                        <field name="ab_metric" readonly="1"/>
+                        <field name="ab_minutes" readonly="1"/>
+                    </group>
+                    <group string="Audience split">
+                        <field name="ab_percent" readonly="1"/>
+                        <field name="ab_group_size"/>
+                        <field name="ab_remaining"/>
+                        <field name="ab_significance" readonly="1"/>
+                        <field name="ab_fallback" readonly="1" invisible="not ab_significance"/>
+                        <field name="ab_extra_minutes" readonly="1" invisible="not ab_significance"/>
+                        <p colspan="2" class="text-muted" invisible="ab_significance">A wins ties and is sent directly to audiences smaller than three.</p>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

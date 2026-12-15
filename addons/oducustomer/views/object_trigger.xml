@@ -1,0 +1,113 @@
+<odoo>
+    <record id="view_object_campaign" model="ir.ui.view">
+        <field name="name">Campaign record trigger</field>
+        <field name="model">oducustomer.campaign</field>
+        <field name="inherit_id" ref="view_campaign_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/notebook" position="before">
+                <group string="Odoo record or relationship" invisible="trigger != 'object'">
+                    <group>
+                        <field name="object_model" required="trigger == 'object'" readonly="state != 'draft'"/>
+                        <field name="object_action" required="trigger == 'object'" readonly="state != 'draft'"/>
+                        <field name="object_relation" widget="oc_object_field" required="trigger == 'object'" readonly="state != 'draft'"/>
+                        <field name="object_frequency" required="trigger == 'object'" readonly="state != 'draft'"/>
+                        <field name="object_exit" readonly="state != 'draft'"/>
+                    </group>
+                    <group>
+                        <field name="object_catalog" invisible="1"/>
+                        <field name="object_field" widget="oc_object_field" readonly="state != 'draft'"
+                               invisible="object_action not in ('updated','date')"
+                               required="trigger == 'object' and object_action == 'date'"/>
+                        <field name="object_before" widget="oc_object_field" invisible="object_action != 'updated' or not object_field" readonly="state != 'draft'"/>
+                        <field name="object_after" widget="oc_object_field" invisible="object_action != 'updated' or not object_field" readonly="state != 'draft'"/>
+                        <field name="date_relation" invisible="object_action != 'date'" readonly="state != 'draft'"/>
+                        <field name="date_days" invisible="object_action != 'date' or date_relation == 'on'" readonly="state != 'draft'"/>
+                        <field name="date_zone" invisible="object_action != 'date'" readonly="state != 'draft'"/>
+                        <field name="object_keys" readonly="1"/>
+                        <field name="object_properties" readonly="state != 'draft'" placeholder="amount_total, date_order"/>
+                        <button type="object" name="action_preview_object" string="Preview record trigger" colspan="2" class="btn-secondary"/>
+                    </group>
+                    <div class="text-muted" colspan="2">
+                        <p>The marketing team can read the record ID, name, watched field or relationship and any additional shared fields, including previous values. Enter extra field names separated by commas.</p>
+                        Only subscribed profiles linked to the selected contact can enter.
+                        Set additional rules in Entry filter. Use journey attributes such as object_name and object_previous_state in email and branch steps.
+                    </div>
+                </group>
+            </xpath>
+            <xpath expr="//page[field[@name='entry_rule_ids']]" position="attributes">
+                <attribute name="invisible">trigger not in ('event','object')</attribute>
+            </xpath>
+            <xpath expr="//page[field[@name='entry_rule_ids']]/group" position="attributes">
+                <attribute name="string">Trigger data</attribute>
+            </xpath>
+            <xpath expr="//page[field[@name='entry_rule_ids']]/p" position="attributes">
+                <attribute name="invisible">trigger != 'event'</attribute>
+            </xpath>
+            <xpath expr="//field[@name='entry_rule_ids']" position="before">
+                <p class="text-muted" invisible="trigger != 'object'">
+                    Use a listed property such as amount_total. For changes, add previous_ to test its earlier value.
+                </p>
+            </xpath>
+            <xpath expr="//field[@name='entry_rule_ids']/list/field[@name='key']" position="attributes">
+                <attribute name="string">Trigger property</attribute>
+            </xpath>
+            <xpath expr="//field[@name='journey_ids']/list/field[@name='entry_date']" position="after">
+                <field name="object_record_id" column_invisible="parent.trigger != 'object'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_object_preview" model="ir.ui.view">
+        <field name="name">Record trigger preview</field>
+        <field name="model">oducustomer.object.preview</field>
+        <field name="arch" type="xml">
+            <form>
+                <p class="text-muted">
+                    Current values only. Sample of up to five records from the first 100 visible records and 500 eligible profiles.
+                    Historical transitions and rules using previous values are not simulated.
+                </p>
+                <field name="result" nolabel="1"/>
+                <footer><button string="Close" special="cancel" class="btn-secondary"/></footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_object_journey" model="ir.ui.view">
+        <field name="name">Journey trigger details</field>
+        <field name="model">oducustomer.journey</field>
+        <field name="inherit_id" ref="view_journey_path_form"/>
+        <field name="arch" type="xml">
+            <field name="entry_date" position="after">
+                <field name="object_record_id" invisible="not object_record_id"/>
+                <field name="object_entry" invisible="not object_record_id"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_object_step" model="ir.ui.view">
+        <field name="name">Query the triggering order</field>
+        <field name="model">oducustomer.step</field>
+        <field name="inherit_id" ref="view_workflow_step_form"/>
+        <field name="arch" type="xml">
+            <field name="query_sale_number_key" position="before">
+                <field name="query_trigger_order" invisible="query_source != 'sale'"/>
+            </field>
+            <field name="query_sale_number_key" position="attributes">
+                <attribute name="invisible">query_source != 'sale' or query_trigger_order</attribute>
+            </field>
+            <field name="query_order" position="attributes">
+                <attribute name="invisible">query_source == 'partner' or (query_source == 'sale' and (query_sale_number_key or query_trigger_order))</attribute>
+            </field>
+        </field>
+    </record>
+    <record id="view_object_order_preview" model="ir.ui.view">
+        <field name="name">Preview the triggering order</field>
+        <field name="model">oducustomer.query.preview</field>
+        <field name="inherit_id" ref="view_query_preview"/>
+        <field name="arch" type="xml">
+            <field name="profile_id" position="after">
+                <field name="sample_order_id" invisible="not context.get('use_trigger_order')"/>
+            </field>
+        </field>
+    </record>
+</odoo>

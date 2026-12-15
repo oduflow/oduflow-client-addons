@@ -1,0 +1,120 @@
+<templates>
+    <t t-name="oducustomer.WorkflowDesigner">
+        <div class="o_action"><ControlPanel/>
+            <main class="o_content overflow-auto o_oc_designer" t-att-class="{o_oc_simulating: this.sim.active}">
+                <section class="o_oc_tools">
+                    <h2 t-if="this.sim.active" class="h4 mb-0"><svg class="o_oc_icon me-2" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 1 1-6 0a3 3 0 1 1 6 0 M6 8V16 M9 19a3 3 0 1 1-6 0a3 3 0 1 1 6 0 M21 5a3 3 0 1 1-6 0a3 3 0 1 1 6 0 M18 8Q18 14 6 14"/></svg>Workflow simulator</h2>
+                    <h2 t-else="" class="h4 mb-0">Workflow designer</h2>
+                    <div class="d-flex flex-wrap gap-2" t-if="this.graph.nodes.length > 1 and !this.state.copying">
+                        <button t-if="this.sim.active" type="button" class="btn btn-secondary" t-on-click="this.toggleSimulation"><svg class="o_oc_icon me-1" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18 M6 18L18 6"/></svg>Exit simulation</button>
+                        <t t-else="">
+                            <button type="button" class="btn btn-primary" t-att-disabled="this.state.busy" t-on-click="this.toggleSimulation"><svg class="o_oc_icon me-1" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4L20 12L6 20Z"/></svg>Simulate</button>
+                            <button type="button" class="btn btn-secondary" t-on-click="() => this.toggleCopy()">Copy steps</button>
+                        </t>
+                    </div>
+                    <div class="d-flex align-items-center gap-2" t-if="this.sim.active">
+                        <span class="o_oc_safe_note"><svg class="o_oc_icon me-1" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L21 5V10Q21 17 12 22Q3 17 3 10V5Z M8 11L11 14L16 9"/></svg>No emails or profile changes</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2" t-elif="this.state.copying">
+                        <span>Select the steps to copy.</span>
+                        <button class="btn btn-primary" t-att-disabled="!this.state.selected.length" t-on-click="() => this.copySteps()">Copy to draft (<t t-out="this.state.selected.length"/>)</button>
+                        <button class="btn btn-secondary" t-on-click="() => this.toggleCopy()">Cancel</button>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2" t-elif="this.state.graph.draft">
+                        <button t-foreach="['email','wait','until','window','branch','split','cohort','experiment','set_attributes','send_event','segment_update','person','batch','query','collection']" t-as="kind" t-key="kind" type="button" class="btn btn-secondary" t-on-click="() => this.edit(kind)">
+                            <t t-out="this.addLabel(kind)"/>
+                        </button>
+                    </div>
+                    <div t-else="" class="d-flex align-items-center gap-3">
+                        <span class="text-muted" t-out="this.summaryTime"/>
+                        <button type="button" class="btn btn-secondary" t-on-click="() => this.reload()">Refresh counts</button>
+                    </div>
+                </section>
+                <div class="o_oc_hint" t-if="!this.sim.active and this.state.graph.object_trigger">
+                    <strong t-out="this.state.graph.object_trigger"/>
+                    <button class="btn btn-link p-0" type="button" t-on-click="this.previewTrigger">Preview record trigger</button>
+                </div>
+                <div class="o_oc_hint" t-if="this.state.linking" role="status">
+                    <strong t-out="this.portName(this.state.linking.node,this.state.linking.port)"/> · <t t-out="this.state.linking.node.name"/>
+                    <span>Choose a later step or Finish.</span>
+                    <button class="btn btn-link p-0" t-on-click="() => this.state.linking = null">Cancel</button>
+                </div>
+                <div class="o_oc_hint" t-elif="!this.sim.active and this.state.graph.draft and !this.state.copying">Select a step to edit it. Select an outgoing arrow to connect it.</div>
+                <div class="o_oc_workspace">
+                <div class="o_oc_zoom d-flex justify-content-end align-items-center gap-2" role="group" aria-label="Workflow zoom">
+                    <div class="btn-group btn-group-sm">
+                        <button class="btn btn-secondary" type="button" aria-label="Zoom out" title="Zoom out"
+                                t-att-disabled="!this.smallerZoom" t-on-click="() => this.state.zoom = this.smallerZoom"><span aria-hidden="true">−</span></button>
+                        <button class="btn btn-secondary o_oc_zoom_value" type="button" aria-label="Reset zoom" title="Reset zoom"
+                                t-on-click="() => this.state.zoom = 1"><t t-out="this.scaleLabel"/></button>
+                        <button class="btn btn-secondary" type="button" aria-label="Zoom in" title="Zoom in"
+                                t-att-disabled="!this.largerZoom" t-on-click="() => this.state.zoom = this.largerZoom"><span aria-hidden="true">+</span></button>
+                    </div>
+                    <button class="btn btn-sm btn-secondary" type="button" t-att-class="{'active': this.state.zoom === null}"
+                            t-att-aria-pressed="this.state.zoom === null ? 'true' : 'false'" t-on-click="() => this.state.zoom = null">Fit to width</button>
+                </div>
+                <div class="o_oc_scroll" t-ref="this.viewport">
+                    <div class="o_oc_canvas" t-att-style="'width:' + this.graph.width + 'px;height:' + this.graph.height + 'px;zoom:' + this.scale">
+                        <svg class="o_oc_edges" width="100%" height="100%" aria-hidden="true">
+                            <defs><marker id="oc-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#758590"/></marker>
+                                <marker id="oc-sim-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#137865"/></marker>
+                            </defs>
+                            <path t-foreach="this.graph.edges" t-as="e" t-key="e.key" t-att-d="e.path"
+                                t-att-class="'edge-' + e.port + (this.sim.state.edges[e.key] ? ' o_oc_route' : '')"
+                                t-att-marker-end="this.sim.state.edges[e.key] ? 'url(#oc-sim-arrow)' : 'url(#oc-arrow)'"/>
+                        </svg>
+                        <article t-foreach="this.graph.nodes" t-as="n" t-key="n.id" t-att-style="n.style"
+                                 t-att-class="'o_oc_node kind-' + n.kind + (this.state.selected.includes(n.id) ? ' o_oc_selected' : '') + this.sim.nodeClass(n.id)" t-att-data-id="n.id">
+                            <button type="button" class="o_oc_title" t-att-aria-pressed="this.state.copying and n.id ? this.state.selected.includes(n.id).toString() : undefined" t-att-disabled="this.sim.active ? this.sim.state.order[n.id] === undefined : this.state.busy || (this.state.linking ? n.index &lt;= this.state.linking.node.index : !n.id)" t-on-click="() => this.select(n)" t-att-title="n.name">
+                                <span class="o_oc_order" t-if="this.sim.state.order[n.id] !== undefined" t-out="this.sim.state.order[n.id]+1"/>
+                                <span class="o_oc_type"><t t-if="n.id"><t t-out="n.index+1"/> · </t><t t-out="this.typeName(n.kind)"/></span>
+                                <strong t-if="n.id" t-out="n.name"/>
+                            </button>
+                            <button t-if="!this.sim.active and n.id and !this.state.graph.draft" type="button"
+                                    class="o_oc_waiting" t-att-class="{'has-waiters': n.waiting_count > 0}"
+                                    t-att-aria-label="n.name + ' · ' + this.waitingLabel(n)"
+                                    t-on-click="() => this.openWaiting(n)">
+                                <i class="fa fa-clock-o me-1" aria-hidden="true"/><t t-out="this.waitingLabel(n)"/>
+                            </button>
+                            <button t-if="n.exited_count > 0" type="button" class="o_oc_exited"
+                                    t-att-aria-label="n.name + ' · ' + this.exitedLabel(n)"
+                                    t-on-click="() => this.openExited(n)">
+                                <i class="fa fa-sign-out me-1" aria-hidden="true"/><t t-out="this.exitedLabel(n)"/>
+                            </button>
+                            <div t-if="n.email_stats" class="o_oc_email_stats">
+                                <button t-foreach="n.emailMetrics" t-as="metric" t-key="metric.key" type="button"
+                                        t-att-disabled="metric.disabled" t-att-data-metric="metric.key"
+                                        t-att-title="metric.key === 'converted' ? n.conversion_goal : false"
+                                        t-att-aria-label="n.name + ' · ' + metric.name + ' · ' + metric.value"
+                                        t-on-click="() => this.openEmail(n, metric)">
+                                    <span t-out="metric.name"/><strong t-out="metric.value"/>
+                                </button>
+                            </div>
+                            <div class="o_oc_ports" t-if="n.passed_counts">
+                                <button t-foreach="Object.keys(n.outputs)" t-as="port" t-key="port" type="button"
+                                        class="o_oc_branch_count" t-att-data-port="port"
+                                        t-att-title="this.passedTitle(n,port)"
+                                        t-att-aria-label="n.name + ' · ' + this.portName(n,port) + ' · ' + n.passedLabels[port]"
+                                        t-on-click="() => this.openBranch(n,port)">
+                                    <span t-out="this.portName(n,port)"/>
+                                    <strong t-out="n.passedLabels[port]"/>
+                                </button>
+                            </div>
+                            <div class="o_oc_ports" t-elif="n.id">
+                                <button t-foreach="Object.keys(n.outputs)" t-as="port" t-key="port" type="button"
+                                        t-att-class="{o_oc_chosen: this.sim.state.edges[n.id + port]}"
+                                        t-att-disabled="this.sim.active || this.state.copying || !this.state.graph.draft || this.state.busy || n.locked_ports?.includes(port)" t-att-data-port="port" t-att-title="this.portName(n,port)"
+                                        t-att-aria-label="n.name + ' · ' + this.portName(n,port)"
+                                        t-on-click="() => this.connect(n,port)">
+                                    <t t-out="this.portName(n,port)"/> ↓
+                                </button>
+                            </div>
+                        </article>
+                    </div>
+                </div>
+                <t t-if="this.sim.active" t-call="oducustomer.WorkflowSimulation"/>
+                </div>
+            </main>
+        </div>
+    </t>
+</templates>

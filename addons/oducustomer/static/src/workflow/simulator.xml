@@ -1,0 +1,173 @@
+<templates>
+    <t t-name="oducustomer.WorkflowSimulation">
+        <t t-set="s" t-value="this.sim.state"/>
+        <aside class="o_oc_sim_panel" aria-label="Workflow simulator">
+            <t t-if="!s.result">
+                <div class="o_oc_sim_setup">
+                    <fieldset t-att-disabled="s.busy">
+                        <legend class="h5 mb-3">Scenario</legend>
+                        <label class="form-label" for="oc-sim-contact">Contact</label>
+                        <div t-if="!s.profile" class="position-relative">
+                            <input type="text" id="oc-sim-contact" autocomplete="off" class="form-control" role="combobox"
+                                   aria-autocomplete="list" aria-controls="oc-sim-people"
+                                   t-att-aria-expanded="s.expanded ? 'true' : 'false'"
+                                   t-att-aria-activedescendant="s.expanded and s.matches.length ? 'oc-sim-person-' + s.highlight : undefined"
+                                   placeholder="Name, email or external ID" t-att-value="s.query"
+                                   t-on-focus="() => this.sim.search(s.query)"
+                                   t-on-input="(ev) => this.sim.search(ev.target.value)"
+                                   t-on-keydown="(ev) => this.sim.keys(ev)" t-on-blur="() => this.sim.dismiss()"/>
+                            <div id="oc-sim-people" class="o_oc_sim_matches" role="listbox" aria-label="Contact" t-if="s.expanded">
+                                <div class="p-2" role="status" t-if="s.searching">Searching…</div>
+                                <div class="p-2" role="status" t-elif="!s.matches.length">No contacts found</div>
+                                <button t-foreach="s.matches" t-as="person" t-key="person.id"
+                                        type="button" class="o_oc_sim_person" role="option" tabindex="-1"
+                                        t-att-id="'oc-sim-person-' + person_index"
+                                        t-att-aria-selected="s.highlight === person_index ? 'true' : 'false'"
+                                        t-on-mousedown="(ev) => ev.preventDefault()" t-on-click="() => this.sim.choose(person)">
+                                    <strong t-out="person.name || person.email || person.external_id"/>
+                                    <small><t t-if="person.name and person.email"><t t-out="person.email"/> · </t><t t-out="person.external_id"/></small>
+                                </button>
+                            </div>
+                        </div>
+                        <div t-else="" class="o_oc_sim_person d-flex align-items-center gap-2">
+                            <div class="flex-grow-1">
+                                <strong t-out="s.profile.name || s.profile.email || s.profile.external_id"/>
+                                <small><t t-if="s.profile.name and s.profile.email"><t t-out="s.profile.email"/> · </t><t t-out="s.profile.external_id"/></small>
+                                <small t-if="!s.profile.subscribed" class="text-warning">No email consent</small>
+                            </div>
+                            <button type="button" id="oc-sim-contact" class="btn btn-link" aria-label="Change contact"
+                                    title="Change contact" t-on-click="() => this.sim.choose(null)"><svg class="o_oc_icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18 M6 18L18 6"/></svg></button>
+                        </div>
+                        <label class="form-label mt-3" for="oc-sim-start">Virtual start</label>
+                        <small class="ms-2 text-muted" t-out="this.sim.zone"/>
+                        <input type="datetime-local" id="oc-sim-start" class="form-control"
+                               t-att-value="s.start" t-on-input="(ev) => s.start = ev.target.value"/>
+                        <t t-if="this.sim.triggerLabel">
+                            <label class="form-label mt-3" for="oc-sim-trigger">
+                                <t t-out="this.sim.triggerLabel"/> · JSON
+                            </label>
+                            <small t-if="s.layout.trigger === 'event'" class="ms-2 text-muted" t-out="s.layout.trigger_event"/>
+                            <textarea id="oc-sim-trigger" rows="2" class="form-control font-monospace" spellcheck="false"
+                                      t-att-placeholder="this.sim.triggerExample" t-att-value="s.trigger"
+                                      t-on-input="(ev) => s.trigger = ev.target.value"/>
+                        </t>
+                        <details class="mt-3">
+                            <summary>Contact attributes</summary>
+                            <label class="form-label small" for="oc-sim-attributes">Override values for this run only (JSON)</label>
+                            <textarea id="oc-sim-attributes" rows="2" class="form-control font-monospace" spellcheck="false"
+                                      placeholder='{"plan": "pro"}' t-att-value="s.attributes"
+                                      t-on-input="(ev) => s.attributes = ev.target.value"/>
+                        </details>
+                        <details>
+                            <summary>Simulated events <span class="o_oc_sim_count" t-out="s.events.length"/></summary>
+                            <div t-foreach="s.events" t-as="event" t-key="event.id" class="o_oc_sim_block">
+                                <div class="d-flex align-items-end gap-2">
+                                    <label class="flex-grow-1">Event name
+                                        <input type="text" class="form-control mt-1" t-att-value="event.name"
+                                               t-on-input="(ev) => event.name = ev.target.value"/>
+                                    </label>
+                                    <button type="button" class="btn btn-secondary" aria-label="Remove event" title="Remove event"
+                                            t-on-click="() => s.events.splice(event_index,1)"><svg class="o_oc_icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6H21 M9 6V3H15V6 M6 6L7 21H17L18 6 M10 10V17 M14 10V17"/></svg></button>
+                                </div>
+                                <label class="o_oc_sim_delay">Minutes after start
+                                    <input type="number" min="0" max="525600" step="1" class="form-control"
+                                           t-att-value="event.minutes" t-on-input="(ev) => event.minutes = ev.target.value"/>
+                                </label>
+                                <label class="d-block">Event data (JSON)
+                                    <textarea rows="2" class="form-control mt-1 font-monospace" spellcheck="false"
+                                              placeholder='{"amount": 125}' t-att-value="event.payload"
+                                              t-on-input="(ev) => event.payload = ev.target.value"/>
+                                </label>
+                            </div>
+                            <button type="button" class="btn btn-secondary mb-3" t-att-disabled="s.events.length >= 20"
+                                    t-on-click="() => this.sim.addEvent()"><svg class="o_oc_icon me-1" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12H19 M12 5V19"/></svg>Add event</button>
+                        </details>
+                        <details t-if="s.emails.length">
+                            <summary>Email outcomes <span class="o_oc_sim_count" t-out="s.emails.length"/></summary>
+                            <div t-foreach="s.emails" t-as="mail" t-key="mail.id" class="o_oc_sim_block">
+                                <label class="d-block"><t t-out="mail.label"/>
+                                    <select class="form-select mt-1" t-on-change="(ev) => this.sim.changeOutcome(mail,ev.target.value)">
+                                        <option t-foreach="this.sim.outcomes" t-as="choice" t-key="choice[0]"
+                                                t-att-value="choice[0]" t-att-selected="mail.outcome === choice[0]" t-out="choice[1]"/>
+                                    </select>
+                                </label>
+                                <label t-if="mail.outcome === 'open' or mail.outcome === 'click'" class="o_oc_sim_delay">Minutes after email
+                                    <input type="number" min="0" max="525600" step="1" class="form-control"
+                                           t-att-value="mail.minutes" t-on-input="(ev) => mail.minutes = ev.target.value"/>
+                                </label>
+                                <label t-if="mail.outcome === 'click'" class="d-block">Clicked URL
+                                    <input type="text" class="form-control mt-1" t-att-value="mail.url" placeholder="First tracked link"
+                                           t-att-list="'oc-sim-urls-' + mail.id" t-on-input="(ev) => mail.url = ev.target.value"/>
+                                    <datalist t-att-id="'oc-sim-urls-' + mail.id">
+                                        <option t-foreach="(s.links and s.links[mail.id]) || []" t-as="url" t-key="url_index" t-att-value="url"/>
+                                    </datalist>
+                                </label>
+                            </div>
+                        </details>
+                    </fieldset>
+                </div>
+                <footer>
+                    <div class="alert alert-danger" role="alert" t-if="s.error" t-out="s.error"/>
+                    <button class="btn btn-primary w-100" type="button" t-att-disabled="!s.profile || s.busy"
+                            t-on-click="() => this.sim.run()">
+                        <span t-if="s.busy" class="spinner-border spinner-border-sm me-2" aria-hidden="true"/><svg t-else="" class="o_oc_icon me-2" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4L20 12L6 20Z"/></svg>Run simulation
+                    </button>
+                </footer>
+            </t>
+            <t t-else="">
+                <header>
+                    <div class="d-flex align-items-center justify-content-between gap-2">
+                        <strong class="text-truncate" t-out="s.profile.name || s.profile.email || s.profile.external_id"/>
+                        <button class="btn btn-link p-0 flex-shrink-0" type="button" t-on-click="() => this.sim.edit()">Edit scenario</button>
+                    </div>
+                    <div class="o_oc_sim_summary" t-att-class="'state-' + s.result.status" role="status">
+                        <strong t-out="this.sim.status"/>
+                        <span class="ms-2" t-out="s.result.reason"/>
+                    </div>
+                    <details t-if="s.result.warnings?.length">
+                        <summary><svg class="o_oc_icon me-1" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0 M12 11V17 M12 7V7.25"/></svg>Simulation notes <span class="o_oc_sim_count" t-out="s.result.warnings.length"/></summary>
+                        <ul class="ps-3 small"><li t-foreach="s.result.warnings" t-as="note" t-key="note_index" t-out="note"/></ul>
+                    </details>
+                    <div class="d-flex align-items-center justify-content-between gap-2 pt-2" t-if="s.result.steps.length">
+                        <small class="text-muted" t-out="this.sim.zone"/>
+                        <strong class="text-nowrap" aria-live="polite"><t t-out="s.cursor+1"/> / <t t-out="s.result.steps.length"/></strong>
+                        <div class="btn-group btn-group-sm" role="group" t-if="s.result.steps.length > 1">
+                            <button type="button" class="btn btn-secondary" title="Previous step" aria-label="Previous step"
+                                    t-att-disabled="s.cursor === 0" t-on-click="() => this.sim.go(s.cursor-1)"><svg class="o_oc_icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5L8 12L15 19"/></svg></button>
+                            <button type="button" class="btn btn-primary" t-on-click="() => this.sim.play()">
+                                <t t-if="s.playing"><svg class="o_oc_icon me-1" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5V19 M16 5V19"/></svg>Pause</t>
+                                <t t-elif="s.cursor === s.result.steps.length - 1"><svg class="o_oc_icon me-1" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10A8.5 8.5 0 1 1 5 17 M4 4V10H10"/></svg>Replay</t>
+                                <t t-else=""><svg class="o_oc_icon me-1" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4L20 12L6 20Z"/></svg>Play</t>
+                            </button>
+                            <button type="button" class="btn btn-secondary" title="Next step" aria-label="Next step"
+                                    t-att-disabled="s.cursor === s.result.steps.length - 1" t-on-click="() => this.sim.go(s.cursor+1)"><svg class="o_oc_icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L16 12L9 19"/></svg></button>
+                        </div>
+                    </div>
+                </header>
+                <ol class="o_oc_sim_list" aria-label="Simulated journey">
+                    <li t-foreach="s.result.steps" t-as="item" t-key="item_index">
+                        <button type="button" class="o_oc_sim_step" t-att-aria-current="s.cursor === item_index ? 'step' : undefined"
+                                t-on-click="() => this.sim.go(item_index)">
+                            <span class="o_oc_order" t-out="item_index+1"/>
+                            <span class="d-block text-muted small">
+                                <t t-out="this.sim.timestamp(item.at)"/>
+                                <t t-if="item.until and item.until !== item.at"> → <t t-out="this.sim.timestamp(item.until)"/></t>
+                            </span>
+                            <strong class="d-block">
+                                <t t-out="this.typeName(item.kind)"/><t t-if="item.label and item.label !== this.typeName(item.kind)"> · <t t-out="item.label"/></t>
+                            </strong>
+                            <span class="o_oc_sim_path" t-if="item.port and item.port !== 'next'"><svg class="o_oc_icon me-1" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 1 1-6 0a3 3 0 1 1 6 0 M6 8V16 M9 19a3 3 0 1 1-6 0a3 3 0 1 1 6 0 M21 5a3 3 0 1 1-6 0a3 3 0 1 1 6 0 M18 8Q18 14 6 14"/></svg><t t-out="this.portName(item,item.port)"/></span>
+                            <span class="d-block" t-out="item.reason"/>
+                            <small t-foreach="item.details || []" t-as="line" t-key="line_index" class="d-block text-muted mt-1" t-out="line"/>
+                            <span t-if="item.subject" class="d-block mt-2 fw-bold"><svg class="o_oc_icon me-1" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5H22V19H2Z M2 6L12 13L22 6"/></svg><t t-out="item.subject"/></span>
+                        </button>
+                        <details t-if="item.preview">
+                            <summary>Plain text preview</summary>
+                            <div class="o_oc_sim_preview" t-out="item.preview"/>
+                        </details>
+                    </li>
+                </ol>
+            </t>
+        </aside>
+    </t>
+</templates>

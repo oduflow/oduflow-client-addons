@@ -1,0 +1,44 @@
+<odoo>
+    <record id="view_broadcast_goal" model="ir.ui.view">
+        <field name="name">Broadcast conversion settings</field>
+        <field name="model">oducustomer.broadcast</field>
+        <field name="inherit_id" ref="oducustomer.view_broadcast_form"/>
+        <field name="arch" type="xml">
+            <field name="conversion_days" position="before">
+                <field name="conversion_start" invisible="not conversion_event" readonly="state != 'draft'"/>
+            </field>
+            <xpath expr="//group[field[@name='conversion_days']]" position="after">
+                <group string="Event properties" invisible="not conversion_event">
+                    <p class="text-muted" colspan="2">All listed properties must match. Leave the list empty to count every occurrence of the event within the window.</p>
+                    <field name="conversion_filter_ids" nolabel="1" colspan="2" readonly="state != 'draft'">
+                        <list editable="bottom">
+                            <field name="property_name" placeholder="e.g. product_id"/>
+                            <field name="expected_value" placeholder="e.g. SKU-123"/>
+                        </list>
+                    </field>
+                </group>
+            </xpath>
+            <xpath expr="//page[.//field[@name='conversion_days']]/p" position="attributes">
+                <attribute name="invisible">conversion_event</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_broadcast_review_goal" model="ir.ui.view">
+        <field name="name">Review broadcast conversion settings</field>
+        <field name="model">oducustomer.broadcast</field>
+        <field name="inherit_id" ref="oducustomer.view_broadcast_review"/>
+        <field name="arch" type="xml">
+            <field name="conversion_days" position="after">
+                <field name="conversion_start" invisible="not conversion_event" readonly="1"/>
+                <field name="conversion_filter_ids" invisible="not conversion_event or not conversion_filter_ids"
+                       readonly="1" colspan="2" nolabel="1">
+                    <list create="0" edit="0" delete="0">
+                        <field name="property_name"/>
+                        <field name="expected_value"/>
+                    </list>
+                </field>
+            </field>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,142 @@
+<odoo>
+    <record id="view_goal_credit" model="ir.ui.view">
+        <field name="name">Goal attribution details</field>
+        <field name="model">oducustomer.goal.credit</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" action="action_event" type="object" limit="80">
+                <field name="event_at"/>
+                <field name="profile_id" string="Contact"/>
+                <field name="event_id"/>
+                <field name="external_id" optional="show"/>
+                <field name="step_sequence"/>
+                <field name="variant"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="amount" invisible="result != 'credited'"/>
+                <field name="result" widget="badge" decoration-success="result == 'credited'"
+                       decoration-warning="result in ('currency','invalid')"/>
+                <button type="object" name="action_event" string="View event"/>
+                <button type="object" name="action_profile" string="View contact"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_goal_credit_search" model="ir.ui.view">
+        <field name="name">Find attributed events</field>
+        <field name="model">oducustomer.goal.credit</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="profile_id"/>
+                <field name="event_id"/>
+                <field name="external_id"/>
+                <field name="step_sequence"/>
+                <filter name="credited" string="Revenue credited" domain="[('result','=','credited')]"/>
+                <filter name="excluded" string="Events without revenue" domain="[('result','in',['currency','invalid'])]"/>
+                <separator/>
+                <filter name="variant_a" string="Variant A" domain="[('variant','=','A')]"/>
+                <filter name="variant_b" string="Variant B" domain="[('variant','=','B')]"/>
+                <group>
+                    <filter name="step" string="Step" context="{'group_by':'step_sequence'}"/>
+                    <filter name="variant" string="Variant" context="{'group_by':'variant'}"/>
+                    <filter name="status" string="Revenue status" context="{'group_by':'result'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_campaign_revenue" model="ir.ui.view">
+        <field name="name">Campaign goals</field>
+        <field name="model">oducustomer.campaign</field>
+        <field name="inherit_id" ref="view_campaign_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[field[@name='delivery_ids']]" position="before">
+                <page string="Goals">
+                    <group>
+                        <group string="Across all email steps">
+                            <field name="conversion_event" placeholder="e.g. purchase" readonly="state != 'draft'"/>
+                            <field name="conversion_start" invisible="not conversion_event" readonly="state != 'draft'"/>
+                            <field name="conversion_days" invisible="not conversion_event" readonly="state != 'draft'"/>
+                            <field name="goal_filter_key" invisible="not conversion_event" readonly="state != 'draft'"/>
+                            <field name="goal_filter_value" invisible="not goal_filter_key" readonly="state != 'draft'"/>
+                        </group>
+                        <group string="Targets" invisible="not conversion_event">
+                            <field name="conversion_target" readonly="state != 'draft'"/>
+                            <field name="revenue_key" placeholder="e.g. amount" readonly="state != 'draft'"/>
+                            <field name="revenue_currency_key" invisible="not revenue_key" readonly="state != 'draft'"/>
+                            <field name="revenue_currency_id" invisible="not revenue_key" readonly="state != 'draft'" options="{'no_create':True}"/>
+                            <field name="revenue_target" invisible="not revenue_key" readonly="state != 'draft'"/>
+                        </group>
+                    </group>
+                    <p class="text-muted">Each matching event counts once, against the latest eligible email. Contacts count once across all steps. An amount requires a matching currency code.</p>
+                    <group invisible="state == 'draft' or not conversion_event">
+                        <group string="Goal results">
+                            <field name="goal_updated_at"/>
+                            <field name="goal_accepted"/>
+                            <field name="goal_people" invisible="conversion_target"/>
+                            <field name="goal_people" widget="progressbar" options="{'max_value':'conversion_target'}" invisible="not conversion_target"/>
+                            <field name="goal_rate"/>
+                            <field name="goal_events"/>
+                            <button name="action_goal_credits" type="object" string="View attributed events" class="btn-secondary"/>
+                        </group>
+                        <group string="Revenue" invisible="not revenue_key">
+                            <field name="goal_revenue"/>
+                            <field name="goal_revenue_progress" widget="progressbar" invisible="not revenue_target"/>
+                            <field name="goal_excluded"/>
+                        </group>
+                    </group>
+                    <p class="text-muted" invisible="state == 'draft' or not conversion_event or goal_updated_at">Waiting for the first service statistics update.</p>
+                    <field name="goal_breakdown" nolabel="1" invisible="not goal_breakdown"/>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_broadcast_revenue" model="ir.ui.view">
+        <field name="name">Broadcast goal revenue</field>
+        <field name="model">oducustomer.broadcast</field>
+        <field name="inherit_id" ref="view_broadcast_goal"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[field[@name='conversion_days']]" position="after">
+                <group string="Targets" invisible="not conversion_event">
+                    <field name="conversion_target" readonly="state != 'draft'"/>
+                    <field name="revenue_key" placeholder="e.g. amount" readonly="state != 'draft'"/>
+                    <field name="revenue_currency_key" invisible="not revenue_key" readonly="state != 'draft'"/>
+                    <field name="revenue_currency_id" invisible="not revenue_key" readonly="state != 'draft'" options="{'no_create':True}"/>
+                    <field name="revenue_target" invisible="not revenue_key" readonly="state != 'draft'"/>
+                    <p class="text-muted" colspan="2">Count each matching event once. Revenue requires a matching currency code.</p>
+                </group>
+            </xpath>
+            <xpath expr="//page[.//field[@name='results_at']]/separator[1]" position="before">
+                <group invisible="not conversion_event or not (revenue_key or conversion_target)">
+                    <group string="Goal results">
+                        <field name="goal_updated_at"/>
+                        <field name="goal_people" invisible="conversion_target"/>
+                        <field name="goal_people" widget="progressbar" options="{'max_value':'conversion_target'}" invisible="not conversion_target"/>
+                        <field name="goal_rate"/>
+                        <field name="goal_events"/>
+                        <button name="action_goal_credits" type="object" string="View attributed events" class="btn-secondary"/>
+                    </group>
+                    <group string="Revenue" invisible="not revenue_key">
+                        <field name="goal_revenue"/>
+                        <field name="goal_revenue_progress" widget="progressbar" invisible="not revenue_target"/>
+                        <field name="goal_excluded"/>
+                    </group>
+                </group>
+                <field name="goal_breakdown" nolabel="1" invisible="not goal_breakdown"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_broadcast_revenue_review" model="ir.ui.view">
+        <field name="name">Review revenue goal</field>
+        <field name="model">oducustomer.broadcast</field>
+        <field name="inherit_id" ref="view_broadcast_review_goal"/>
+        <field name="arch" type="xml">
+            <field name="conversion_start" position="after">
+                <field name="conversion_target" invisible="not conversion_target" readonly="1"/>
+                <field name="revenue_key" invisible="not revenue_key" readonly="1"/>
+                <field name="revenue_currency_key" invisible="not revenue_key" readonly="1"/>
+                <field name="revenue_currency_id" invisible="not revenue_key" readonly="1"/>
+                <field name="revenue_target" invisible="not revenue_target" readonly="1"/>
+            </field>
+        </field>
+    </record>
+</odoo>
