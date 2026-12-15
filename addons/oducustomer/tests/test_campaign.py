@@ -668,6 +668,8 @@ class TestEmailCampaign(TransactionCase):
 
     def test_query_objects_relationship_and_publication_guards(self):
         marketer = self.env.ref("base.user_admin")
+        # A fresh database does not grant the administrator the marketing group.
+        marketer.group_ids = [Command.link(self.env.ref("oducustomer.group_marketer").id)]
         step = self.campaign([dict(kind="query", query_source="partner", query_key="city",
                                    query_field_ids=[Command.set(self.env.ref("oducustomer.query_partner_city").ids)])]).step_ids.with_user(marketer)
         config = step._query_config()
