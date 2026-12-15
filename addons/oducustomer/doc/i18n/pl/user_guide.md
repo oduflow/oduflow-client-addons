@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=87c5ecdeb2cc lang=pl -->
+<!-- i18n source=user_guide.md sha=c668875dbcb4 lang=pl -->
 # Kampanie e-mail
 
 Praktyczne przykłady znajdziesz w **OduCustomer → Przykłady zastosowań**. Wybierz temat lub wyszukaj frazę, na przykład **Wait Until**. Wpisz `#12`, aby otworzyć przykład symulacji ścieżki. Liczby obok tematów wskazują, ile przykładów pasuje do wyszukiwania. Kliknij tytuł, aby zobaczyć kroki i oczekiwany wynik, lub wybierz **Rozwiń wszystko**, aby porównać przykłady. W nagłówku strony wybierz English, Русский lub Polski. Zmiana języka dotyczy tylko poradnika, a wybrany numer przykładu pozostaje otwarty.
@@ -550,7 +550,7 @@ W sekcji **Formularze zapisu** zapisz formularz. Za pomocą przycisku języka pr
 
 Język można wskazać w linku. W pozostałych przypadkach strona ustawień subskrypcji sprawdza atrybut `locale` kontaktu, następnie języki przeglądarki i na końcu angielski. Przy anonimowym zapisie pierwszeństwo ma język przeglądarki. Zmiana języka zachowuje wpisane odpowiedzi i zaznaczone pola. Nie powoduje wysłania wiadomości ani zapisania zgody.
 
-Wiadomość z potwierdzeniem, strona weryfikacji i wynik są wyświetlane w języku wybranym przy zapisie. Po potwierdzeniu system uzupełnia brakujący język kontaktu. Istniejąca wartość pozostaje bez zmian, chyba że powiązane pole formularza przekaże nową wartość. Strona ustawień zapisuje zmiany dopiero po wybraniu przycisku **Zapisz ustawienia**. W sekcji **Kontakty** przy zmianach zgody przez formularz publiczny widać język, w którym podjęto decyzję.
+Wiadomość z potwierdzeniem, strona weryfikacji i wynik są wyświetlane w języku wybranym przy zapisie. Ten język jest też podany w nagłówku `Content-Language` wiadomości. Po potwierdzeniu system uzupełnia brakujący język kontaktu. Istniejąca wartość pozostaje bez zmian, chyba że powiązane pole formularza przekaże nową wartość. Strona ustawień zapisuje zmiany dopiero po wybraniu przycisku **Zapisz ustawienia**. W sekcji **Kontakty** przy zmianach zgody przez formularz publiczny widać język, w którym podjęto decyzję.
 
 ## Rezygnacja z wiadomości marketingowych
 

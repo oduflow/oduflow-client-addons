@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=727cc07b0007 lang=pl -->
+<!-- i18n source=admin_guide.md sha=ce829afd6378 lang=pl -->
 # Administracja pocztą e-mail
 
 Zainstaluj moduł w Odoo 20. Przydziel operatorom Customer Marketing. Osobnemu kontu usługi nadaj Customer Delivery Service i wystaw klucz RPC o odpowiednim zakresie i terminie ważności. Ustaw publiczny adres HTTPS usługi w Email service. Wszystkie odnośniki modułu przeznaczone dla odbiorców korzystają z tego adresu. Proces odczytuje klucz z zamontowanego pliku podczas uruchamiania. Aby go zmienić, zastąp plik, uruchom usługę ponownie i unieważnij poprzedni klucz.
@@ -243,7 +243,7 @@ Dla szablonu z domyślnym kluczem przekaż `"data": {"report_id": 598}` w zwykł
 
 Aktywuj w Odoo języki używane przez zespół. W sekcji **Usługa poczty → Wygląd formularzy publicznych** przetłumacz wspólny nagłówek i stopkę. Moduł zawiera angielskie, polskie i rosyjskie wersje elementów sterujących. Pozostałe aktywowane języki korzystają z katalogu tłumaczeń modułu. Jeśli brakuje tłumaczenia, pojawia się tekst angielski. W nowych linkach pozostaw parametr `lang` do wyboru języka.
 
-Najpierw zaktualizuj moduł, potem odpowiedni obraz usługi i zachowaj wolumen SQLite. Poczekaj około 30 sekund na odświeżenie katalogu formularzy. Przetestuj polski formularz z adresem w domenie `example.test`, potwierdź zapis w Mailpit i sprawdź stronę ustawień subskrypcji. Zmiana tytułu, wprowadzenia lub definicji pola może unieważnić oczekujące potwierdzenia w danym języku. Zmiana kolorów, logo, nagłówka lub stopki pozwala nadal korzystać z tych samych linków.
+Najpierw zaktualizuj moduł, potem odpowiedni obraz usługi i zachowaj wolumen SQLite. Poczekaj około 30 sekund na odświeżenie katalogu formularzy. Przetestuj polski formularz z adresem w domenie `example.test`. W Mailpit sprawdź, czy wartość nagłówka `Content-Language` jest zgodna z parametrem `lang` w linku do potwierdzenia zapisu. Otwórz link, potwierdź zapis i sprawdź stronę ustawień subskrypcji. Zmiana tytułu, wprowadzenia lub definicji pola może unieważnić oczekujące potwierdzenia w danym języku. Zmiana kolorów, logo, nagłówka lub stopki pozwala nadal korzystać z tych samych linków.
 
 ## Rezygnacja jednym kliknięciem
 

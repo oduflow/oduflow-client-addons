@@ -549,7 +549,7 @@ In **Signup forms**, save the form and use the language button on each field to 
 
 A link can select the language. Otherwise preferences use the contact’s `locale` when available, followed by browser languages and English. Anonymous signup starts with the browser language. Switching languages keeps typed answers and checkbox choices. It sends no email and saves no consent.
 
-The confirmation email, review and result use the language chosen at signup. Confirming fills a missing contact locale. An existing locale stays in place unless a mapped field explicitly supplies a new value. The preferences page saves changes only when the recipient chooses **Save preferences**. In **People**, public consent changes show the language used for that decision.
+The confirmation email, review and result use the language chosen at signup. The email also identifies this language in its `Content-Language` header. Confirming fills a missing contact locale. An existing locale stays in place unless a mapped field explicitly supplies a new value. The preferences page saves changes only when the recipient chooses **Save preferences**. In **People**, public consent changes show the language used for that decision.
 
 ## Unsubscribe from a marketing email
 

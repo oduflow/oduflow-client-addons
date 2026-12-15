@@ -1,6 +1,8 @@
 """Signup form refusals, rate limits and the confirmation mail loop."""
 
 import asyncio
+from email import policy
+from email.parser import BytesParser
 import hashlib
 import json
 from pathlib import Path
@@ -294,11 +296,13 @@ class ConfirmationMessageTest(unittest.TestCase):
         ])
         self.assertEqual(self.message("en").get_content().strip().split("\n\n")[0], "Shared header")
 
-    # BUG signup.py:361: the Content-Language header is set before set_content(),
-    # which clears every Content-* header, so the confirmation mail never carries it.
-    @unittest.expectedFailure
     def test_message_declares_its_language(self):
-        self.assertEqual(self.message("pl")["Content-Language"], "pl")
+        for language in ("en", "pl"):
+            with self.subTest(language=language):
+                raw = self.message(language).as_bytes(policy=policy.SMTP)
+                message = BytesParser(policy=policy.default).parsebytes(raw)
+                self.assertEqual(message.get_all("Content-Language"), [language])
+                self.assertIn(f"?lang={language}", message.get_content())
 
 
 class ConfirmationMailLoopTest(unittest.IsolatedAsyncioTestCase):
