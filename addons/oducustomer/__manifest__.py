@@ -20,7 +20,8 @@
             "oducustomer/static/src/people/*",
             "oducustomer/static/src/signup/*",
             "oducustomer/static/src/workflow/*",
-        ]
+        ],
+        "web.assets_unit_tests": ["oducustomer/static/tests/**/*"],
     },
     "application": True,
 }
