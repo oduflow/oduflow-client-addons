@@ -358,7 +358,6 @@ class SignupPages:
         msg["To"], msg["From"] = email, "campaigns@example.test"
         msg["Subject"] = copy["confirm"]
         msg["Message-ID"] = f"<signup-{digest}@example.test>"
-        msg["Content-Language"] = language
         lines = [
             appearance.get("header") or shared.get("header"),
             form["title"],
@@ -368,6 +367,8 @@ class SignupPages:
             appearance.get("footer") or shared.get("footer"),
         ]
         msg.set_content("\n\n".join(line for line in lines if line))
+        # set_content() clears existing Content-* headers.
+        msg["Content-Language"] = language
         return msg
 
     async def send_mail(self, host):

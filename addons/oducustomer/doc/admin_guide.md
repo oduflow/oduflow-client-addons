@@ -242,7 +242,7 @@ For a template using the default key, send `"data": {"report_id": 598}` with the
 
 Activate the languages your team edits in Odoo. Translate the shared header and footer under **Email service → Public form layout**. English, Polish and Russian controls ship with the module. Other activated languages use the module’s translation catalog and fall back to English for missing text. Reserve `lang` for language selection on new links.
 
-Upgrade the addon before the matching service image and keep the SQLite volume. Allow about 30 seconds for the form catalog to refresh. Check a Polish signup at an `example.test` address, confirm it through Mailpit and verify the preferences page. A changed title, introduction or field definition can invalidate pending confirmations for the affected language. Editing colors, logo, header or footer preserves them.
+Upgrade the addon before the matching service image and keep the SQLite volume. Allow about 30 seconds for the form catalog to refresh. Test a Polish signup with an `example.test` address. In Mailpit, check that the `Content-Language` header matches the `lang` parameter in the confirmation link. Follow the link to confirm signup and verify the preferences page. A changed title, introduction or field definition can invalidate pending confirmations for the affected language. Editing colors, logo, header or footer preserves them.
 
 ## One-click unsubscribe
 
