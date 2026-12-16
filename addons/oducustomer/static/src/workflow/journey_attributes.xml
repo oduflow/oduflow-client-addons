@@ -1,0 +1,10 @@
+<templates>
+    <t t-name="oducustomer.JourneyAttributes">
+        <dl class="row m-0">
+            <t t-foreach="this.rows" t-as="row" t-key="row.key">
+                <dt class="col-4 py-1 text-break" t-out="row.key"/>
+                <dd class="col-8 mb-0 py-1 text-break" style="white-space: pre-wrap" t-out="row.value"/>
+            </t>
+        </dl>
+    </t>
+</templates>

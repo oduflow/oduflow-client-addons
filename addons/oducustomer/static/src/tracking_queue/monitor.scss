@@ -1,0 +1,8 @@
+.o_oc_queue_monitor {
+    table { font-variant-numeric: tabular-nums; }
+    th, td { padding: .6rem .5rem; }
+    thead th { font-weight: 500; }
+    @media (max-width: 575px) {
+        th, td { padding: .4rem .2rem; }
+    }
+}

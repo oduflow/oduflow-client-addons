@@ -1,0 +1,30 @@
+<templates xml:space="preserve">
+    <t t-name="oducustomer.FormPreview">
+        <div class="d-flex align-items-end justify-content-between gap-2 flex-wrap mb-2">
+            <label class="m-0"><span class="d-block mb-1 text-muted">Preview language</span>
+                <select class="form-select" t-on-change="this.changeLanguage">
+                    <option t-foreach="this.codes" t-as="code" t-key="code" t-att-value="code"
+                        t-att-selected="code === this.tag" t-out="this.locales[code].name"/>
+                </select>
+            </label>
+            <CopyButton t-if="this.link" copyText="this.copyText" successText="this.successText"
+                content="this.link" className="'btn btn-secondary'"/>
+        </div>
+        <div class="o_oc_form_preview rounded border bg-light p-3" t-att-lang="this.tag">
+            <div class="bg-white text-dark border rounded p-4" style="overflow-wrap:anywhere">
+                <header class="border-bottom pb-2 mb-3 fw-semibold" style="white-space:pre-line" t-if="this.form.service_logo_url or this.header">
+                    <img t-if="this.form.service_logo_url" t-att-src="this.form.service_logo_url" alt="" class="d-block mb-2" style="max-width:100%;max-height:3.5rem"/>
+                    <t t-if="this.header" t-out="this.header"/>
+                </header>
+                <h3 t-out="this.live ? this.form.name : this.preview.title"/><p class="mb-3" style="white-space:pre-line" t-out="this.live ? this.form.description : this.preview.description"/>
+                <div t-out="this.preview.email"/><div class="rounded py-1 px-2 mb-2" t-att-style="this.inputStyle">contact@example.test</div>
+                <t t-foreach="this.form.field_ids.records" t-as="line" t-key="line.id"><div t-if="!line.data.url_parameter">
+                    <div t-out="this.fieldLabel(line.data)"/><div class="rounded py-1 px-2 mb-2" t-att-style="this.inputStyle">&#160;</div>
+                </div></t>
+                <div class="small my-2"><input type="checkbox" disabled="disabled"/> <t t-out="this.preview.consent"/></div>
+                <span class="d-inline-block rounded px-3 py-2 fw-semibold" t-att-style="this.buttonStyle" t-out="this.preview.send"/>
+                <footer class="border-top pt-2 mt-3 small" style="white-space:pre-line" t-if="this.footer" t-out="this.footer"/>
+            </div>
+        </div>
+    </t>
+</templates>

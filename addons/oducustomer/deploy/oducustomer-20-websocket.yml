@@ -1,0 +1,12 @@
+# Odoo 20 prefork serves browser WebSockets on its evented port.
+http:
+  routers:
+    oducustomer-20-websocket:
+      entryPoints: [web]
+      rule: 'Host(`oducustomer-20.oduflow.io`) && Path(`/websocket`)'
+      service: oducustomer-20-evented
+  services:
+    oducustomer-20-evented:
+      loadBalancer:
+        servers:
+          - url: http://oduflow-1-oducustomer-20-odoo:8072

@@ -1,0 +1,1001 @@
+<odoo>
+    <record id="view_exit_journey_list" model="ir.ui.view">
+        <field name="name">Journeys by exit reason</field>
+        <field name="model">oducustomer.journey</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" default_order="ended_at desc, id desc" action="action_path" type="object">
+                <field name="profile_id" string="Contact"/>
+                <field name="segment_entry_number" column_invisible="not context.get('show_entry_number')"/>
+                <field name="entry_event_ref" column_invisible="not context.get('show_entry_event')"/>
+                <field name="entry_date" string="Trigger date" column_invisible="not context.get('show_entry_date')"/>
+                <field name="create_date" string="Enrolled at"/><field name="ended_at" string="Exited at"/>
+                <button name="action_path" type="object" string="View path"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_exit_contact_list" model="ir.ui.view">
+        <field name="name">Contacts who exited at a workflow step</field>
+        <field name="model">oducustomer.exit.contact</field>
+        <field name="arch" type="xml">
+            <list js_class="oducustomer_exit_contacts" create="0" edit="0" delete="0" action="action_open_contact" type="object">
+                <field name="profile_id"/><field name="reason_names"/><field name="exits"/><field name="last_exit"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_branch_contact_list" model="ir.ui.view">
+        <field name="name">Branch contacts</field>
+        <field name="model">oducustomer.branch.contact</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" action="action_open_contact" type="object">
+                <field name="profile_id"/>
+                <field name="passages"/>
+                <field name="first_passed"/>
+                <field name="last_passed"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_waiting_contact_list" model="ir.ui.view">
+        <field name="name">Waiting contacts</field>
+        <field name="model">oducustomer.waiting.contact</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" action="action_open_contact" type="object">
+                <field name="profile_id"/>
+                <field name="next_check"/>
+                <field name="deadline" optional="show"/>
+                <field name="enrollments"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_campaign_list" model="ir.ui.view">
+        <field name="name">Customer campaign list</field>
+        <field name="model">oducustomer.campaign</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name" />
+                <field name="segment_id" />
+                <field name="starts_at" />
+                <field name="state" />
+                <field name="participant_count" />
+                <field name="accepted_count" />
+                <field name="opened_count"/>
+                <field name="clicked_count"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_campaign_form" model="ir.ui.view">
+        <field name="name">Customer campaign form</field>
+        <field name="model">oducustomer.campaign</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_schedule" type="object" string="Schedule" class="btn-primary" invisible="state != 'draft'" />
+                    <button name="action_designer" type="object" string="Workflow designer" class="btn-secondary"/>
+                    <field name="state" widget="statusbar" />
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="state != 'draft'" placeholder="Campaign name" />
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Audience">
+                                <field name="track_engagement" readonly="state != 'draft'"/>
+                            <field name="segment_id" readonly="state != 'draft'" invisible="trigger == 'form'" required="trigger != 'form'"/>
+                            <field name="signup_form_id" readonly="state != 'draft'" invisible="trigger != 'form'" required="trigger == 'form'"/>
+                            <field name="topic_id" readonly="state != 'draft'" />
+                        </group>
+                        <group string="Schedule">
+                            <field name="starts_at" readonly="state != 'draft'" />
+                            <field name="trigger" readonly="state != 'draft'" />
+                            <field name="trigger_event" readonly="state != 'draft'" invisible="trigger != 'event'" />
+                            <field name="segment_frequency" invisible="trigger != 'segment'" readonly="state != 'draft'"/>
+                            <label for="segment_reentry_days" invisible="trigger != 'segment' or segment_frequency != 'each_entry'"/>
+                            <div class="o_row" invisible="trigger != 'segment' or segment_frequency != 'each_entry'">
+                                <field name="segment_reentry_days" class="oe_inline" readonly="state != 'draft'"/>
+                                <span>days</span><span class="text-muted" invisible="segment_reentry_days">No minimum</span>
+                            </div>
+                            <field name="exit_on_segment_leave" invisible="trigger != 'segment'" readonly="state != 'draft'"/>
+                            <field name="event_frequency" invisible="trigger != 'event'" readonly="state != 'draft'"/>
+                            <label for="trace_until" string="Trace campaign"/>
+                            <div class="d-flex flex-column align-items-start gap-1">
+                                <field name="trace_enabled" invisible="1"/>
+                                <field name="trace_until" widget="oducustomer_trace_status" readonly="1"/>
+                                <div class="btn-group btn-group-sm" role="group" aria-label="Trace controls">
+                                    <button name="action_trace_30_minutes" type="object" string="30 min" class="btn btn-outline-secondary" title="Start or renew a 30-minute trace"/>
+                                    <button name="action_trace_continuously" type="object" string="Continuous" class="btn btn-outline-secondary"/>
+                                    <button name="action_stop_trace" type="object" string="Stop" class="btn btn-outline-secondary"/>
+                                </div>
+                            </div>
+                            <field name="goal_event" readonly="state != 'draft'" />
+                        </group>
+                    </group>
+                    <group string="Contact attribute date" invisible="trigger != 'date'">
+                        <group>
+                            <field name="date_attribute" placeholder="subscription_ends_on" readonly="state != 'draft'" required="trigger == 'date'"/>
+                            <field name="date_frequency" readonly="state != 'draft'"/>
+                            <field name="date_zone" readonly="state != 'draft'" required="trigger == 'date'"/>
+                        </group>
+                        <group>
+                            <field name="date_relation" readonly="state != 'draft'" required="trigger == 'date'"/>
+                            <field name="date_days" readonly="state != 'draft'" invisible="date_relation == 'on'"/>
+                        </group>
+                        <div colspan="2" class="text-muted">Use a contact attribute in YYYY-MM-DD format. Entry frequency applies to the date stored on the contact.</div>
+                    </group>
+                    <notebook>
+                        <page string="Workflow">
+                            <field name="step_ids" readonly="state != 'draft'" invisible="state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle" />
+                                    <field name="kind" />
+                                    <field name="template_id" readonly="kind != 'email'" required="kind == 'email'" />
+                                    <field name="alternate_id" readonly="kind != 'email'" />
+                                    <field name="b_share" string="B %" readonly="not alternate_id" optional="show"/>
+                                    <field name="min_minutes" readonly="kind != 'wait'" string="Min (min)" />
+                                    <field name="max_minutes" readonly="kind != 'wait'" string="Max (min)" />
+                                    <field name="condition_event" optional="hide" />
+                                </list>
+                            </field>
+                            <field name="step_ids" mode="kanban" readonly="1" invisible="state == 'draft'">
+                                <kanban create="0" edit="0" delete="0">
+                                    <templates>
+                                        <t t-name="card">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <i class="oi text-primary" t-att-data-icon="record.kind.raw_value == 'email' ? 'mail' : 'schedule'" />
+                                                <strong>
+                                                    <field name="kind" />
+                                                </strong>
+                                            </div>
+                                            <div class="mt-2">
+                                                <field name="summary" />
+                                            </div>
+                                            <small t-if="record.kind.raw_value == 'branch'">Yes · <field name="yes_id"/> / No · <field name="no_id"/></small>
+                                            <small t-if="record.alternate_id.raw_value">Variant B · <field name="alternate_id"/> (<field name="b_share"/>%)</small>
+                                            <small t-if="record.condition_event.raw_value">After <field name="condition_event" />
+                                            </small>
+                                        </t>
+                                    </templates>
+                                </kanban>
+                            </field>
+                        </page>
+                        <page string="Deliveries">
+                            <field name="delivery_ids" readonly="1" />
+                        </page>
+                        <page string="Path experiments" invisible="not path_result_ids">
+                            <field name="has_automatic_experiments" invisible="1"/><field name="path_result_ids" readonly="1"><list create="0" delete="0" open_form_view="0">
+                                <field name="step_id"/><field name="name" decoration-success="is_winner" decoration-bf="is_winner"/><field name="is_control"/>
+                                <field name="success_event" optional="hide"/><field name="attribution_days" optional="hide"/>
+                                <field name="share" optional="hide"/><field name="participants"/><field name="converted"/>
+                                <field name="pending"/><field name="rate" digits="[7,2]" invisible="not participants"/><field name="difference"/>
+                                <field name="has_winner" column_invisible="1"/>
+                                <field name="rollout"/><field name="outside_sample" optional="hide"/>
+                                <field name="matures_at" optional="hide"/>
+                                <field name="auto_state" column_invisible="not parent.has_automatic_experiments" widget="badge" invisible="not auto_state" decoration-success="auto_state == 'winner'" decoration-warning="auto_state == 'none'"/>
+                                <button name="action_decision_details" type="object" string="Details" title="Decision details" column_invisible="not parent.has_automatic_experiments" invisible="not auto_state"/>
+                                <field name="winner_uid" optional="hide"/><field name="winner_at" optional="hide"/>
+                                <field name="is_winner" widget="boolean" invisible="not is_winner"/>
+                                <button name="action_choose_winner" type="object" string="Choose winner" icon="fa-trophy"
+                                    invisible="has_winner or auto_state in ['measuring','collecting']" confirm="Send every new participant who reaches this experiment to this path? Earlier participants keep their assignments. This choice is final."/>
+                            </list></field>
+                        </page>
+                        <page string="A/B results" invisible="not arm_ids">
+                            <field name="arm_ids" readonly="1"><list create="0" delete="0">
+                                <field name="position"/><field name="variant"/><field name="name"/><field name="share"/>
+                                <field name="assigned"/><field name="accepted"/><field name="opened"/><field name="clicked"/>
+                                <field name="open_rate"/><field name="click_rate"/>
+                            </list></field>
+                        </page>
+                        <page string="API requests" invisible="trigger != 'api'">
+                            <field name="send_request_ids" readonly="1"><list>
+                                <field name="request_key"/><field name="profile_id"/><field name="enrolled"/><field name="create_date"/>
+                            </list></field>
+                        </page>
+                        <page string="Entry filter" invisible="trigger != 'event'">
+                            <group string="Trigger event data">
+                                <field name="entry_match" readonly="state != 'draft'"/>
+                            </group>
+                            <p class="text-muted">Leave the list empty to accept every event with the configured name.</p>
+                            <field name="entry_rule_ids" readonly="state != 'draft'" nolabel="1" context="{'default_source': 'entry'}">
+                                <list editable="bottom">
+                                    <field name="group_no"/>
+                                    <field name="key" string="Event property" required="1" placeholder="e.g. plan"/>
+                                    <field name="comparison"/>
+                                    <field name="value" required="comparison != 'exists'" readonly="comparison == 'exists'"/>
+                                    <field name="upper_value" invisible="comparison != 'between'" required="comparison == 'between'"/>
+                                    <field name="negate"/>
+                                    <field name="source" column_invisible="1" force_save="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Participants">
+                            <field name="journey_ids" readonly="1">
+                                <list>
+                                    <field name="profile_id" />
+                                    <field name="segment_entry_number" column_invisible="parent.trigger != 'segment' or parent.segment_frequency != 'each_entry'"/>
+                                    <field name="segment_entered_at" column_invisible="parent.trigger != 'segment' or parent.segment_frequency != 'each_entry'"/>
+                                    <field name="entry_event_ref" column_invisible="parent.trigger != 'event'" />
+                                    <field name="entry_date" string="Trigger date" column_invisible="parent.trigger != 'date' or parent.date_frequency != 'each_date'"/>
+                                    <field name="position" optional="hide"/>
+                                    <field name="due" />
+                                    <field name="state" />
+                                    <button name="action_path" type="object" string="View path"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_workflow_copy" model="ir.ui.view">
+        <field name="name">Copy workflow steps</field>
+        <field name="model">oducustomer.workflow.copy</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="source_id" force_save="1"/>
+                    <field name="target_id" domain="[('state','=','draft'),('id','!=',source_id)]" options="{'no_create':True}"/>
+                    <field name="step_ids" widget="many2many_tags" force_save="1"/>
+                </group>
+                <p class="text-muted">Steps are appended in source order. A draft ending with an automatic next step will continue into the copy.</p>
+                <group invisible="not review" string="Connections to review">
+                    <field name="review" nolabel="1" colspan="2"/>
+                </group>
+                <footer>
+                    <button name="action_copy" type="object" string="Copy to draft" class="btn-primary"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="view_query_preview" model="ir.ui.view">
+        <field name="name">Workflow object query preview</field>
+        <field name="model">oducustomer.query.preview</field>
+        <field name="arch" type="xml">
+            <form>
+                <field name="step_id" invisible="1"/>
+                <group string="Preview data">
+                    <field name="profile_id" options="{'no_create':True}"/>
+                    <field name="entry_event_id" string="Sample trigger event" invisible="not context.get('use_order_event')" readonly="not profile_id"
+                           domain="[('profile_id','=',profile_id)]" context="{'query_order_event':True}"
+                           options="{'no_create':True,'no_open':True}"/>
+                </group>
+                <group string="Matching records" invisible="not profile_id"><field name="table" nolabel="1" colspan="2"/></group>
+                <group string="Saved value" invisible="not profile_id"><field name="result" nolabel="1" colspan="2"/></group>
+                <footer><button string="Close" special="cancel" class="btn-secondary"/></footer>
+            </form>
+        </field>
+    </record>
+    <record id="view_workflow_step_form" model="ir.ui.view">
+        <field name="name">Workflow step</field><field name="model">oducustomer.step</field>
+        <field name="arch" type="xml">
+            <form><sheet>
+                <field name="campaign_id" invisible="1"/>
+                <field name="earlier_email_ids" invisible="1"/>
+                <div class="oe_title"><h1><field name="label" placeholder="Step name"/></h1></div>
+                <group><group string="Step"><field name="kind"/><field name="sequence" string="Sort order"/></group>
+                    <group string="Email" invisible="kind != 'email'">
+                        <field name="template_id" required="kind == 'email'"/><field name="alternate_id"/><field name="b_share" invisible="not alternate_id"/>
+                    </group>
+                    <group string="Lookup" invisible="kind != 'collection'">
+                        <field name="collection_id" required="kind == 'collection'" options="{'no_quick_create':True}"/>
+                        <field name="collection_filter"/>
+                        <field name="collection_match" invisible="collection_filter == 'all'" required="kind == 'collection' and collection_filter != 'all'"/>
+                    </group>
+                    <group string="Related objects" invisible="kind != 'query'">
+                        <field name="query_source" required="kind == 'query'"/>
+                        <field name="query_available" invisible="1"/>
+                        <p colspan="2" class="text-warning" invisible="query_available">Install the Odoo Sales app to query sales orders.</p>
+                        <field name="query_event" invisible="query_source != 'event'" placeholder="All event names"/>
+                        <field name="query_sale_state" invisible="query_source != 'sale'"/>
+                        <field name="query_sale_number_key" invisible="query_source != 'sale'" placeholder="e.g. order_number (optional)"/>
+                        <field name="query_order" invisible="query_source == 'partner' or (query_source == 'sale' and query_sale_number_key)"/>
+                    </group>
+                    <group string="Batch Update" invisible="kind != 'batch'">
+                        <field name="batch_segment_id" required="kind == 'batch'" options="{'no_create':True}"/>
+                        <field name="batch_action" widget="radio"/>
+                    </group>
+                    <group string="Profile identity" invisible="kind != 'person'">
+                        <field name="person_target"/>
+                        <field name="person_key" invisible="person_target == 'current'" required="kind == 'person' and person_target != 'current'"/>
+                        <field name="person_email_source" invisible="person_target == 'current'"/>
+                        <field name="person_email" invisible="person_target == 'current' or person_email_source == 'none'" required="kind == 'person' and person_target != 'current' and person_email_source != 'none'"/>
+                    </group>
+                    <group string="Segment membership" invisible="kind != 'segment_update'">
+                        <field name="target_segment_id" domain="[('kind','=','manual')]" options="{'no_create':True}" required="kind == 'segment_update'"/>
+                        <field name="membership_action" widget="radio"/>
+                    </group>
+                    <group string="Profile event" invisible="kind != 'send_event' and not (kind == 'batch' and batch_action == 'event')">
+                        <field name="emitted_name" required="kind == 'send_event' or (kind == 'batch' and batch_action == 'event')" placeholder="e.g. workshop_requested"/>
+                        <field name="event_profile_id" invisible="kind == 'batch'" placeholder="Current participant" options="{'no_create':True}"/>
+                    </group>
+                    <group string="Wait duration" invisible="kind != 'wait'">
+                        <field name="min_minutes"/><field name="max_minutes"/>
+                    </group>
+                    <group string="Decision" invisible="kind != 'branch' or rule_ids">
+                        <field name="predicate" string="Condition"/><field name="branch_event" required="kind == 'branch' and not rule_ids and predicate == 'event'" invisible="predicate != 'event'"/>
+                    </group>
+                </group>
+                <group invisible="kind != 'until'">
+                    <group string="Waiting period"><field name="wait_mode" widget="radio"/><field name="timeout_minutes"/></group>
+                    <group string="Timeout path"><field name="no_id" string="Destination" placeholder="Finish"
+                        domain="[('campaign_id','=',campaign_id),('id','!=',id)]" options="{'no_create':True}"/></group>
+                </group>
+                <group string="Calendar window" invisible="kind != 'window'">
+                    <group>
+                        <field name="window_zone_source" widget="radio"/>
+                        <field name="window_zone" invisible="window_zone_source == 'contact'" required="kind == 'window'"/>
+                        <field name="window_zone" string="Fallback time zone" invisible="window_zone_source != 'contact'" required="kind == 'window'"/>
+                        <div colspan="2" class="text-muted" invisible="window_zone_source != 'contact'">Set the contact’s timezone attribute to a zone such as Europe/Chisinau. Missing or invalid values use the fallback.</div>
+                        <field name="window_start" placeholder="09:00"/><field name="window_end" placeholder="17:00"/>
+                    </group>
+                    <group string="Start days" col="4"><field name="mon"/><field name="tue"/><field name="wed"/><field name="thu"/><field name="fri"/><field name="sat"/><field name="sun"/></group>
+                </group>
+                <button name="action_preview_window" invisible="kind != 'window'" type="object"
+                    string="Preview for a contact" icon="fa-clock-o" class="btn btn-secondary mb-3"/>
+                <group invisible="kind != 'split'"><group string="Split criteria">
+                    <field name="split_source"/><div colspan="2" class="text-muted" invisible="split_source != 'signup'">Use the attribute key mapped to a hidden URL parameter on the signup form.</div><field name="split_key" invisible="split_source == 'segment'"/>
+                </group><group string="Fallback"><field name="no_id" string="All others" placeholder="Finish"
+                    domain="[('campaign_id','=',campaign_id),('id','!=',id)]" options="{'no_create':True}"/></group></group>
+                <group string="Success metric" invisible="kind != 'experiment'"><group>
+                    <field name="success_event" placeholder="e.g. trial_activated"/></group>
+                    <group><field name="attribution_days"/></group></group>
+                <group string="Winner selection" invisible="kind != 'experiment'">
+                    <group><field name="winner_mode" widget="radio" options="{'horizontal':True}"/></group>
+                    <group invisible="winner_mode != 'auto'"><field name="enrollment_end"/><field name="minimum_profiles"/></group>
+                </group>
+                <group string="Cohort assignment" invisible="kind != 'cohort'"><field name="sticky_cohort"/></group>
+                <notebook><page string="Collection result" invisible="kind != 'collection'">
+                    <group><group string="Matching items"><field name="query_mode"/>
+                        <field name="collection_column" invisible="query_mode != 'first'"/>
+                        <field name="query_limit" invisible="query_mode != 'rows'"/></group>
+                        <group string="Save to contact and journey"><field name="query_key" string="Attribute key" required="kind == 'collection'" placeholder="e.g. accessory"/>
+                        <div colspan="2" class="text-muted" invisible="query_mode != 'rows'">Append _names to the attribute key to insert the matching item names in an email.</div>
+                        <div colspan="2"><button type="object" name="action_preview_query" string="Preview collection" class="btn btn-secondary"/></div></group></group>
+                </page><page string="Query result" invisible="kind != 'query'">
+                    <group><group string="Fields and records">
+                        <field name="query_mode" required="kind == 'query'"/>
+                        <field name="query_field_ids" widget="many2many_tags" domain="[('source','=',query_source)]" options="{'no_create':True}"/>
+                        <field name="query_limit" invisible="query_mode != 'rows'"/>
+                    </group><group string="Save to journey">
+                        <field name="query_key" required="kind == 'query'" placeholder="e.g. latest_order_total"/>
+                        <field name="query_can_include_currency" invisible="1"/>
+                        <field name="query_include_lines" invisible="not query_can_include_currency"/>
+                        <field name="query_include_currency" invisible="not query_can_include_currency or query_include_lines"/>
+                        <button type="object" name="action_preview_query" string="Preview for a contact" class="btn btn-secondary" invisible="not query_available"/>
+                    </group></group>
+                </page><page string="Wait paths" invisible="kind != 'until' or wait_mode != 'paths'">
+                    <p class="text-muted">When several paths match, the first one in this list wins. Drag paths to change their priority.</p>
+                    <field name="route_ids" nolabel="1" context="{'wait_earlier_ids': earlier_email_ids, 'wait_campaign_id': campaign_id, 'wait_step_id': id}">
+                        <list><field name="sequence" widget="handle"/><field name="name" string="Path"/>
+                            <field name="condition_summary" string="When"/><field name="target_id" placeholder="Finish"/></list>
+                        <form><sheet><div class="oe_title"><h1><field name="name" placeholder="Path name"/></h1></div>
+                            <group><group string="Wait for"><field name="wait_kind" widget="radio"/>
+                                <field name="match_mode" invisible="wait_kind != 'conditions'"/></group><group string="Path">
+                                <field name="target_id" placeholder="Finish" options="{'no_create':True}"
+                                    domain="[('campaign_id','=',context.get('wait_campaign_id')),('id','!=',context.get('wait_step_id'))]"/></group></group>
+                            <group string="Timer" invisible="wait_kind != 'elapsed'">
+                                <field name="elapsed_minutes"/>
+                            </group>
+                            <group string="Event timing" invisible="wait_kind != 'event_time'">
+                                <group><field name="time_key" placeholder="e.g. starts_at" required="wait_kind == 'event_time'"/>
+                                    <field name="time_direction"/></group>
+                                <group><field name="time_minutes" invisible="time_direction == 'at'"/></group>
+                            </group>
+                            <p class="text-muted" invisible="wait_kind != 'event_time'">Use a timestamp from the triggering event with a time zone, such as 2026-12-07T18:00:00+02:00. If it is missing or invalid, other paths and the timeout still apply.</p>
+                            <field name="rule_ids" nolabel="1" invisible="wait_kind != 'conditions'"><list><field name="group_no"/><field name="source"/><field name="description" string="Test"/></list>
+                            <form><sheet><group><group string="Condition"><field name="group_no"/><field name="source"/><field name="negate"/></group>
+                        <group string="Test">
+                            <div colspan="2" class="text-muted" invisible="source != 'signup'">Use the attribute key mapped to a hidden URL parameter on the signup form.</div><field name="key" invisible="source in ['segment','message']" required="source not in ['segment','message']"/>
+                            <field name="comparison" invisible="source not in ['profile','journey','entry','signup']"/>
+                            <field name="value" invisible="source not in ['profile','journey','entry','signup'] or comparison == 'exists'" required="source in ['profile','journey','entry','signup'] and comparison != 'exists'"/>
+                            <field name="upper_value" invisible="source not in ['profile','journey','entry','signup'] or comparison != 'between'" required="source in ['profile','journey','entry','signup'] and comparison == 'between'"/>
+                            <field name="segment_id" options="{'no_create':True}" invisible="source != 'segment'" required="source == 'segment'"/>
+                            <field name="message_id" domain="[('id','in',context.get('wait_earlier_ids', []))]" options="{'no_create':True}" invisible="source != 'message'" required="source == 'message'"/>
+                            <field name="metric" invisible="source != 'message'"/>
+                            <field name="click_options" invisible="1"/>
+                            <field name="click_destination" widget="oc_click_destination" invisible="source != 'message' or metric != 'click'"/>
+                        </group></group></sheet></form></field>
+                        </sheet></form>
+                    </field>
+                </page><page string="Event properties" invisible="kind != 'send_event' and not (kind == 'batch' and batch_action == 'event')">
+                    <div class="d-flex align-items-center flex-wrap gap-3 mb-2">
+                        <field name="event_data_mode" widget="radio" options="{'horizontal':True}" class="mb-0"/>
+                        <button name="action_preview_event" invisible="kind == 'batch'" string="Preview event" type="object" class="btn btn-secondary ms-auto"/>
+                    </div>
+                    <field name="assignment_ids" nolabel="1" invisible="event_data_mode != 'fields'"><list editable="bottom">
+                        <field name="key" string="Property" placeholder="e.g. interest"/>
+                        <field name="source"/><field name="value" required="1"/>
+                    </list></field>
+                    <field name="event_json" nolabel="1" class="font-monospace" placeholder='{"interest": "workshop"}' invisible="event_data_mode != 'json'"/>
+                </page><page string="Attributes" invisible="kind != 'set_attributes'">
+                    <field name="assignment_ids" nolabel="1"><list editable="bottom">
+                        <field name="key" placeholder="e.g. interest"/>
+                        <field name="source"/>
+                        <field name="value" required="1" placeholder="e.g. workshop"/>
+                    </list></field>
+                </page><page string="Profile attributes" invisible="kind != 'person' and not (kind == 'batch' and batch_action == 'attributes')">
+                    <field name="assignment_ids" nolabel="1"><list editable="bottom">
+                        <field name="key" string="Attribute" placeholder="e.g. plan"/>
+                        <field name="remove" string="Remove"/>
+                        <field name="source" readonly="remove"/>
+                        <field name="value" required="not remove" readonly="remove"/>
+                    </list></field>
+                </page><page string="Sending" invisible="kind != 'email'">
+                    <group>
+                        <group string="Delivery settings"><field name="send_mode"/><field name="email_topic_id" placeholder="Use campaign consent" options="{'no_create':True}"/></group>
+                        <group string="Frequency limit" invisible="send_mode == 'suppress'"><field name="frequency_count"/><field name="frequency_hours" invisible="not frequency_count"/></group>
+                    </group>
+                    <group string="Send time" invisible="send_mode != 'auto'">
+                        <group><field name="recommended_send_time" widget="boolean_toggle"/>
+                            <field name="fallback_send_hour" invisible="not recommended_send_time"/></group>
+                        <group invisible="not recommended_send_time">
+                            <div colspan="2" class="text-muted">After clicks on three emails, use the contact’s most frequent local click hour.</div>
+                            <div colspan="2"><button name="action_preview_send_time" type="object" string="Preview send time" icon="fa-clock-o" class="btn btn-link px-0"/></div>
+                        </group>
+                    </group>
+                </page><page string="Tracking" invisible="kind != 'email'">
+                    <field name="campaign_tracking" invisible="1"/>
+                    <group string="Conversion goal">
+                        <group><field name="conversion_event" placeholder="e.g. purchase"/>
+                            <div colspan="2" class="text-muted">Credit the last eligible email in this campaign when the contact records this event.</div>
+                        </group><group invisible="not conversion_event">
+                            <field name="conversion_window"/><field name="conversion_unit"/>
+                        </group>
+                    </group>
+                    <group string="Email engagement" invisible="not campaign_tracking">
+                        <group><field name="track_opens" widget="boolean_toggle"/>
+                            <div colspan="2" class="text-muted">Add a tracking pixel to record opens.</div></group>
+                        <group><field name="track_clicks" widget="boolean_toggle"/>
+                            <div colspan="2" class="text-muted">Use tracking links to record clicks.</div></group>
+                    </group>
+                    <p class="text-muted" invisible="campaign_tracking">Tracking is off for this campaign. Enable Track opens and clicks in the campaign to configure this email.</p>
+                </page><page string="Paths" invisible="kind not in ['split','cohort','experiment']">
+                    <button name="action_distribute_evenly" type="object" string="Distribute evenly" class="btn btn-secondary mb-2"
+                        invisible="kind not in ['cohort','experiment']"/>
+                    <field name="route_ids" nolabel="1"><list editable="bottom">
+                        <field name="sequence" widget="handle"/>
+                        <field name="name" string="Path name"/>
+                        <field name="comparison" column_invisible="parent.kind != 'split' or parent.split_source == 'segment'"/>
+                        <field name="value" readonly="comparison == 'exists'" column_invisible="parent.kind != 'split' or parent.split_source == 'segment'"/>
+                        <field name="upper_value" invisible="comparison != 'between'" required="parent.kind == 'split' and parent.split_source != 'segment' and comparison == 'between'" column_invisible="parent.kind != 'split' or parent.split_source == 'segment'"/>
+                        <field name="segment_id" column_invisible="parent.kind != 'split' or parent.split_source != 'segment'" options="{'no_create':True}"/>
+                        <field name="is_control" column_invisible="parent.kind != 'experiment'"/>
+                        <field name="share" column_invisible="parent.kind not in ['cohort','experiment']" sum="Total"/>
+                        <field name="target_id" placeholder="Finish" force_save="1" readonly="parent.kind == 'experiment' and is_control" domain="[('campaign_id','=',parent.campaign_id),('id','!=',parent.id)]" options="{'no_create':True}"/>
+                    </list></field>
+                </page><page string="Conditions" invisible="kind in ['split','cohort','experiment'] or (kind == 'until' and wait_mode == 'paths')">
+                    <group><field name="match_mode" string="Match"/></group>
+                    <field name="rule_ids" nolabel="1"><list>
+                        <field name="group_no"/><field name="source"/><field name="description" string="Test"/><field name="negate" column_invisible="True"/>
+                    </list>
+                    <form><sheet><group><group string="Condition"><field name="group_no"/><field name="source"/><field name="negate"/></group>
+                        <group string="Test">
+                            <div colspan="2" class="text-muted" invisible="source != 'signup'">Use the attribute key mapped to a hidden URL parameter on the signup form.</div><field name="key" invisible="source in ['segment','message']" required="source not in ['segment','message']"/>
+                            <field name="comparison" invisible="source not in ['profile','journey','entry','signup']"/>
+                            <field name="value" invisible="source not in ['profile','journey','entry','signup'] or comparison == 'exists'" required="source in ['profile','journey','entry','signup'] and comparison != 'exists'"/>
+                            <field name="upper_value" invisible="source not in ['profile','journey','entry','signup'] or comparison != 'between'" required="source in ['profile','journey','entry','signup'] and comparison == 'between'"/>
+                            <field name="segment_id" options="{'no_create':True}" invisible="source != 'segment'" required="source == 'segment'"/>
+                            <field name="message_id" domain="[('id','in',parent.earlier_email_ids)]" options="{'no_create':True}" invisible="source != 'message'" required="source == 'message'"/>
+                            <field name="metric" invisible="source != 'message'"/>
+                            <field name="click_options" invisible="1"/>
+                            <field name="click_destination" widget="oc_click_destination" invisible="source != 'message' or metric != 'click'"/>
+                        </group></group></sheet></form></field>
+                </page></notebook>
+                <group string="Transitions" invisible="kind in ['split','cohort','experiment'] or (kind == 'until' and wait_mode == 'paths')">
+                    <field name="yes_id" placeholder="Finish" domain="[('campaign_id','=',campaign_id),('id','!=',id)]" options="{'no_create':True}" invisible="kind != 'branch'"/>
+                    <field name="no_id" placeholder="Finish" domain="[('campaign_id','=',campaign_id),('id','!=',id)]" options="{'no_create':True}" invisible="kind != 'branch'"/>
+                    <field name="query_branch" invisible="kind not in ['query','collection']"/>
+                    <field name="yes_id" string="On match" placeholder="Finish" domain="[('campaign_id','=',campaign_id),('id','!=',id)]" options="{'no_create':True}" invisible="kind != 'query' or not query_branch"/>
+                    <field name="no_id" string="On empty result" placeholder="Finish" domain="[('campaign_id','=',campaign_id),('id','!=',id)]" options="{'no_create':True}" invisible="kind != 'query' or not query_branch"/>
+                    <field name="yes_id" string="Items found" placeholder="Finish" domain="[('campaign_id','=',campaign_id),('id','!=',id)]" options="{'no_create':True}" invisible="kind != 'collection' or not query_branch"/>
+                    <field name="no_id" string="Collection empty" placeholder="Finish" domain="[('campaign_id','=',campaign_id),('id','!=',id)]" options="{'no_create':True}" invisible="kind != 'collection' or not query_branch"/>
+                    <field name="condition_event" invisible="kind in ['branch','until']"/>
+                    <field name="finish_here" invisible="kind in ['branch','until'] or (kind in ['query','collection'] and query_branch)"/>
+                    <field name="next_id" placeholder="Following step in sort order" domain="[('campaign_id','=',campaign_id),('id','!=',id)]" options="{'no_create':True}" invisible="kind in ['branch','until'] or (kind in ['query','collection'] and query_branch) or finish_here"/>
+                    <field name="yes_id" string="Condition met" placeholder="Finish" domain="[('campaign_id','=',campaign_id),('id','!=',id)]" options="{'no_create':True}" invisible="kind != 'until'"/>
+                </group>
+            </sheet></form>
+        </field>
+    </record>
+    <record id="view_experiment_decision" model="ir.ui.view">
+        <field name="name">Experiment decision record</field><field name="model">oducustomer.step</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0"><sheet>
+            <div class="oe_title"><h1><field name="display_name"/></h1></div>
+            <group><group string="Decision rule"><field name="success_event"/><field name="minimum_profiles"/><field name="attribution_days"/></group>
+                <group string="Timing"><field name="enrollment_end"/><field name="check_after" string="Next evaluation" invisible="evaluated_at or not check_after"/><field name="evaluated_at" invisible="not evaluated_at"/></group></group>
+            <p>The highest conversion rate must exceed every other path’s rate by the margin for its sample size. The comparison uses a 5% family-wise error threshold.</p>
+            <group string="Result" invisible="not evaluated_at"><field name="winner_route_id" invisible="not winner_route_id"/><field name="decision_summary" nolabel="1" colspan="2"/></group>
+        </sheet><footer><button string="Close" special="cancel" class="btn-primary"/></footer></form></field>
+    </record>
+    <record id="view_send_time_preview" model="ir.ui.view">
+        <field name="name">Email send time preview</field><field name="model">oducustomer.send.time.preview</field>
+        <field name="arch" type="xml">
+            <form><sheet>
+                <field name="step_id" invisible="1"/><field name="window_ids" invisible="1"/>
+                <group><group string="If the contact reaches this step">
+                    <field name="profile_id" options="{'no_create':True,'no_open':True}"/><field name="arrival"/>
+                    <field name="window_id" invisible="not window_ids" domain="[('id','in',window_ids)]" options="{'no_create':True,'no_open':True}"/>
+                </group><group string="Recommended send time" invisible="not source">
+                    <field name="source"/><field name="sample_count"/><field name="hour"/><field name="zone"/><field name="local_due"/>
+                </group></group>
+            </sheet><footer><button string="Close" special="cancel" class="btn-primary"/></footer></form>
+        </field>
+    </record>
+    <record id="view_window_preview" model="ir.ui.view">
+        <field name="name">Contact time window preview</field><field name="model">oducustomer.window.preview</field>
+        <field name="arch" type="xml">
+            <form><sheet>
+                <field name="step_id" invisible="1"/>
+                <group string="If the contact reaches this step">
+                    <field name="profile_id" placeholder="Choose a contact" options="{'no_create':True,'no_open':True}"/>
+                    <field name="arrival"/>
+                </group>
+                <group invisible="not status">
+                    <group string="Time zones">
+                        <field name="profile_zone" placeholder="Not set"/>
+                        <field name="used_zone"/><field name="source"/>
+                    </group>
+                    <group string="Expected passage">
+                        <field name="status"/><field name="local_time"/><field name="passes_at"/>
+                    </group>
+                </group>
+            </sheet><footer><button string="Close" special="cancel" class="btn-primary"/></footer></form>
+        </field>
+    </record>
+    <record id="view_workflow_event_preview" model="ir.ui.view">
+        <field name="name">Workflow event preview</field><field name="model">oducustomer.event.preview</field>
+        <field name="arch" type="xml">
+            <form><sheet>
+                <field name="step_id" invisible="1"/>
+                <group><group string="Preview input"><field name="sample_id" context="{'event_preview_sample':True}" placeholder="Choose an enrollment for dynamic values" options="{'no_create':True}"/></group>
+                    <group string="Profile event"><field name="event_name"/><field name="profile_id" placeholder="Current participant"/></group></group>
+                <group string="Event properties"><field name="payload" widget="oducustomer_journey_attributes" nolabel="1" colspan="2"/></group>
+            </sheet><footer><button string="Close" special="cancel" class="btn-primary"/></footer></form>
+        </field>
+    </record>
+    <record id="view_event_form" model="ir.ui.view">
+        <field name="name">Profile event details</field><field name="model">oducustomer.event</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0"><sheet>
+                <div class="oe_title"><h1><field name="name"/></h1></div>
+                <group><group string="Recorded event"><field name="profile_id"/><field name="create_date" string="Recorded at"/></group>
+                    <group string="Origin"><field name="source_journey_id" invisible="not source_journey_id"/>
+                        <field name="source_position" invisible="not source_journey_id"/><field name="external_id"/></group></group>
+                <group string="Event properties"><field name="payload" widget="oducustomer_journey_attributes" nolabel="1" colspan="2"/></group>
+            </sheet></form>
+        </field>
+    </record>
+    <record id="view_journey_path_form" model="ir.ui.view">
+        <field name="name">Participant workflow path</field><field name="model">oducustomer.journey</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0"><sheet>
+            <div class="oe_title"><h1><field name="profile_id"/></h1></div>
+            <group><group><field name="campaign_id"/>
+                <field name="segment_entry_number" invisible="not segment_entry_number"/>
+                <field name="entry_event_ref" invisible="not entry_event_ref"/><field name="entry_date" invisible="not entry_date"/>
+            </group><group><field name="state"/><field name="due" invisible="state in ('done','exit')"/><field name="wait_deadline" invisible="not wait_deadline or state in ('done','exit')"/><field name="ended_at" invisible="not ended_at"/><field name="exit_step_display" invisible="not exit_step_display"/><field name="exit_reason" invisible="not exit_reason"/></group></group>
+            <group string="Signup source at entry" invisible="not entry_form_title">
+                <group><field name="entry_form_title"/><field name="entry_form_url" widget="url" invisible="not entry_form_url"/></group>
+                <group invisible="not entry_form_tags"><field name="entry_form_tags" widget="oducustomer_journey_attributes" nolabel="1" colspan="2"/></group>
+            </group>
+            <field name="has_batch" invisible="1"/><field name="has_named_routes" invisible="1"/><field name="has_emitted_events" invisible="1"/><separator string="Workflow path" invisible="exit_step_display and not visit_ids"/>
+            <field name="visit_ids" nolabel="1" invisible="exit_step_display and not visit_ids"><list create="0" delete="0">
+                <field name="position"/><field name="label"/><field name="outcome" widget="badge"/><field name="route_name" column_invisible="not parent.has_named_routes"/><field name="emitted_event_id" column_invisible="not parent.has_emitted_events"/><field name="batch_summary" optional="show" column_invisible="not parent.has_batch"/><field name="create_date" string="Evaluated at"/>
+            </list></field>
+            <group string="Journey attributes" invisible="not attributes">
+                <field name="attributes" widget="oducustomer_journey_attributes" nolabel="1" colspan="2"/>
+            </group>
+        </sheet></form>
+        </field>
+    </record>
+    <record id="action_campaign" model="ir.actions.act_window">
+        <field name="name">Campaigns</field>
+        <field name="res_model">oducustomer.campaign</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <record id="view_profile_list" model="ir.ui.view">
+        <field name="name">Customer profile list</field>
+        <field name="model">oducustomer.profile</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name" />
+                <field name="email" />
+                <field name="external_id" string="External ID" />
+                <field name="subscribed" />
+            </list>
+        </field>
+    </record>
+    <record id="view_profile_form" model="ir.ui.view">
+        <field name="name">Customer profile form</field>
+        <field name="model">oducustomer.profile</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" placeholder="Profile name" />
+                        </h1>
+                    </div>
+                    <notebook>
+                        <page string="Overview" name="overview">
+                            <group>
+                        <group string="Identity">
+                            <field name="external_id" string="External ID" />
+                            <label for="trace_until" string="Trace contact"/>
+                            <div class="d-flex flex-column align-items-start gap-1">
+                                <field name="trace_enabled" invisible="1"/>
+                                <field name="trace_until" widget="oducustomer_trace_status" readonly="1"/>
+                                <div class="btn-group btn-group-sm" role="group" aria-label="Trace controls">
+                                    <button name="action_trace_30_minutes" type="object" string="30 min" class="btn btn-outline-secondary" title="Start or renew a 30-minute trace"/>
+                                    <button name="action_trace_continuously" type="object" string="Continuous" class="btn btn-outline-secondary"/>
+                                    <button name="action_stop_trace" type="object" string="Stop" class="btn btn-outline-secondary"/>
+                                </div>
+                            </div>
+                            <field name="partner_id" />
+                        </group>
+                        <group string="Email preferences">
+                            <field name="email" />
+                            <field name="subscribed" />
+                            <field name="topic_ids" widget="many2many_tags" />
+                        </group>
+                    </group>
+                            <div class="row g-4 my-1">
+                                <section class="col-12 col-xl-7"><h3 class="h5">Recent activity</h3>
+                                    <widget name="oducustomer_people_history" section="activity" compact="1"/>
+                                </section>
+                                <section class="col-12 col-xl-5"><h3 class="h5">Most recent deliveries</h3>
+                                    <widget name="oducustomer_people_history" section="sent" compact="1"/>
+                                </section>
+                            </div>
+                            <div class="row g-4 my-1">
+                                <section class="col-12 col-xl-7"><h3 class="h5">Attributes</h3>
+                                    <field name="attributes" widget="oducustomer_journey_attributes" class="d-block w-100" readonly="1"/>
+                                </section>
+                                <section class="col-12 col-xl-5"><h3 class="h5">Segments</h3>
+                                    <field name="segment_ids" widget="many2many_tags" readonly="1"/>
+                                    <widget name="oducustomer_people_history" section="segments" compact="1"/>
+                                </section>
+                            </div>
+                        </page>
+                        <page string="Attributes" name="attributes">
+                            <group><group string="Identifiers"><field name="external_id"/><field name="email"/></group>
+                                <group string="Profile"><field name="name"/><field name="create_date" string="Created" readonly="1"/></group>
+                            </group>
+                            <div class="d-flex justify-content-between align-items-center mb-2"><h3 class="h5 m-0">Custom attributes</h3>
+                                <button name="action_edit_attribute" type="object" string="Edit attribute" class="btn btn-secondary"/>
+                            </div>
+                            <field name="attributes" widget="oducustomer_journey_attributes" class="d-block w-100 mb-3" readonly="1"/>
+                            <h3 class="h5">Recent attribute changes</h3>
+                            <widget name="oducustomer_people_history" section="changes"/>
+                        </page>
+                        <page string="Segments" name="segments">
+                            <group><group string="Manual segments"><field name="segment_ids" widget="many2many_tags" nolabel="1" colspan="2" domain="[('kind','=','manual')]"/></group>
+                                <group string="Data-driven segments"><widget name="oducustomer_people_history" section="segments" colspan="2"/></group></group>
+                        </page>
+                        <page string="Sent" name="sent"><widget name="oducustomer_people_history" section="sent"/></page>
+                        <page string="Activity" name="activity"><widget name="oducustomer_people_history" section="activity"/></page>
+                        <page string="Journeys" name="journeys"><widget name="oducustomer_people_history" section="journeys"/></page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_attribute_edit" model="ir.ui.view">
+        <field name="name">Edit contact attribute</field><field name="model">oducustomer.attribute.edit</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="profile_id" invisible="1"/>
+                    <field name="key"/>
+                    <field name="operation"/>
+                    <field name="value" invisible="operation == 'remove'" required="operation == 'json'"/>
+                </group>
+                <footer>
+                    <button name="action_apply" type="object" string="Apply" class="btn-primary"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_profile" model="ir.actions.act_window">
+        <field name="name">People</field>
+        <field name="res_model">oducustomer.profile</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <record id="view_segment_list" model="ir.ui.view">
+        <field name="name">Customer segment list</field>
+        <field name="model">oducustomer.segment</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name" />
+                <field name="kind" />
+                <field name="email_suffix" />
+            </list>
+        </field>
+    </record>
+    <record id="view_segment_form" model="ir.ui.view">
+        <field name="name">Customer segment form</field>
+        <field name="model">oducustomer.segment</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_members" type="object" string="Preview audience" class="btn-primary" />
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" placeholder="Segment name" />
+                        </h1>
+                    </div>
+                    <group string="Membership">
+                        <field name="kind" />
+                        <field name="email_suffix" invisible="kind != 'domain'" />
+                        <field name="event_name" invisible="kind != 'domain'" />
+                        <field name="rule" widget="domain" options="{'model':'oducustomer.profile'}" invisible="kind != 'domain'" />
+                    </group>
+                    <group string="Profile attribute filter" invisible="kind != 'domain'">
+                        <group><field name="attribute_key" placeholder="e.g. plan"/></group>
+                        <group><field name="attribute_value" placeholder="e.g. pro"/></group>
+                    </group>
+                    <notebook invisible="kind != 'manual'">
+                        <page string="People">
+                            <field name="profile_ids" widget="many2many_tags" />
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_segment" model="ir.actions.act_window">
+        <field name="name">Segments</field>
+        <field name="res_model">oducustomer.segment</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <record id="view_design_block_list" model="ir.ui.view">
+        <field name="name">Email design block list</field>
+        <field name="model">oducustomer.design.block</field>
+        <field name="arch" type="xml">
+            <list><field name="name" string="Design block"/></list>
+        </field>
+    </record>
+    <record id="view_design_block_form" model="ir.ui.view">
+        <field name="name">Email design block form</field>
+        <field name="model">oducustomer.design.block</field>
+        <field name="arch" type="xml">
+            <form><sheet>
+                <widget name="web_ribbon" title="Archived" bg_color="text-bg-secondary" invisible="active"/>
+                <div class="oe_title"><h1><field name="name" placeholder="Design block name"/></h1></div>
+                <separator string="Email content"/>
+                <field name="body" widget="html" placeholder="Write the content to reuse in email templates…"/>
+            </sheet></form>
+        </field>
+    </record>
+    <record id="action_design_block" model="ir.actions.act_window">
+        <field name="name">Design blocks</field>
+        <field name="res_model">oducustomer.design.block</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <record id="view_template_list" model="ir.ui.view">
+        <field name="name">Customer template list</field>
+        <field name="model">oducustomer.template</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name" />
+                <field name="subject" />
+            </list>
+        </field>
+    </record>
+    <record id="view_template_form" model="ir.ui.view">
+        <field name="name">Customer template form</field>
+        <field name="model">oducustomer.template</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" placeholder="Template name" />
+                        </h1>
+                    </div>
+                    <group string="Envelope">
+                        <field name="subject" />
+                    </group>
+                    <notebook>
+                        <page string="Message">
+                            <p class="text-muted">Use <code>{{journey.last_order_total}}</code> in the subject or message text to insert a journey attribute. Use <code>{{journey.last_order_total|money}}</code> to format the total with its saved order currency, or <code>{{journey.last_order_total|money:EUR}}</code> for a known euro amount.</p>
+                            <p class="text-muted">For an order confirmation, place <code>{{journey.last_order_total_lines|order_lines}}</code> on its own line to insert the item table.</p>
+                            <field name="body" widget="html" />
+                        </page>
+                        <page string="Design blocks">
+                            <field name="block_ids" nolabel="1">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="block_id" options="{'no_quick_create': True}"/>
+                                    <field name="placement"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Preview">
+                            <group string="Preview data">
+                                <field name="preview_profile_id" options="{'no_create':True}"/>
+                                <field name="preview_journey_id" readonly="not preview_profile_id" force_save="1"
+                                    domain="[('profile_id','=',preview_profile_id)]"
+                                    context="{'email_preview_sample':True}" options="{'no_create':True,'no_open':True}"
+                                    placeholder="Optional · select a journey for this profile"/>
+                            </group>
+                            <group string="Rendered message">
+                                <field name="preview_subject" string="Subject" />
+                            </group>
+                            <field name="preview_body" readonly="1" />
+                            <button name="action_test" type="object" string="Send to Mailpit" class="btn-secondary" />
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_template" model="ir.actions.act_window">
+        <field name="name">Email templates</field>
+        <field name="res_model">oducustomer.template</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <record id="view_delivery_list" model="ir.ui.view">
+        <field name="name">Customer delivery list</field>
+        <field name="model">oducustomer.delivery</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="campaign_id" />
+                <field name="profile_id" />
+                <field name="due" />
+                <field name="state" />
+                <field name="smtp_code" invisible="not smtp_code" optional="show" width="115px"/>
+                <field name="smtp_retry_count" optional="hide"/>
+                <field name="smtp_reason" optional="show"/>
+                <field name="detail" />
+            </list>
+        </field>
+    </record>
+    <record id="view_email_outcome_list" model="ir.ui.view">
+        <field name="name">Workflow email delivery outcomes</field>
+        <field name="model">oducustomer.delivery</field>
+        <field name="priority">50</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" default_order="finished_at desc, id desc">
+                <field name="profile_id" string="Contact"/>
+                <field name="finished_at" string="Outcome time"/>
+                <field name="smtp_code" invisible="not smtp_code" optional="show" width="115px"/>
+                <field name="smtp_retry_count" optional="hide"/>
+                <field name="smtp_reason" optional="show"/>
+                <field name="detail" string="Recorded reason"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_delivery_form" model="ir.ui.view">
+        <field name="name">Customer delivery form</field>
+        <field name="model">oducustomer.delivery</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_approve_email" type="object" string="Approve email" class="btn-primary" invisible="state != 'draft'" groups="oducustomer.group_marketer"/>
+                    <button name="action_skip_email" type="object" string="Skip email" invisible="state != 'draft'" groups="oducustomer.group_marketer"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="subject" readonly="1"/></h1></div>
+                    <group>
+                        <group string="Recipient">
+                            <field name="profile_id" />
+                            <field name="campaign_id" />
+                        </group>
+                        <group string="Delivery">
+                            <field name="due" />
+                            <field name="send_time_source" invisible="not send_time_source"/>
+                            <field name="send_time_zone" invisible="not send_time_source"/>
+                            <field name="send_time_hour" invisible="not send_time_source"/>
+                            <field name="send_time_count" invisible="not send_time_source"/>
+                            <field name="state" widget="badge" decoration-success="state == 'accepted'" />
+                            <field name="finished_at" invisible="not finished_at"/>
+                            <field name="smtp_code" invisible="not smtp_code"/>
+                            <field name="smtp_reason" invisible="not smtp_code"/>
+                            <field name="smtp_retry_count" invisible="not smtp_retry_count"/>
+                            <field name="detail" />
+                            <field name="arm_id" invisible="not arm_id"/>
+                            <field name="reviewed_by" invisible="not reviewed_by"/>
+                            <field name="reviewed_at" invisible="not reviewed_at"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Send attempts" name="send_attempts">
+                            <field name="attempt_ids" readonly="1">
+                                <list create="0" edit="0" delete="0" open_form_view="0">
+                                    <field name="number" width="72px"/>
+                                    <field name="started_at" options="{'show_seconds': True}"/>
+                                    <field name="ended_at" options="{'show_seconds': True}"/>
+                                    <field name="outcome" widget="badge" decoration-success="outcome == 'accepted'"
+                                           decoration-danger="outcome == 'failed'" decoration-warning="outcome == 'unknown'"/>
+                                    <field name="smtp_code" invisible="not smtp_code" width="110px"/>
+                                    <field name="reason"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Engagement" invisible="state == 'draft'">
+                            <field name="tracker_ids" readonly="1"><list>
+                                <field name="kind"/><field name="destination"/><field name="hits"/>
+                                <field name="first_at"/><field name="last_at"/>
+                            </list></field>
+                        </page>
+                        <page string="Scheduled message">
+                            <field name="subject" />
+                            <field name="body" />
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_delivery_search" model="ir.ui.view">
+        <field name="name">Customer delivery search</field><field name="model">oducustomer.delivery</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="subject"/><field name="campaign_id"/><field name="profile_id"/>
+                <filter name="awaiting_approval" string="Awaiting approval" domain="[('state','=','draft')]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_delivery" model="ir.actions.act_window">
+        <field name="name">Delivery log</field>
+        <field name="res_model">oducustomer.delivery</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_customer" name="OduCustomer" groups="oducustomer.group_marketer,base.group_system" sequence="45" />
+    <menuitem id="menu_email" name="Email" parent="menu_customer" sequence="4"/>
+    <menuitem id="menu_library" name="Library" parent="menu_customer" sequence="5"/>
+    <menuitem id="menu_data" name="Forms and data" parent="menu_customer" sequence="6"/>
+    <menuitem id="menu_campaign" name="Campaigns" parent="menu_customer" action="action_campaign" sequence="1" />
+    <menuitem id="menu_profile" name="People" parent="menu_customer" action="action_profile" sequence="2" />
+    <menuitem id="menu_segment" name="Segments" parent="menu_customer" action="action_segment" sequence="3" />
+    <menuitem id="menu_template" name="Email templates" parent="menu_library" action="action_template" sequence="1" />
+    <menuitem id="menu_design_block" name="Design blocks" parent="menu_library" action="action_design_block" sequence="2"/>
+    <menuitem id="menu_delivery" name="Delivery log" parent="menu_email" action="action_delivery" sequence="3" />
+    <record id="action_performance" model="ir.actions.client">
+        <field name="name">Email performance</field>
+        <field name="tag">oducustomer.performance</field>
+    </record>
+    <menuitem id="menu_performance" name="Reports" parent="menu_customer" action="action_performance" sequence="7"/>
+    <data noupdate="1">
+        <record id="tracking_queue" model="oducustomer.tracking.queue"/>
+        <record id="service_config" model="oducustomer.service.config"><field name="name">Email service</field></record>
+    </data>
+    <record id="view_smtp_pace_list" model="ir.ui.view">
+        <field name="name">SMTP domain slowdown</field><field name="model">oducustomer.smtp.pace</field>
+        <field name="arch" type="xml"><list create="0" edit="0" delete="0">
+            <field name="domain"/><field name="last_code" width="145px"/><field name="last_refusal" options="{'show_seconds':True}"/>
+            <field name="next_send" options="{'show_seconds':True}"/><field name="slow_until" options="{'show_seconds':True}"/>
+        </list></field>
+    </record>
+    <record id="view_service_config" model="ir.ui.view">
+        <field name="name">Email service settings</field><field name="model">oducustomer.service.config</field>
+        <field name="arch" type="xml">
+            <form create="0" delete="0"><sheet>
+                <div class="oe_title"><h1>Email service</h1></div>
+                <widget name="oducustomer_tracking_queue"/>
+                <group><group string="Public email service"><field name="public_url" placeholder="https://tracking.example.com"/>
+                    <p colspan="2" class="text-muted">Recipients use this host for email preferences, tracking pixels and links.</p>
+                </group><group string="Odoo workload"><field name="connections"/><field name="batch_size"/><field name="interval"/>
+                    <p colspan="2" class="text-muted">One connection processes one batch at a time. Higher limits allow the service to use more Odoo workers.</p>
+                </group></group>
+                <group string="SMTP slowdown">
+                    <p colspan="2" class="text-muted">Three temporary refusals in one minute limit the recipient domain to one send every ten seconds. Normal speed returns five minutes after the last temporary refusal.</p>
+                    <button name="action_slow_domains" type="object" string="View slowed domains"/>
+                </group>
+                <group string="Public form layout"><group><field name="form_logo" widget="image" options="{'size':[160,64], 'accepted_file_extensions':'image/png,image/jpeg'}"/><field name="form_header" placeholder="Organization name"/></group>
+                    <group><field name="form_footer" placeholder="Contact information"/></group></group>
+            </sheet></form>
+        </field>
+    </record>
+    <record id="action_service_config" model="ir.actions.act_window">
+        <field name="name">Email service</field><field name="res_model">oducustomer.service.config</field>
+        <field name="view_mode">form</field><field name="res_id" ref="service_config"/>
+    </record>
+    <menuitem id="menu_service" name="Email service" parent="menu_customer" action="action_service_config" groups="base.group_system" sequence="90"/>
+</odoo>

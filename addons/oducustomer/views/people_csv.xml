@@ -1,0 +1,117 @@
+<odoo>
+    <record id="view_people_csv_form" model="ir.ui.view">
+        <field name="name">People CSV</field>
+        <field name="model">oducustomer.people.csv</field>
+        <field name="arch" type="xml">
+            <form create="0" duplicate="0" delete="0">
+                <header>
+                    <field name="operation" invisible="1"/>
+                    <field name="state" widget="statusbar" statusbar_visible="upload,map,review,done" invisible="operation != 'import'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="export,ready" invisible="operation != 'export'"/>
+                </header>
+                <div invisible="state != 'upload'">
+                    <h4>Choose a contacts file</h4>
+                    <p class="text-muted">Use a UTF-8 CSV with a header, up to 1,000 data rows and 32 columns. Commas, semicolons and tabs are supported.</p>
+                    <group>
+                        <field name="file_data" filename="filename" required="state == 'upload'" options="{'accepted_file_extensions': '.csv,.tsv'}"/>
+                        <field name="filename" invisible="1"/>
+                    </group>
+                    <p>Example headings</p>
+                    <code>external_id,name,email,attribute.city,json.points</code>
+                </div>
+                <group invisible="state not in ['upload', 'map']">
+                    <group><field name="mode"/></group>
+                    <group><field name="segment_id" domain="[('kind','=','manual')]" options="{'no_create':True}"/></group>
+                </group>
+                <div invisible="state != 'map'">
+                    <h4>Match CSV columns to profile fields</h4>
+                    <p class="text-muted">Use the profile’s External ID to find a match. Blank cells keep existing values. A JSON attribute accepts a quoted string, number, boolean or null.</p>
+                    <field name="column_ids" nolabel="1">
+                        <list editable="bottom" create="0" delete="0" open_form_view="0">
+                            <field name="heading"/>
+                            <field name="sample"/>
+                            <field name="target"/>
+                            <field name="attribute_key" invisible="target not in ['text', 'json']" required="target in ['text', 'json']"/>
+                        </list>
+                    </field>
+                </div>
+                <div invisible="state not in ['review', 'done']">
+                    <h4 invisible="state != 'review'">Review changes before importing</h4>
+                    <h4 invisible="state != 'done'">Import complete</h4>
+                    <group>
+                        <group>
+                            <field name="create_count" readonly="1"/>
+                            <field name="update_count" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="unchanged_count" readonly="1"/>
+                            <field name="error_count" readonly="1" decoration-danger="error_count &gt; 0"/>
+                        </group>
+                    </group>
+                    <group invisible="not error_count">
+                        <field name="errors" filename="error_filename" readonly="1"/>
+                        <field name="error_filename" invisible="1"/>
+                    </group>
+                    <div invisible="state != 'review'">
+                        <p class="text-muted">Up to 30 rows, with rejected rows first. Download row errors for the full list.</p>
+                        <field name="preview" widget="html" nolabel="1" readonly="1"/>
+                        <p invisible="not segment_id">New and matching profiles will be added to the chosen manual segment. Existing members stay in place.</p>
+                    </div>
+                </div>
+                <div invisible="state not in ['upload', 'map', 'review']" class="alert alert-info mt-3 mb-0" role="status">
+                    New profiles start unsubscribed. Existing email addresses, consent and topics stay unchanged. Profile changes can trigger active campaigns.
+                </div>
+                <div invisible="state != 'export'" groups="base.group_allow_export">
+                    <h4>Choose profiles and attributes</h4>
+                    <group>
+                        <group>
+                            <field name="scope"/>
+                            <field name="selection_count" invisible="scope != 'selected'"/>
+                            <field name="source_id" invisible="scope != 'segment'" required="state == 'export' and scope == 'segment'" options="{'no_create':True}"/>
+                        </group>
+                        <group>
+                            <field name="exclude_id" options="{'no_create':True}"/>
+                            <field name="subscribed_only"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="attribute_keys" placeholder="city, locale, points"/>
+                    </group>
+                    <p class="text-muted">The file includes External ID, name, email and subscription status. Add optional attribute keys separated by commas. Export up to 10,000 profiles.</p>
+                </div>
+                <group invisible="state != 'ready'" groups="base.group_allow_export">
+                    <field name="export_count" readonly="1"/>
+                    <field name="export_file" filename="export_filename" readonly="1"/>
+                    <field name="export_filename" invisible="1"/>
+                </group>
+                <footer>
+                    <button name="action_match" type="object" class="btn-primary" string="Match columns" invisible="state != 'upload'"/>
+                    <button name="action_preview" type="object" class="btn-primary" string="Preview import" invisible="state != 'map'"/>
+                    <button name="action_apply" type="object" class="btn-primary" string="Import profiles"
+                            invisible="state != 'review' or error_count or not (create_count or update_count)"/>
+                    <button name="action_apply_valid" type="object" class="btn-primary" string="Import valid rows"
+                            invisible="state != 'review' or not error_count or not (create_count or update_count)"
+                            confirm="Skip every rejected row and import the valid changes?"/>
+                    <button name="action_back" type="object" string="Edit mapping" invisible="state != 'review'"/>
+                    <button name="action_export" type="object" class="btn-primary" string="Prepare CSV" invisible="state != 'export'" groups="base.group_allow_export"/>
+                    <button special="cancel" string="Cancel" invisible="state in ['ready', 'done']"/>
+                    <button special="cancel" class="btn-primary" string="Close" invisible="state not in ['ready', 'done']"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_profile_csv_list" model="ir.ui.view">
+        <field name="name">People CSV actions</field>
+        <field name="model">oducustomer.profile</field>
+        <field name="inherit_id" ref="view_profile_list"/>
+        <field name="arch" type="xml">
+            <field name="name" position="before">
+                <header>
+                    <button name="action_import_people_csv" type="object" string="Import CSV" display="always" groups="oducustomer.group_marketer"/>
+                    <button name="action_export_people_csv" type="object" string="Export CSV" display="always" groups="base.group_allow_export"/>
+                </header>
+            </field>
+        </field>
+    </record>
+</odoo>

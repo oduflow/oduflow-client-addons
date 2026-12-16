@@ -1,0 +1,54 @@
+<templates>
+    <t t-name="oducustomer.TrackingQueue">
+        <section class="o_oc_queue_monitor border rounded p-3 my-3" aria-label="Service queues">
+            <h2 class="h4 mb-2">Service queues</h2>
+            <table t-if="this.state.snapshot?.reported_at" class="table table-sm align-middle mb-0">
+                <thead><tr class="text-muted">
+                    <th scope="col">Queue</th>
+                    <th scope="col" class="text-end">Waiting</th>
+                    <th scope="col" class="text-end">Oldest waiting</th>
+                    <th scope="col" class="text-end">Confirmed in last minute</th>
+                </tr></thead>
+                <tbody>
+                    <tr t-foreach="this.rows" t-as="row" t-key="row.key">
+                        <th scope="row">
+                            <span t-out="row.label"/>
+                            <small t-if="row.detail" class="d-block fw-normal text-muted" t-out="row.detail"/>
+                        </th>
+                        <td class="text-end" t-out="this.number(row.metrics?.pending)"/>
+                        <td class="text-end" t-out="this.oldestAge(row.metrics)"/>
+                        <td class="text-end" t-out="this.number(row.metrics?.confirmed)"/>
+                    </tr>
+                </tbody>
+            </table>
+            <div t-if="this.state.snapshot?.reported_at" class="text-muted mt-2">
+                Last service report <span t-out="this.timestamp(this.state.snapshot.reported_at)"/>
+            </div>
+            <div t-if="this.state.failed" class="text-warning">Queue status could not be refreshed.</div>
+            <div t-elif="this.state.snapshot?.stale" class="text-warning">Service report is overdue. Showing the last known values.</div>
+            <div t-elif="!this.state.snapshot?.reported_at" class="text-muted">
+                <t t-if="this.state.snapshot">Waiting for the first service report.</t>
+                <t t-else="">Loading queue status…</t>
+            </div>
+            <div class="border-top mt-3 pt-3">
+                <h3 class="h5 mb-2">SMTP retries</h3>
+                <dl class="d-flex flex-wrap gap-4 mb-2">
+                    <div t-foreach="this.retryCounters" t-as="counter" t-key="counter.bucket">
+                        <dt class="text-muted fw-normal" t-out="counter.label"/>
+                        <dd class="h4 mb-0">
+                            <button t-if="this.state.snapshot?.retries_reported_at and this.state.canReadDeliveries"
+                                    type="button" class="btn btn-link p-0 fs-4 text-decoration-underline"
+                                    t-att-aria-label="counter.label + ' (' + this.number(counter.value) + ')'"
+                                    t-on-click="() => this.openRetryDeliveries(counter.bucket)"
+                                    t-out="this.number(counter.value)"/>
+                            <t t-else="" t-out="this.number(this.state.snapshot?.retries_reported_at ? counter.value : null)"/>
+                        </dd>
+                    </div>
+                </dl>
+                <small t-if="this.state.snapshot?.retries_reported_at" class="text-muted">
+                    Last retry count <span t-out="this.timestamp(this.state.snapshot.retries_reported_at)"/>
+                </small>
+            </div>
+        </section>
+    </t>
+</templates>

@@ -1,0 +1,12 @@
+<templates xml:space="preserve">
+    <t t-name="oducustomer.ClickDestination">
+        <t t-if="this.props.readonly"><span t-if="this.props.record.data[this.props.name]" t-out="this.props.record.data[this.props.name]"/><span t-else="">Any tracked link</span></t>
+        <select t-else="" class="o_input" t-att-id="this.props.id" t-on-change="this.select">
+            <option value="" t-att-selected="!this.props.record.data[this.props.name]">Any tracked link</option>
+            <option t-if="this.props.record.data[this.props.name] &amp;&amp; !(this.props.record.data.click_options || []).includes(this.props.record.data[this.props.name])"
+                    t-att-value="this.props.record.data[this.props.name]" selected="selected" disabled="disabled"
+                    t-out="this.props.record.data[this.props.name]"/>
+            <option t-foreach="this.props.record.data.click_options || []" t-as="url" t-key="url" t-att-value="url" t-att-selected="url === this.props.record.data[this.props.name]" t-out="url"/>
+        </select>
+    </t>
+</templates>

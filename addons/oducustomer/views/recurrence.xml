@@ -1,0 +1,134 @@
+<odoo>
+    <record id="view_recurrence_list" model="ir.ui.view">
+        <field name="name">Recurring newsletters</field>
+        <field name="model">oducustomer.recurrence</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="state == 'done'">
+                <field name="name"/>
+                <field name="segment_id"/>
+                <field name="cadence"/>
+                <field name="local_time"/>
+                <field name="timezone"/>
+                <field name="next_run"/>
+                <field name="last_broadcast_id" optional="hide"/>
+                <field name="publisher_id" optional="hide"/>
+                <field name="state" widget="badge" decoration-success="state == 'running'" decoration-warning="state == 'paused'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_recurrence_form" model="ir.ui.view">
+        <field name="name">Recurring newsletter</field>
+        <field name="model">oducustomer.recurrence</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_start" type="object" string="Start newsletter" class="btn-primary"
+                        invisible="state != 'draft'" confirm="Start sending on the dates shown? Each issue uses the current email template and audience."/>
+                    <button name="action_pause" type="object" string="Pause schedule" invisible="state != 'running'"/>
+                    <button name="action_resume" type="object" string="Resume schedule" class="btn-primary" invisible="state != 'paused'"/>
+                    <button name="action_finish" type="object" string="End schedule" invisible="state not in ['paused', 'running']"
+                        confirm="End this schedule permanently? Existing broadcasts continue independently."/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,running,paused,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" readonly="state not in ['draft', 'paused']" placeholder="e.g. Monthly product update"/></h1>
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="not problem or state != 'paused'">
+                        <strong>Publication failed</strong>
+                        <field name="problem" nolabel="1" class="d-block"/>
+                    </div>
+                    <group>
+                        <group string="Content and audience">
+                            <field name="template_id" options="{'no_quick_create':True}" readonly="state not in ['draft', 'paused']"/>
+                            <field name="segment_id" options="{'no_quick_create':True}" readonly="state not in ['draft', 'paused']"/>
+                            <field name="topic_id" options="{'no_quick_create':True}" readonly="state not in ['draft', 'paused']"/>
+                            <field name="estimate" invisible="not segment_id or state == 'done'"/>
+                        </group>
+                        <group string="Upcoming issues" invisible="state == 'done'">
+                            <field name="next_run" invisible="not next_run"/>
+                            <field name="upcoming" nolabel="1" colspan="2" class="font-monospace lh-lg"/>
+                            <field name="publisher_id" invisible="not publisher_id"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Schedule" name="schedule">
+                            <group>
+                                <group string="Calendar">
+                                    <field name="cadence" widget="radio" options="{'horizontal': True}" readonly="state not in ['draft', 'paused']"/>
+                                    <label for="interval"/>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <field name="interval" class="oe_inline mb-0" readonly="state not in ['draft', 'paused']"/>
+                                        <span invisible="cadence != 'daily'">days</span>
+                                        <span invisible="cadence != 'weekly'">weeks</span>
+                                        <span invisible="cadence != 'monthly'">months</span>
+                                    </div>
+                                    <div class="d-flex flex-wrap gap-3" colspan="2" invisible="cadence != 'weekly'">
+                                        <span><field name="monday" readonly="state not in ['draft', 'paused']"/><label for="monday"/></span>
+                                        <span><field name="tuesday" readonly="state not in ['draft', 'paused']"/><label for="tuesday"/></span>
+                                        <span><field name="wednesday" readonly="state not in ['draft', 'paused']"/><label for="wednesday"/></span>
+                                        <span><field name="thursday" readonly="state not in ['draft', 'paused']"/><label for="thursday"/></span>
+                                        <span><field name="friday" readonly="state not in ['draft', 'paused']"/><label for="friday"/></span>
+                                        <span><field name="saturday" readonly="state not in ['draft', 'paused']"/><label for="saturday"/></span>
+                                        <span><field name="sunday" readonly="state not in ['draft', 'paused']"/><label for="sunday"/></span>
+                                    </div>
+                                    <field name="month_day" invisible="cadence != 'monthly'" readonly="state not in ['draft', 'paused']"/>
+                                    <p class="text-muted" colspan="2" invisible="cadence != 'monthly'">Shorter months use their last day.</p>
+                                    <field name="start_date" readonly="state not in ['draft', 'paused']"/>
+                                    <field name="end_date" readonly="state not in ['draft', 'paused']"/>
+                                </group>
+                                <group string="Send time">
+                                    <field name="timezone" readonly="state not in ['draft', 'paused']"/>
+                                    <field name="local_time" placeholder="09:00" readonly="state not in ['draft', 'paused']"/>
+                                    <field name="last_broadcast_id" invisible="not last_broadcast_id"/>
+                                    <p class="text-muted" colspan="2">The schedule skips issues more than an hour late or while the previous broadcast is unfinished. Pausing affects future issues only.</p>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Delivery settings" name="delivery">
+                            <group>
+                                <group string="Sending limit">
+                                    <field name="emails_per_minute" readonly="state not in ['draft', 'paused']"/>
+                                    <field name="send_priority" readonly="state not in ['draft', 'paused']"/>
+                                    <field name="track_engagement" readonly="state not in ['draft', 'paused']"/>
+                                </group>
+                                <group string="Frequency limit">
+                                    <field name="frequency_count" readonly="state not in ['draft', 'paused']"/>
+                                    <field name="frequency_hours" invisible="not frequency_count" readonly="state not in ['draft', 'paused']"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Email preview" name="preview" invisible="not template_id">
+                            <group><field name="preview_subject"/></group>
+                            <field name="preview_body" nolabel="1"/>
+                        </page>
+                        <page string="Issue history" name="history" invisible="state == 'draft'">
+                            <field name="run_ids" nolabel="1" options="{'no_open':True}">
+                                <list create="0" edit="0" delete="0">
+                                    <field name="local_date"/>
+                                    <field name="planned_at" optional="hide"/>
+                                    <field name="outcome" decoration-success="outcome == 'published'" decoration-danger="outcome == 'error'"/>
+                                    <field name="broadcast_id"/>
+                                    <field name="broadcast_state" widget="badge"/>
+                                    <field name="audience_size" invisible="not broadcast_id"/>
+                                    <field name="note" optional="hide"/>
+                                    <field name="publisher_id" optional="hide"/>
+                                    <button name="action_open_broadcast" type="object" string="Open broadcast" invisible="not broadcast_id"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_recurrence" model="ir.actions.act_window">
+        <field name="name">Recurring newsletters</field>
+        <field name="res_model">oducustomer.recurrence</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_recurrence" name="Recurring newsletters" parent="menu_email"
+        action="action_recurrence" groups="oducustomer.group_marketer" sequence="2"/>
+</odoo>

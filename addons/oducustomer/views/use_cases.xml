@@ -1,0 +1,8 @@
+<odoo>
+    <record id="action_use_cases" model="ir.actions.client">
+        <field name="name">Use cases</field>
+        <field name="tag">oducustomer.use_cases</field>
+    </record>
+    <menuitem id="menu_use_cases" name="Use cases" parent="menu_customer"
+              action="action_use_cases" groups="oducustomer.group_marketer" sequence="8"/>
+</odoo>

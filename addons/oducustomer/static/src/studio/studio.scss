@@ -1,0 +1,35 @@
+.o_oc_studio {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(unquote("min(100%, 28rem)"), 1fr));
+    > div {
+        min-width: 0;
+    }
+}
+
+.o_oc_studio_palette {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+    gap: 0.4rem;
+
+    .btn {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 0.35rem;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        padding: 0.65rem 0.25rem;
+        line-height: 1.15;
+        .oi {
+            font-size: 1.5rem;
+            color: var(--o-brand-primary);
+        }
+    }
+}
+
+.o_oc_studio_preview iframe {
+    height: clamp(24rem, 55vh, 52rem);
+    background-color: white;
+}

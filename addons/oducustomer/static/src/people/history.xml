@@ -1,0 +1,80 @@
+<templates>
+<t t-name="oducustomer.AttributeChangeAuthor">
+    <td class="text-break">
+        <t t-if="row.workflow_source">
+            <button type="button" class="btn btn-link p-0 text-start" t-if="row.workflow_campaign_id"
+                    t-on-click="() => this.openCampaign(row.workflow_campaign_id[0])" t-out="row.workflow_source.campaign"/>
+            <span t-else="" t-out="row.workflow_source.campaign"/>
+            <small class="d-block text-muted">Workflow · Step <t t-out="row.workflow_source.number"/> · <t t-out="row.workflow_source.label"/></small>
+        </t>
+        <span t-elif="row.create_uid" t-out="row.create_uid[1]"/>
+        <span t-else="" class="text-muted">Unknown</span>
+    </td>
+</t>
+<t t-name="oducustomer.PeopleHistory">
+    <div class="my-2">
+        <div t-if="!this.props.compact and this.panel?.types" class="d-flex flex-wrap gap-3 align-items-end mb-3">
+            <label class="d-flex flex-column gap-1"><span t-if="this.props.section === 'activity'">Activity type</span><span t-else="">Status</span>
+                <select class="form-select" t-on-change="(ev) => this.filter('filter', ev.target.value)">
+                    <option value="">All</option><option t-foreach="Object.entries(this.panel.types)" t-as="choice" t-key="choice[0]" t-att-value="choice[0]" t-out="choice[1]"/>
+                </select>
+            </label>
+            <label class="d-flex flex-column gap-1">From<input type="date" class="form-control" t-att-max="this.state.to" t-on-change="(ev) => this.filter('from', ev.target.value)"/></label>
+            <label class="d-flex flex-column gap-1">Through<input type="date" class="form-control" t-att-min="this.state.from" t-on-change="(ev) => this.filter('to', ev.target.value)"/></label>
+        </div>
+        <div t-if="this.state.loading" class="text-muted py-2">Loading…</div>
+        <div t-elif="this.state.failed" class="text-muted">Could not load this section. <button type="button" class="btn btn-link p-0" t-on-click="() => this.state.retry++">Retry</button></div>
+        <t t-elif="this.props.section === 'segments'">
+            <div class="d-flex flex-wrap gap-2" t-if="this.state.rows.length">
+                <button t-foreach="this.state.rows" t-as="row" t-key="row.id" type="button" class="btn btn-outline-secondary btn-sm" t-out="row.name" t-on-click="() => this.open(row)"/>
+            </div><span t-else="" class="text-muted">No matching dynamic segments.</span>
+        </t>
+        <div t-elif="this.state.rows.length" class="table-responsive">
+            <table class="table table-sm table-hover align-middle"><thead><tr>
+                <th t-foreach="this.columns" t-as="col" t-key="col" class="text-muted fw-normal" t-out="col"/>
+            </tr></thead>
+            <tbody t-if="this.props.section === 'changes'">
+                <t t-foreach="this.state.rows" t-as="row" t-key="row.id">
+                    <tr t-foreach="row.value_changes || []" t-as="change" t-key="change_index">
+                        <td class="text-break"><span t-out="change.key || '&quot;&quot;'"/><small t-if="change.source === 'field'" class="d-block text-muted">Profile field</small></td>
+                        <td class="text-break"><code t-if="change.old !== undefined" class="text-body" t-out="change.old"/><span t-else="" class="text-muted">Not set</span></td>
+                        <td class="text-break"><code t-if="change.new !== undefined" class="text-body" t-out="change.new"/><span t-else="" class="text-muted">Not set</span></td>
+                        <t t-call="oducustomer.AttributeChangeAuthor"/>
+                        <td t-out="this.date(row.create_date)"/>
+                    </tr>
+                    <tr t-if="!row.value_changes">
+                        <td class="text-break" t-out="row.name"/><td colspan="2" class="text-muted">Values were not recorded</td>
+                        <t t-call="oducustomer.AttributeChangeAuthor"/>
+                        <td t-out="this.date(row.create_date)"/>
+                    </tr>
+                </t>
+            </tbody>
+            <tbody t-else=""><tr t-foreach="this.state.rows" t-as="row" t-key="row.id">
+                <t t-if="this.props.section === 'activity'">
+                    <td t-out="this.panel.types[row.kind]"/>
+                    <td t-if="row.kind === 'reentry_skipped'">
+                        <button type="button" class="btn btn-link p-0 text-start" t-on-click="() => this.openCampaign(row.campaign_id[0])" t-out="row.name"/>
+                        <small class="d-block text-muted">Minimum interval in days: <t t-out="row.skipped_interval_days"/></small>
+                        <small t-if="row.next_entry_at" class="d-block">Next eligible return: <t t-out="this.date(row.next_entry_at)"/></small>
+                        <small t-else="" class="d-block">Next eligible return exceeds the supported date range.</small>
+                    </td>
+                    <td t-else=""><button type="button" t-if="row.event_id or row.delivery_id or row.journey_id" class="btn btn-link p-0 text-start" t-on-click="() => this.open(row)" t-out="row.name"/><span t-else="" t-out="row.name"/></td><td t-out="this.date(row.occurred_at)"/>
+                </t><t t-elif="this.props.section === 'sent'">
+                    <td><button type="button" class="btn btn-link p-0 text-start" t-out="row.subject" t-on-click="() => this.open(row)"/></td><td t-out="row.campaign_id[1]"/><td t-if="!this.props.compact" t-out="row.recipient_email || '—'"/><td t-out="this.panel.types[row.state]"/><td t-out="this.date(row.create_date)"/>
+                </t><t t-elif="this.props.section === 'journeys'">
+                    <td t-out="row.campaign_id[1]"/><td t-out="this.panel.types[row.state]"/><td t-out="this.date(row.create_date)"/>
+                    <td class="text-break"><t t-if="row.signup_entry"><div t-out="row.signup_entry.form"/>
+                        <div class="text-muted small" t-foreach="Object.entries(row.signup_entry.tags)" t-as="tag" t-key="tag[0]"><t t-out="tag[0]"/> = <t t-out="tag[1]"/></div>
+                    </t><t t-else="">—</t></td>
+                    <td><button type="button" class="btn btn-link p-0" t-on-click="() => this.open(row)">View path</button></td>
+                </t>
+            </tr></tbody></table>
+        </div>
+        <p t-else="" class="text-muted my-2">No matching records.</p>
+        <div t-if="!this.props.compact and (this.state.offset or this.state.more)" class="d-flex gap-2">
+            <button type="button" class="btn btn-secondary btn-sm" t-att-disabled="!this.state.offset" t-on-click="() => this.state.offset -= this.limit">Previous</button>
+            <button type="button" class="btn btn-secondary btn-sm" t-att-disabled="!this.state.more" t-on-click="() => this.state.offset += this.limit">Next</button>
+        </div>
+    </div>
+</t>
+</templates>

@@ -1,0 +1,32 @@
+.oc_broadcast_volume {
+    max-height: 24rem;
+    font-variant-numeric: tabular-nums;
+
+    th, td {
+        padding: .55rem .75rem;
+    }
+    thead th {
+        background-color: var(--body-bg);
+    }
+    .oc_count {
+        min-width: 6ch;
+    }
+    .oc_bar_track, .oc_bar {
+        display: block;
+        height: .65rem;
+        border-radius: .2rem;
+    }
+    .oc_bar_track {
+        min-width: 5rem;
+        background-color: rgba(130, 140, 150, .12);
+    }
+    .oc_authorized {
+        background-color: #7285bc;
+    }
+    .oc_accepted {
+        background-color: #278575;
+    }
+    .oc_refused {
+        background-color: #d88921;
+    }
+}

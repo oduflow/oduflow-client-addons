@@ -1,0 +1,124 @@
+.o_oc_cases {
+    --oc-surface: var(--o-view-background-color, white);
+    --oc-line: var(--border-color, #dce1e6);
+    --oc-accent: var(--o-brand-primary, #71639e);
+    display: flex;
+    flex-direction: column;
+    background: var(--oc-surface);
+    .o_oc_cases_toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: .75rem;
+        padding: 1.1rem 1.6rem;
+        border-bottom: 1px solid var(--oc-line);
+        .o_oc_icon { color: var(--oc-accent); }
+    }
+    .o_oc_cases_search {
+        position: relative;
+        width: 26rem;
+        max-width: 100%;
+        .o_oc_icon { pointer-events: none; position: absolute; inset-inline-start: .8rem; top: 50%; transform: translateY(-50%); }
+        input { padding-inline-start: 2.4rem; }
+    }
+    .o_oc_cases_layout {
+        display: grid;
+        grid-template-columns: 17rem minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+        flex: 1;
+        min-height: 0;
+    }
+    .o_oc_cases_topics {
+        overflow: auto;
+        padding: 1rem .75rem;
+        border-inline-end: 1px solid var(--oc-line);
+        select { display: none; }
+        button {
+            display: flex;
+            align-items: center;
+            gap: .8rem;
+            width: 100%;
+            border: none;
+            border-radius: .4rem;
+            padding: .68rem .8rem;
+            background: transparent;
+            color: inherit;
+            text-align: start;
+            .o_oc_icon { width: 1rem; text-align: center; }
+            span { margin-inline-start: auto; font-size: .9rem; font-variant-numeric: tabular-nums; }
+            &:disabled { opacity: .48; }
+            &:enabled:hover { background: #73829710; }
+            &[aria-pressed=true] { color: var(--oc-accent); background: #8873a917; font-weight: 600; }
+        }
+    }
+    .o_oc_cases_content { overflow: auto; background: #73829708; padding: 1.5rem 2rem 4rem; }
+    .o_oc_cases_reading { max-width: 60rem; margin-inline: auto; overflow-wrap: anywhere; }
+    .o_oc_cases_options {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: .9rem;
+        strong { padding: .16rem .6rem; border-radius: 2rem; background: #8873a917; color: var(--oc-accent); }
+    }
+    .o_oc_cases_intro {
+        padding: 1rem 1.2rem;
+        border-inline-start: 3px solid #22826d;
+        background: #218c760d;
+        line-height: 1.55;
+        border-radius: .35rem;
+        p:last-child { margin-bottom: 0; }
+    }
+    section + section, .o_oc_cases_intro + section { margin-top: 2rem; }
+    h2 .o_oc_icon { color: var(--oc-accent); margin-inline-end: .6rem; }
+    article {
+        margin-top: .55rem;
+        border: 1px solid var(--oc-line);
+        border-radius: .6rem;
+        background: var(--oc-surface);
+        box-shadow: 0 1px 3px #24364e07;
+    }
+    .o_oc_cases_item {
+        display: flex;
+        align-items: center;
+        gap: .85rem;
+        padding: .9rem 1rem;
+        width: 100%;
+        border: none;
+        border-radius: .6rem;
+        text-align: start;
+        background: transparent;
+        font-size: 1.05rem;
+        font-weight: 600;
+        line-height: 1.4;
+        color: inherit;
+        span {
+            border-radius: .4rem;
+            background: #8873a917;
+            color: var(--oc-accent);
+            min-width: 2.1rem;
+            padding: .28rem;
+            font-size: .94rem;
+            text-align: center;
+        }
+        .o_oc_icon { margin-inline-start: auto; font-size: 1.25rem; }
+        &:hover { background: #7382970b; }
+        &[aria-expanded=true] .o_oc_icon { transform: rotate(180deg); }
+        &[aria-expanded=true] span { background: var(--oc-accent); color: white; }
+    }
+    .o_oc_cases_example { padding: 0 2.5rem .3rem 3.95rem; line-height: 1.7; }
+    code { border-radius: .25rem; padding: .08rem .3rem; background: #73829714; color: inherit; }
+    @media (max-width: 760px) {
+        .o_oc_cases_toolbar { padding: .65rem 1rem; }
+        .o_oc_cases_layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+        .o_oc_cases_topics {
+            border-inline-end: none;
+            padding: .25rem 1rem .6rem;
+            select { display: block; }
+            button { display: none; }
+        }
+        .o_oc_cases_content { padding: 1rem; }
+        .o_oc_cases_item { padding: .8rem; gap: .6rem; }
+        .o_oc_cases_example { padding: 0 .8rem; }
+    }
+}
