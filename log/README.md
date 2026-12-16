@@ -41,3 +41,5 @@ current state. Secret values must never be included.
 - [2026-10-16 — OduMCP port to Odoo 20](2026-10-16-odumcp-odoo20-port-odoo.md)
 
 - [2026-12-15 — OduCustomer test-coverage environment on mirage-dev](2026-12-15-mirage-dev-oducustomer-cov.md)
+
+- [2026-12-16 — OduCustomer JavaScript tests and removal of the coverage environment](2026-12-16-mirage-dev-oducustomer-cov.md)
