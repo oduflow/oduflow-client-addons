@@ -84,7 +84,7 @@ class TestOduMcpScripts(TransactionCase):
     def setUp(self):
         super().setUp()
         # The dry run opens its own cursor; in test mode it shares the test transaction.
-        self.registry_enter_test_mode()
+        self.enterContext(self.registry_test_mode())
 
     # --- helpers ------------------------------------------------------------
 
@@ -219,7 +219,7 @@ class TestOduMcpScripts(TransactionCase):
             cr.close()
 
     def test_dry_run_times_out(self):
-        self.env["ir.config_parameter"].set_param("odumcp.script_timeout_seconds", "1")
+        self.env["ir.config_parameter"].set_int("odumcp.script_timeout_seconds", 1)
         started = time.monotonic()
         body, status = self._preview("while True:\n    pass\n", "script-timeout-01")
         self.assertLess(time.monotonic() - started, 10)
@@ -233,7 +233,7 @@ class TestOduMcpScripts(TransactionCase):
         self.assertEqual(body["error"]["data"]["dry_run"]["state"], "timeout")
 
     def test_dry_run_output_is_capped(self):
-        self.env["ir.config_parameter"].set_param("odumcp.script_output_max_chars", "1000")
+        self.env["ir.config_parameter"].set_int("odumcp.script_output_max_chars", 1000)
         body, status = self._preview(
             "for i in range(500):\n    print('line', i)\n", "script-cap-01"
         )
