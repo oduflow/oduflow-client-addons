@@ -62,6 +62,7 @@
                                 <field name="allow_attachments"/>
                                 <field name="allow_activities"/>
                                 <field name="allow_partial_field_reads"/>
+                                <field name="allow_scripts"/>
                             </group>
                         </group>
                     </group>

@@ -269,6 +269,17 @@ class OduMcpProfile(models.Model):
             "Activities are never deleted outright."
         ),
     )
+    allow_scripts = fields.Boolean(
+        string="Python Scripts",
+        help=(
+            "Let the connector propose Python maintenance scripts. Each script is "
+            "first run as a dry run that is always rolled back, and its output is "
+            "returned to the client. A script plan always waits for a member of the "
+            "OduMCP group Approve Scripts, whatever the automatic approval options "
+            "say. During the dry run a script can read anything its code reaches, "
+            "sudo() included: enable only for a trusted agent."
+        ),
+    )
     default_model_access = fields.Selection(
         [
             ("explicit", "Explicit policies only"),
@@ -414,6 +425,7 @@ class OduMcpProfile(models.Model):
                 "attachments": self.allow_attachments,
                 "chatter": self.allow_chatter,
                 "activities": self.allow_activities,
+                "scripts": self.allow_scripts,
                 "activity_actions": (
                     ["activity.schedule", "activity.update", "activity.done"]
                     if self.allow_activities

@@ -5,7 +5,7 @@
         "Connect external MCP clients to Odoo through explicit policies, approvals, "
         "and audit logging."
     ),
-    "version": "20.0.1.4.1",
+    "version": "20.0.1.5.0",
     "category": "Technical",
     "website": "https://github.com/oduist/connect_addons_ng",
     "author": "Connect MCP Contributors",
