@@ -1,4 +1,4 @@
-<!-- i18n source=admin_guide.md sha=d3a37670ea0c lang=pl -->
+<!-- i18n source=admin_guide.md sha=142a66a0573b lang=pl -->
 # Podręcznik administratora OduMCP
 
 ## Role bezpieczeństwa
@@ -6,6 +6,9 @@
 - **MCP Auditor** może przeglądać profile, zatwierdzenia i wpisy audytu.
 - **MCP Manager** może konfigurować profile, włączać użytkowników i decydować o
   zatwierdzeniach.
+- **Approve Scripts** obejmuje MCP Manager i jako jedyna rola może zatwierdzić
+  plan skryptu Python. Nikt nie otrzymuje jej przy instalacji ani aktualizacji;
+  nadaj ją tylko osobom, które czytają i zatwierdzają skrypty.
 
 Nie używaj konta administratora jako użytkownika MCP. Prawa dostępu Odoo, reguły
 rekordów, dozwolone firmy i profil MCP działają łącznie: profil może wyłącznie
@@ -132,6 +135,7 @@ nie dodają — polityki modeli i pól obowiązują ponad nimi.
 | **Activities** | Pełne zarządzanie własnymi działaniami konektora: planowanie, odczyt, aktualizację i zamykanie. Patrz niżej. |
 | **Auto Approve Low Risk** | Tworzenie planów wiadomości w chatterze i zaplanowanych działań od razu jako zatwierdzonych. |
 | **Partial Field Reads** | Odpowiedź na odczyt dostępnymi kolumnami zamiast odmowy, gdy lista pól wymienia także pole, którego profil nie udostępnia. |
+| **Python Scripts** | Proponowanie skryptów konserwacyjnych w Pythonie (`script.run`). Każdy najpierw przechodzi przebieg próbny i zawsze czeka na członka **Approve Scripts**. Zob. niżej. |
 
 Trzy z nich są węższe, niż sugerują nazwy:
 
@@ -190,6 +194,36 @@ utworzenie tego nie zrobi.
 
 Jawna Model Policy dla `mail.activity` nadal nadpisuje wszystko powyższe —
 użyj jej, gdy profil naprawdę potrzebuje innego zakresu, łącznie z usuwaniem.
+
+### Skrypty Python
+
+**Python Scripts** pozwala konektorowi wysłać skrypt w Pythonie zamiast listy
+zmian rekordów — do prac konserwacyjnych, których zwykłe plany nie wyrażą. Jest
+wyłączone w każdym profilu, także po aktualizacji. Włączaj je tylko dla
+zaufanego profilu konektora, a rolę **Approve Scripts** przyznawaj osobno
+recenzentom.
+
+- Skrypt działa z uprawnieniami użytkownika konektora, ale może wywołać
+  `sudo()`; plan pokazuje, kiedy to robi. To zabezpieczenie przed błędami
+  agenta, a nie bariera izolacji przed wrogim administratorem.
+- Przy podglądzie skrypt wykonuje się raz w osobnej transakcji, która zawsze
+  jest wycofywana. Jego wynik, rezultat i błędy wracają do klienta i są
+  zapisywane w planie. Podczas tego przebiegu próbnego wychodzące połączenia
+  sieciowe są blokowane. Przebieg próbny nie może zwrócić użytych numerów
+  sekwencji, więc skrypt tworzący numerowane dokumenty zostawia luki w
+  numeracji.
+- Nieudany przebieg próbny nie tworzy planu, chyba że klient wyraźnie poprosi
+  o zatwierdzenie mimo to.
+- Każdy plan skryptu powstaje jako **Pending** i czeka na członka **Approve
+  Scripts**, niezależnie od **Auto Approve Low Risk**, nawet gdy przebieg
+  próbny niczego nie zmienił.
+- Wykonanie sprawdza, czy kod nadal zgadza się z zatwierdzonym SHA-256, i
+  następuje raz. Wszystkie zmiany zapisują się razem po zakończeniu albo żadna,
+  jeśli skrypt się nie powiedzie lub przekroczy czas.
+- Skrypt nie może zatwierdzać ani wycofywać transakcji, otwierać kursorów,
+  instalować modułów, importować modułów Pythona ani wykonywać SQL sterującego
+  transakcją (`COMMIT`, `SET statement_timeout`, `pg_sleep`, blokady doradcze
+  i podobne).
 
 ### Polityki modeli
 
@@ -272,6 +306,15 @@ na przykład po to, by skopiować go do zgłoszenia.
 Zapisany payload jest hashowany. Jeśli w chwili wykonania nie zgadza się ze
 swoim hashem, plan kończy się błędem zamiast się wykonać.
 
+Plan **Run Python Script** otwiera się na karcie **Script**: cel podany przez
+klienta, czy kod używa `sudo()`, czy przebieg próbny coś zapisał, pełny kod oraz
+wynik i błędy przebiegu próbnego. Przeczytaj cały kod, zanim wybierzesz
+**Approve Script**. Menedżerowie MCP bez **Approve Scripts** nie widzą przycisku
+zatwierdzenia w takim planie i mogą go tylko odrzucić; uruchomione przez nich
+zbiorcze zatwierdzenie pomija plany skryptów i podaje, ile pominięto. Kod,
+wynik, rezultaty i błędy skryptów widzą tylko menedżerowie MCP; audytorzy widzą
+plan z ukrytymi wartościami.
+
 ## Audyt i limity
 
 Otwórz **MCP > Audit Log**, aby sprawdzić wyniki żądań. Zapisywane jest
@@ -303,6 +346,13 @@ Retencję realizuje autovacuum Odoo: wiersze audytu starsze niż okno retencji
 audytu oraz zakończone zatwierdzenia starsze niż okno retencji zatwierdzeń są
 usuwane, a przeterminowane plany oznaczane jako wygasłe. Nic innego nie może
 tych wierszy usunąć.
+
+Dwa parametry systemowe ograniczają skrypty Python, zarówno przebieg próbny,
+jak i właściwy: `odumcp.script_timeout_seconds` (domyślnie 20, dozwolone od 1
+do 600) i `odumcp.script_output_max_chars` (domyślnie 20000, dozwolone od 1000
+do 1000000). Wynik powyżej limitu jest obcinany i oznaczany jako skrócony.
+Wartości spoza zakresu są przycinane do granic, a wartość niebędąca liczbą
+wraca do domyślnej.
 
 ## Wyłączanie dostępu
 

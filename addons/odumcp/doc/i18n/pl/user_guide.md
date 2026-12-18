@@ -1,4 +1,4 @@
-<!-- i18n source=user_guide.md sha=21f58973430a lang=pl -->
+<!-- i18n source=user_guide.md sha=a70f9cf710b8 lang=pl -->
 # Podręcznik użytkownika OduMCP
 
 ## Zanim zaczniesz
@@ -112,6 +112,17 @@ audytu tak samo jak każda inna zmiana.
 Zakładki **Redacted Diff** i **Result** pokazują plan jako podświetlony YAML:
 jedna linia na klucz, rekordy rozdzielone myślnikiem, wartości zanonimizowane na
 czerwono. Surowy JSON pozostaje dostępny w trybie dewelopera.
+
+### Skrypty Python
+
+Gdy profil na to pozwala, agent może zaproponować skrypt w Pythonie zamiast
+pojedynczych zmian rekordów. Skrypt wykonuje się raz jako przebieg próbny, który
+jest wycofywany, więc agent widzi, co by zrobił, zanim cokolwiek zostanie
+zapisane. Plan zawsze czeka na osobę z rolą **Approve Scripts**, nawet gdy
+przebieg próbny niczego nie zmienił. Po zatwierdzeniu agent wykonuje go raz:
+wszystkie zmiany zapisują się razem albo żadna, jeśli skrypt się nie powiedzie.
+Zatwierdzenie dotyczy dokładnie tego kodu, więc zmieniony skrypt wymaga nowego
+planu.
 
 ## Aktualizacje na żywo
 

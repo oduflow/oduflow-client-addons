@@ -85,6 +85,25 @@ class PreviewMethod(PreviewBase):
     kwargs: dict[str, Any] = Field(default_factory=dict)
 
 
+class PreviewScript(StrictModel):
+    """Keep the script whitespace as sent: Odoo hashes the exact code."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
+
+    code: str = Field(min_length=1, max_length=100_000)
+    description: str = Field(min_length=3, max_length=500)
+    allow_failed_dry_run: bool = False
+    idempotency_key: str = Field(min_length=8, max_length=128)
+    batch_key: str | None = Field(default=None, min_length=1, max_length=128)
+
+    @field_validator("code")
+    @classmethod
+    def non_blank_code(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("The script code is empty.")
+        return value
+
+
 class PreviewMessage(PreviewBase):
     id: int = Field(gt=0)
     body: str = Field(min_length=1, max_length=20_000)
