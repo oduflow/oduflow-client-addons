@@ -4,6 +4,9 @@
 
 - **MCP Auditor** can inspect profiles, approvals, and audit records.
 - **MCP Manager** can configure profiles, enable users, and decide approvals.
+- **Approve Scripts** implies MCP Manager and is the only role that can approve
+  a Python script plan. Nobody receives it on installation or upgrade; grant it
+  only to the people who read and sign off scripts.
 
 Do not use an administrator account as an MCP user. Odoo access rights, record
 rules, allowed companies, and the MCP profile are all enforced together: the
@@ -127,6 +130,7 @@ their own — the model and field policies still apply on top.
 | **Activities** | Full control of the connector's own activities: scheduling, reading, updating and closing. See below. |
 | **Auto Approve Low Risk** | Creating the plans for chatter messages and scheduled activities as already approved. |
 | **Partial Field Reads** | Answering a read with the readable columns instead of refusing it when the field list also names a field the profile withholds. |
+| **Python Scripts** | Proposing Python maintenance scripts (`script.run`). Each one is dry-run first and always waits for an **Approve Scripts** member. See below. |
 
 Three of these are narrower than their names suggest:
 
@@ -181,6 +185,33 @@ not.
 
 An explicit Model Policy for `mail.activity` still wins over all of this — use
 it when a profile genuinely needs a different scope, including deletion.
+
+### Python Scripts
+
+**Python Scripts** lets the connector send a Python script instead of a list of
+record changes, for maintenance work that ordinary plans cannot express. It is
+off on every profile, including after an upgrade. Turn it on only for a trusted
+connector profile, and give **Approve Scripts** separately to the reviewers.
+
+- The script runs with the connector user's rights, but it may call `sudo()`;
+  the plan shows when it does. It is a guard against agent mistakes, not an
+  isolation boundary against a hostile administrator.
+- On preview the script runs once in a separate transaction that is always
+  rolled back. Its output, result and errors come back to the client and are
+  stored on the plan. Outgoing network connections are blocked during this dry
+  run. A dry run cannot give back sequence numbers it used, so a script that
+  creates numbered documents leaves gaps in their numbering.
+- A dry run that fails creates no plan unless the client explicitly asks for
+  approval anyway.
+- Every script plan is created as **Pending** and waits for an **Approve
+  Scripts** member, whatever **Auto Approve Low Risk** says, even when its dry
+  run changed nothing.
+- Execution checks that the code still matches its approved SHA-256 and runs
+  once. All its changes are saved together when it finishes, or none of them if
+  it fails or runs out of time.
+- A script cannot commit, roll back, open cursors, install modules, import
+  Python modules or run transaction-control SQL (`COMMIT`, `SET
+  statement_timeout`, `pg_sleep`, advisory locks and similar).
 
 ### Model Policies
 
@@ -260,6 +291,15 @@ a ticket.
 The stored payload is hashed. If it no longer matches its hash at execution
 time, the plan fails instead of running.
 
+A **Run Python Script** plan opens on the **Script** tab: the purpose written by
+the client, whether the code uses `sudo()`, whether the dry run wrote anything,
+the full code, and the dry-run output and errors. Read all of the code before
+choosing **Approve Script**. MCP managers without **Approve Scripts** see no
+approve button on such a plan and can only reject it; a mass approval they run
+skips script plans and says how many were left out. Script code, output,
+results and errors are visible to MCP managers only; auditors see the plan
+with those values hidden.
+
 ## Audit and Quotas
 
 Open **MCP > Audit Log** to inspect request outcomes. Every request is
@@ -290,6 +330,12 @@ Retention is enforced by Odoo's autovacuum: audit rows older than the audit
 retention window and finished approvals older than the approval retention
 window are deleted, and expired plans are marked expired. Nothing else can
 delete these rows.
+
+Two system parameters bound Python scripts, both for the dry run and the real
+run: `odumcp.script_timeout_seconds` (default 20, allowed 1 to 600) and
+`odumcp.script_output_max_chars` (default 20000, allowed 1000 to 1000000).
+Output past the limit is cut and marked as truncated. Values outside the range
+are clamped, and a value that is not a number falls back to the default.
 
 ## Disable Access
 

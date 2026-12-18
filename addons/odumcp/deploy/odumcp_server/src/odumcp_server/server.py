@@ -31,6 +31,7 @@ from .schemas import (
     PreviewDelete,
     PreviewMessage,
     PreviewMethod,
+    PreviewScript,
     PreviewUpdate,
     ReadRequest,
     ReportRequest,
@@ -486,6 +487,55 @@ def _register_write(mcp: FastMCP) -> None:
             ctx,
             "changes.preview",
             _change_params("method.call", payload, values_dict),
+        )
+
+    @mcp.tool(annotations=PREVIEW)
+    async def odoo_preview_script(
+        code: str,
+        description: str,
+        idempotency_key: str,
+        ctx: Context,
+        allow_failed_dry_run: bool = False,
+        batch_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Dry-run a Python maintenance script and create a plan to run it for real.
+
+        Requires the profile option Python Scripts (capabilities.features.scripts).
+        The code runs like an Odoo server action: `env` is the connector user's
+        environment limited to the profile companies; `print` output is captured;
+        `result = ...` is returned. Available names: env, print, Command,
+        UserError, ValidationError, Date, Datetime, datetime, dateutil, time,
+        json, float_compare, float_is_zero, float_round. There are no imports,
+        no commit, rollback, new cursors or module installation.
+
+        The dry run executes the code now, in a transaction that is always
+        rolled back, with outgoing network blocked; its output, error and
+        traceback come back in diff[0].dry_run. When the dry run fails no plan is
+        created, unless allow_failed_dry_run is true. A script plan is never
+        auto-approved: a member of the Odoo group OduMCP / Approve Scripts must
+        approve it, then odoo_execute_approved_change runs the same code once, in
+        one transaction that is saved only if the whole script succeeds within
+        the time limit. Execution returns the output as well.
+        """
+        values_dict = _validated(
+            PreviewScript,
+            {
+                "code": code,
+                "description": description,
+                "allow_failed_dry_run": allow_failed_dry_run,
+                "idempotency_key": idempotency_key,
+                "batch_key": batch_key,
+            },
+        )
+        payload = {
+            "code": values_dict["code"],
+            "description": values_dict["description"],
+            "allow_failed_dry_run": values_dict["allow_failed_dry_run"],
+        }
+        return await _execute(
+            ctx,
+            "changes.preview",
+            _change_params("script.run", payload, values_dict),
         )
 
 

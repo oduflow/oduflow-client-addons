@@ -1,4 +1,5 @@
 import hashlib
+import html
 import json
 import uuid
 
@@ -6,6 +7,16 @@ from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError
 
 from .yaml_preview import json_to_yaml_html
+
+SCRIPT_ACTION = "script.run"
+SCRIPT_APPROVER_GROUP = "odumcp.group_mcp_script_approver"
+SCRIPT_OUTPUT_KEYS = ("output", "error", "traceback", "result", "blocked_connections")
+
+
+def _pre_html(text):
+    if not text:
+        return False
+    return '<pre class="o_mcp_yaml o_mcp_script">%s</pre>' % html.escape(text)
 
 
 class OduMcpApproval(models.Model):
@@ -42,6 +53,7 @@ class OduMcpApproval(models.Model):
             ("activity.done", "Close Activity"),
             ("attachment.create", "Create Attachment"),
             ("method.call", "Call Allowed Method"),
+            ("script.run", "Run Python Script"),
         ],
         required=True,
         readonly=True,
@@ -77,7 +89,9 @@ class OduMcpApproval(models.Model):
     )
     summary = fields.Char(required=True, readonly=True)
     target_count = fields.Integer(readonly=True)
-    diff_json = fields.Text(readonly=True)
+    # Raw snapshots carry script output, which can include anything the
+    # script read with sudo(): only administrators read them unredacted.
+    diff_json = fields.Text(readonly=True, groups="odumcp.group_mcp_manager")
     state = fields.Selection(
         [
             ("pending", "Pending"),
@@ -99,7 +113,7 @@ class OduMcpApproval(models.Model):
     rejected_by = fields.Many2one("res.users", readonly=True)
     rejected_at = fields.Datetime(readonly=True)
     executed_at = fields.Datetime(readonly=True)
-    result_json = fields.Text(readonly=True)
+    result_json = fields.Text(readonly=True, groups="odumcp.group_mcp_manager")
     error_message = fields.Text(readonly=True)
     diff_yaml = fields.Html(
         string="Redacted Diff",
@@ -117,6 +131,61 @@ class OduMcpApproval(models.Model):
         sanitize=False,
         groups="odumcp.group_mcp_manager",
     )
+    script_description = fields.Text(
+        string="Script Purpose",
+        compute="_compute_script_view",
+    )
+    script_code_html = fields.Html(
+        string="Code",
+        compute="_compute_script_code",
+        sanitize=False,
+        groups="odumcp.group_mcp_manager",
+    )
+    script_code_sha256 = fields.Char(
+        string="Code SHA-256",
+        compute="_compute_script_view",
+    )
+    script_uses_sudo = fields.Boolean(
+        string="Uses sudo()",
+        compute="_compute_script_view",
+        help="The code calls sudo() and may bypass the access rights of the connector user.",
+    )
+    script_read_only = fields.Boolean(
+        string="Read-Only Script",
+        compute="_compute_script_view",
+        help="The dry run wrote nothing to the database, advanced no sequence, made no "
+        "network calls and queued nothing to run after commit. The plan still waits "
+        "for a member of Approve Scripts.",
+    )
+    dry_run_state = fields.Selection(
+        [("ok", "Succeeded"), ("failed", "Failed"), ("timeout", "Timed Out")],
+        string="Dry Run",
+        compute="_compute_script_view",
+    )
+    dry_run_output_html = fields.Html(
+        string="Dry Run Output",
+        compute="_compute_script_view",
+        sanitize=False,
+        groups="odumcp.group_mcp_manager",
+    )
+    dry_run_error_html = fields.Html(
+        string="Dry Run Error",
+        compute="_compute_script_view",
+        sanitize=False,
+        groups="odumcp.group_mcp_manager",
+    )
+    script_output_html = fields.Html(
+        string="Execution Output",
+        compute="_compute_script_view",
+        sanitize=False,
+        groups="odumcp.group_mcp_manager",
+    )
+    script_error_html = fields.Html(
+        string="Execution Error",
+        compute="_compute_script_view",
+        sanitize=False,
+        groups="odumcp.group_mcp_manager",
+    )
 
     _request_uid_unique = models.Constraint(
         "UNIQUE(request_uid)", "The approval request identifier must be unique."
@@ -126,11 +195,120 @@ class OduMcpApproval(models.Model):
         "The idempotency key has already been used by this MCP user.",
     )
 
-    @api.depends("diff_json", "result_json")
+    @api.depends("action", "diff_json", "result_json")
+    @api.depends_context("uid")
     def _compute_snapshot_yaml(self):
+        hide_script_output = not self.env.user.has_group("odumcp.group_mcp_manager")
         for approval in self:
-            approval.diff_yaml = json_to_yaml_html(approval.diff_json)
-            approval.result_yaml = json_to_yaml_html(approval.result_json)
+            snapshot = approval.sudo()
+            diff_json, result_json = snapshot.diff_json, snapshot.result_json
+            if hide_script_output and approval.action == SCRIPT_ACTION:
+                diff_json = self._redact_script_snapshot(diff_json)
+                result_json = self._redact_script_snapshot(result_json)
+            approval.diff_yaml = json_to_yaml_html(diff_json)
+            approval.result_yaml = json_to_yaml_html(result_json)
+
+    @staticmethod
+    def _redact_script_snapshot(value):
+        """Hide script output, results and errors from a raw script snapshot."""
+        if not value:
+            return value
+        try:
+            data = json.loads(value)
+        except ValueError:
+            return False
+        hidden = "[hidden: visible to OduMCP administrators only]"
+
+        def redact(run):
+            if not isinstance(run, dict):
+                return run
+            return {
+                key: (hidden if key in SCRIPT_OUTPUT_KEYS and run[key] else run[key]) for key in run
+            }
+
+        if isinstance(data, list):
+            data = [
+                dict(entry, dry_run=redact(entry["dry_run"]))
+                if isinstance(entry, dict) and "dry_run" in entry
+                else entry
+                for entry in data
+            ]
+        else:
+            data = redact(data)
+        return json.dumps(data, ensure_ascii=False, sort_keys=True)
+
+    @staticmethod
+    def _run_texts(run):
+        """(output, error) of one script run as preformatted HTML."""
+        if not isinstance(run, dict):
+            return False, False
+        output = run.get("output") or ""
+        if run.get("output_truncated"):
+            output += "\n[output truncated]"
+        blocked = run.get("blocked_connections") or []
+        if blocked:
+            output += "\n[blocked network connections: %s]" % ", ".join(
+                str(item) for item in blocked
+            )
+        if run.get("result") not in (None, False, ""):
+            output += "\nresult = %s" % json.dumps(
+                run["result"], ensure_ascii=False, sort_keys=True
+            )
+        error = "\n\n".join(part for part in (run.get("error"), run.get("traceback")) if part)
+        return _pre_html(output.strip("\n")), _pre_html(error)
+
+    @api.depends("action", "diff_json", "result_json")
+    def _compute_script_view(self):
+        for approval in self:
+            values = {
+                "script_description": False,
+                "script_code_sha256": False,
+                "script_uses_sudo": False,
+                "script_read_only": False,
+                "dry_run_state": False,
+                "dry_run_output_html": False,
+                "dry_run_error_html": False,
+                "script_output_html": False,
+                "script_error_html": False,
+            }
+            if approval.action == SCRIPT_ACTION:
+                try:
+                    snapshot = approval.sudo()
+                    diff = json.loads(snapshot.diff_json or "[]")
+                    entry = diff[0] if diff and isinstance(diff[0], dict) else {}
+                    result = json.loads(snapshot.result_json) if snapshot.result_json else None
+                except ValueError:
+                    entry, result = {}, None
+                dry_run = entry.get("dry_run") or {}
+                state = dry_run.get("state")
+                output_html, error_html = self._run_texts(dry_run)
+                values.update(
+                    {
+                        "script_description": entry.get("description") or False,
+                        "script_code_sha256": entry.get("code_sha256") or False,
+                        "script_uses_sudo": bool(entry.get("uses_sudo")),
+                        "script_read_only": bool(dry_run.get("read_only")),
+                        "dry_run_state": state if state in ("ok", "failed", "timeout") else False,
+                        "dry_run_output_html": output_html,
+                        "dry_run_error_html": error_html,
+                    }
+                )
+                if isinstance(result, dict):
+                    output_html, error_html = self._run_texts(result)
+                    values["script_output_html"] = output_html
+                    values["script_error_html"] = error_html
+            approval.update(values)
+
+    @api.depends("action", "payload_json")
+    def _compute_script_code(self):
+        for approval in self:
+            code = False
+            if approval.action == SCRIPT_ACTION:
+                try:
+                    code = json.loads(approval.sudo().payload_json or "{}").get("code")
+                except (ValueError, AttributeError):
+                    code = False
+            approval.script_code_html = _pre_html(code)
 
     @api.depends("payload_json")
     def _compute_payload_yaml(self):
@@ -195,9 +373,22 @@ class OduMcpApproval(models.Model):
         self.invalidate_recordset()
         return self
 
+    @api.model
+    def _can_approve_scripts(self):
+        return self.env.user._has_group(SCRIPT_APPROVER_GROUP)
+
+    def _check_script_approval_rights(self):
+        if any(approval.action == SCRIPT_ACTION for approval in self) and not (
+            self._can_approve_scripts()
+        ):
+            raise AccessError(
+                _("Only members of the OduMCP group Approve Scripts can approve Python script plans.")
+            )
+
     def action_approve(self):
         if not self.env.user._has_group("odumcp.group_mcp_manager"):
             raise AccessError(_("Only MCP managers can approve change plans."))
+        self._check_script_approval_rights()
         for approval in self:
             approval._lock_for_update()
             if approval.state != "pending":
@@ -243,10 +434,20 @@ class OduMcpApproval(models.Model):
         if not self.env.user._has_group("odumcp.group_mcp_manager"):
             raise AccessError(_("Only MCP managers can approve or reject change plans."))
         now = fields.Datetime.now()
+        skipped_scripts = self.browse()
         if mode == "approve":
             eligible = self.filtered(
                 lambda approval: approval.state == "pending" and approval.expires_at > now
             )
+            # Scripts join a mass approval only for members of Approve Scripts;
+            # the others approve the rest and see how many scripts were left out.
+            if not self._can_approve_scripts():
+                skipped_scripts = eligible.filtered(
+                    lambda approval: approval.action == SCRIPT_ACTION
+                )
+                eligible -= skipped_scripts
+                if skipped_scripts and not eligible:
+                    skipped_scripts._check_script_approval_rights()
         elif mode == "reject":
             eligible = self.filtered(lambda approval: approval.state in ("pending", "approved"))
         else:
@@ -268,6 +469,7 @@ class OduMcpApproval(models.Model):
                 "default_mode": mode,
                 "default_approval_ids": [(6, 0, eligible.ids)],
                 "default_skipped_count": len(self) - len(eligible),
+                "default_skipped_script_count": len(skipped_scripts),
             },
         }
 
@@ -275,10 +477,13 @@ class OduMcpApproval(models.Model):
         # Терпимая пакетная обработка: состояние могло измениться между
         # открытием визарда и подтверждением, неподходящие записи пропускаем.
         processed = self.browse()
+        can_approve_scripts = mode == "approve" and self._can_approve_scripts()
         for approval in self:
             approval._lock_for_update()
             if mode == "approve":
                 if approval.state != "pending":
+                    continue
+                if approval.action == SCRIPT_ACTION and not can_approve_scripts:
                     continue
                 if approval.expires_at <= fields.Datetime.now():
                     approval._system_write({"state": "expired"})
@@ -348,8 +553,9 @@ class OduMcpApproval(models.Model):
 
     def _public_dict(self):
         self.ensure_one()
-        result = json.loads(self.result_json) if self.result_json else None
-        diff = json.loads(self.diff_json) if self.diff_json else []
+        snapshot = self.sudo()
+        result = json.loads(snapshot.result_json) if snapshot.result_json else None
+        diff = json.loads(snapshot.diff_json) if snapshot.diff_json else []
         return {
             "approval_id": self.request_uid,
             "approval_url": (
@@ -367,13 +573,22 @@ class OduMcpApproval(models.Model):
             "expires_at": fields.Datetime.to_string(self.expires_at),
             "result": result,
             "error": self.error_message or None,
-            "next_step": (
-                "Open approval_url to review and approve this plan in Odoo, "
-                "then call odoo_execute_approved_change."
-                if self.state == "pending"
-                else None
-            ),
+            "next_step": self._next_step(),
         }
+
+    def _next_step(self):
+        self.ensure_one()
+        if self.state != "pending":
+            return None
+        if self.action == SCRIPT_ACTION:
+            return (
+                "A member of the OduMCP group Approve Scripts must read and approve "
+                "this script in Odoo, then call odoo_execute_approved_change."
+            )
+        return (
+            "Open approval_url to review and approve this plan in Odoo, "
+            "then call odoo_execute_approved_change."
+        )
 
     @api.autovacuum
     def _gc_approvals(self):

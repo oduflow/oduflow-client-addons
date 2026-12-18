@@ -12,6 +12,7 @@ from odoo import _, api, fields, models, release
 from odoo.exceptions import AccessError, MissingError, UserError, ValidationError
 from odoo.modules.module import get_manifest
 
+from . import script_runner
 from .profile import ACTIVITY_MODEL, is_business_method_name
 
 _logger = logging.getLogger(__name__)
@@ -30,6 +31,11 @@ AUTO_APPROVED_ACTIONS = {
     "activity.update",
     "activity.done",
 }
+SCRIPT_ACTION = "script.run"
+SCRIPT_MODEL = "odumcp.script"
+SCRIPT_MAX_CODE_CHARS = 100000
+SCRIPT_DESCRIPTION_MIN_CHARS = 3
+SCRIPT_DESCRIPTION_MAX_CHARS = 500
 WRITE_MAGIC_FIELDS = {
     "id",
     "create_uid",
@@ -51,6 +57,23 @@ class McpServiceError(Exception):
         # Машиночитаемые подробности отказа: клиент чинит запрос прицельно,
         # вместо того чтобы перебирать поля и идентификаторы вслепую.
         self.data = data or {}
+
+
+class ScriptExecutionError(McpServiceError):
+    """An approved script failed or timed out: its changes are rolled back."""
+
+    def __init__(self, outcome):
+        super().__init__(
+            "script_failed",
+            outcome.get("error") or "The script failed.",
+            status=422,
+            data={
+                "state": outcome.get("state"),
+                "output": outcome.get("output"),
+                "traceback": outcome.get("traceback"),
+            },
+        )
+        self.outcome = outcome
 
 
 class OduMcpService(models.AbstractModel):
@@ -548,6 +571,10 @@ class OduMcpService(models.AbstractModel):
                     status=409,
                 )
             return existing._public_dict()
+        if action == SCRIPT_ACTION:
+            # Only a new plan pays for the dry run: an idempotent retry above
+            # returns the stored plan with its original dry-run snapshot.
+            preview = self._script_preview(access, normalized)
 
         risk = preview["risk_level"]
         auto_approved = (
@@ -560,6 +587,10 @@ class OduMcpService(models.AbstractModel):
                 normalized["model"], normalized["method"]
             )
             auto_approved = bool(method_policy and not method_policy.requires_approval)
+        if action == SCRIPT_ACTION:
+            # A script always waits for a member of Approve Scripts, even when
+            # its dry run wrote nothing: what it read may itself be sensitive.
+            auto_approved = False
         now = fields.Datetime.now()
         request_key, request_ref = Approval._assign_request(
             access, access.mcp_profile_id, batch_key
@@ -638,7 +669,10 @@ class OduMcpService(models.AbstractModel):
             )
             self._publish_execution_updates(access, result)
         except Exception as exc:
-            approval._system_write({"state": "failed", "error_message": str(exc)[:1000]})
+            values = {"state": "failed", "error_message": str(exc)[:1000]}
+            if isinstance(exc, ScriptExecutionError):
+                values["result_json"] = approval._json_result(self._script_result(exc.outcome))
+            approval._system_write(values)
             raise
         return approval._public_dict()
 
@@ -675,6 +709,7 @@ class OduMcpService(models.AbstractModel):
             "activity.done": self._prepare_activity_done,
             "attachment.create": self._prepare_attachment,
             "method.call": self._prepare_method,
+            SCRIPT_ACTION: self._prepare_script,
         }
         handler = handlers.get(action)
         if not handler:
@@ -1035,6 +1070,8 @@ class OduMcpService(models.AbstractModel):
 
     @api.model
     def _execute_action(self, access, action, payload):
+        if action == SCRIPT_ACTION:
+            return self._execute_script(access, payload)
         normalized, _preview = self._prepare_action(access, action, payload)
         model_name = normalized["model"]
         if action == "record.create":
@@ -1135,6 +1172,179 @@ class OduMcpService(models.AbstractModel):
                 "result": self._json_safe(result),
             }
         raise McpServiceError("unknown_action", _("Unknown change action."), status=404)
+
+    # --- script.run: a Python script with a rolled-back dry run and manual approval
+
+    @api.model
+    def _script_settings(self):
+        """Time budget (seconds) and output ceiling (characters) from system parameters."""
+        params = self.env["ir.config_parameter"].sudo()
+        timeout = params.get_int("odumcp.script_timeout_seconds", 20)
+        output_limit = params.get_int("odumcp.script_output_max_chars", 20000)
+        return min(max(timeout, 1), 600), min(max(output_limit, 1000), 1000000)
+
+    @api.model
+    def _check_scripts_allowed(self, access):
+        if not access.mcp_profile_id.allow_scripts:
+            raise McpServiceError(
+                "policy_denied",
+                _("Python scripts are disabled for this MCP profile."),
+                status=403,
+            )
+
+    @api.model
+    def _script_digest(self, code):
+        return hashlib.sha256(code.encode()).hexdigest()
+
+    @api.model
+    def _prepare_script(self, access, payload):
+        """Validate a script without running it; _script_preview does the dry run."""
+        self._check_scripts_allowed(access)
+        code = payload.get("code")
+        description = payload.get("description")
+        allow_failed = payload.get("allow_failed_dry_run", False)
+        if not isinstance(code, str) or not code.strip():
+            raise McpServiceError("invalid_script", _("The script code is required."))
+        if len(code) > SCRIPT_MAX_CODE_CHARS:
+            raise McpServiceError(
+                "payload_too_large",
+                _("The script is longer than %s characters.", SCRIPT_MAX_CODE_CHARS),
+                status=413,
+            )
+        if not isinstance(description, str) or not (
+            SCRIPT_DESCRIPTION_MIN_CHARS
+            <= len(description.strip())
+            <= SCRIPT_DESCRIPTION_MAX_CHARS
+        ):
+            raise McpServiceError(
+                "invalid_script",
+                _(
+                    "A description of %(min)s to %(max)s characters is required: "
+                    "the approver reads it first.",
+                    min=SCRIPT_DESCRIPTION_MIN_CHARS,
+                    max=SCRIPT_DESCRIPTION_MAX_CHARS,
+                ),
+            )
+        if not isinstance(allow_failed, bool):
+            raise McpServiceError(
+                "invalid_script", _("allow_failed_dry_run must be true or false.")
+            )
+        try:
+            script_runner.check_script(code)
+        except (SyntaxError, ValueError, NameError, TypeError) as exc:
+            raise McpServiceError(
+                "invalid_script",
+                _("The script cannot run in the connector sandbox: %s", exc),
+                status=422,
+            ) from exc
+        normalized = {
+            "model": SCRIPT_MODEL,
+            "description": description.strip(),
+            "code": code,
+            "code_sha256": self._script_digest(code),
+            "allow_failed_dry_run": allow_failed,
+        }
+        return normalized, None
+
+    @api.model
+    def _script_result(self, outcome):
+        """Outcome of a run for the plan and the client, with a JSON-safe result."""
+        _timeout, output_limit = self._script_settings()
+        result = self._json_safe(outcome.get("result"))
+        if len(self._canonical_json(result)) > output_limit:
+            result = "[result is larger than %s characters and was not stored]" % output_limit
+        return {
+            "state": outcome.get("state"),
+            "output": outcome.get("output") or "",
+            "output_truncated": bool(outcome.get("output_truncated")),
+            "error": outcome.get("error"),
+            "traceback": outcome.get("traceback"),
+            "result": result,
+            "duration_ms": outcome.get("duration_ms"),
+            "blocked_connections": outcome.get("blocked_connections") or [],
+            "read_only": bool(outcome.get("read_only")),
+        }
+
+    @api.model
+    def _script_dry_run(self, access, code):
+        """Run the script in a separate cursor that is always rolled back.
+
+        A separate cursor, not a savepoint: rolling back a savepoint keeps the
+        postcommit callbacks (mail, notifications), rolling back a cursor drops them.
+        """
+        timeout, output_limit = self._script_settings()
+        context = dict(self._business_env(access).context, odumcp_script_dry_run=True)
+        # In tests the dry-run cursor sits on top of the test cursor: pending
+        # ORM writes must reach the database for it to see them.
+        self.env.flush_all()
+        cr = self.env.registry.cursor()
+        try:
+            env = api.Environment(cr, access.id, context)
+            return script_runner.run_script(
+                env, code, timeout=timeout, output_limit=output_limit, dry_run=True
+            )
+        finally:
+            cr.rollback()
+            cr.close()
+
+    @api.model
+    def _script_preview(self, access, normalized):
+        outcome = self._script_result(self._script_dry_run(access, normalized["code"]))
+        if outcome["state"] != "ok" and not normalized["allow_failed_dry_run"]:
+            raise McpServiceError(
+                "script_dry_run_failed",
+                _(
+                    "The dry run of the script failed, so no plan was created. Fix the "
+                    "script, or send allow_failed_dry_run to ask for approval anyway."
+                ),
+                status=422,
+                data={"dry_run": outcome},
+            )
+        description = normalized["description"]
+        return {
+            "risk_level": "critical",
+            "summary": _("Run Python script: %s", description[:150]),
+            "target_count": 0,
+            "diff": [
+                {
+                    "description": description,
+                    "code_sha256": normalized["code_sha256"],
+                    "code_lines": len(normalized["code"].splitlines()),
+                    "uses_sudo": script_runner.check_script(normalized["code"])["uses_sudo"],
+                    "dry_run": outcome,
+                }
+            ],
+        }
+
+    @api.model
+    def _execute_script(self, access, payload):
+        """Run an approved script for real, inside the request transaction.
+
+        _op_change_execute holds a savepoint around the call: an error or a
+        timeout rolls back every change of the script, success is committed with
+        the plan state at the end of the request. The script cannot commit itself.
+        """
+        self._check_scripts_allowed(access)
+        code = payload.get("code")
+        if not isinstance(code, str) or self._script_digest(code) != payload.get("code_sha256"):
+            raise McpServiceError(
+                "integrity_error",
+                _("The script code does not match its approved SHA-256."),
+                status=409,
+            )
+        timeout, output_limit = self._script_settings()
+        outcome = script_runner.run_script(
+            self._business_env(access),
+            code,
+            timeout=timeout,
+            output_limit=output_limit,
+            dry_run=False,
+        )
+        if outcome["state"] != "ok":
+            raise ScriptExecutionError(outcome)
+        result = self._script_result(outcome)
+        result["model"] = SCRIPT_MODEL
+        return result
 
     @api.model
     def _business_env(self, access):

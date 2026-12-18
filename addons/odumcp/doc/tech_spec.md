@@ -194,6 +194,7 @@ Audit chain data is initialized on installation; Odoo 15 migration scripts are n
 | `activity.done` | `allow_activities` | `write` on `mail.activity` | low |
 | `attachment.create` | `allow_attachments` | `write` on the host model | medium |
 | `method.call` | an active `odumcp.method.policy` | `read` | the method policy's own level |
+| `script.run` | `allow_scripts` | none (the script runs as the connector user) | critical |
 
 Auto-approval is `auto_approve_low_risk and risk == "low" and action in
 AUTO_APPROVED_ACTIONS` (`message.post` plus the three activity actions). It only
@@ -201,6 +202,9 @@ sets the initial state to `approved`; the preview/execute round trip and the
 audit rows are unchanged. For `method.call`, auto-approval instead follows the
 selected method policy: it is enabled when `requires_approval` is false,
 regardless of risk level.
+
+`script.run` is never auto-approved: its plan is always created `pending`,
+whatever `auto_approve_low_risk` or a dry run without writes says.
 
 ### Method policy resolution
 
@@ -223,6 +227,115 @@ keyword lists forbid kwargs; positional arguments and calls without ids require
 their existing opt-ins. Odoo user rights and model read/domain checks still
 apply. Business methods may perform writes internally, so granting a method is
 not a read-only guarantee. No wildcard is seeded during installation or upgrade.
+
+## Python Scripts
+
+`script.run` turns a Python script into a change plan. It is gated by
+`odumcp.profile.allow_scripts` (Boolean, default off, exposed in `_capabilities`
+as `features.scripts`); a profile without it gets `policy_denied` (403) on
+preview and on execution, so turning it off also blocks already approved plans.
+
+Payload: `code` (non-empty string, at most 100000 characters, else
+`payload_too_large` 413), `description` (3 to 500 characters after stripping,
+shown to the approver first), optional `allow_failed_dry_run` (bool). Wrong
+types or lengths are `invalid_script` (400). The stored plan is
+`{model: "odumcp.script", description, code, code_sha256, allow_failed_dry_run}`;
+`code_sha256` is the SHA-256 of `code`.
+
+Static check (`script_runner.check_script`, preview and execution): the code is
+compiled and validated with Odoo's `safe_eval` opcode check (no imports, no
+dunder access), and any of the names `commit`, `rollback`, `autocommit`,
+`cursor`, `connection`, `registry`, `pool`, `executemany`, `_cnx`, `_obj`,
+`_cursor`, `button_immediate_install`, `button_immediate_upgrade`,
+`button_immediate_uninstall`, `_button_immediate_function` anywhere in the code
+objects refuses it with `invalid_script` (422). `uses_sudo` is true when the
+name `sudo` appears.
+
+Evaluation context: `env`, `print` (captured), `Command`, `UserError`,
+`ValidationError`, `ValueError`, `KeyError`, `TypeError`, `Date`, `Datetime`,
+the `safe_eval` wrappers `datetime`, `dateutil`, `json`, `time`,
+`float_compare`, `float_is_zero`, `float_round`, and `result` (initially
+`None`; its final value is returned JSON-safe). `env` is the connector user's
+business environment (`su=False`, allowed companies of the profile); the dry
+run adds `odumcp_script_dry_run=True` to its context.
+
+Runtime guards (`run_script`): `SET LOCAL statement_timeout` to the time
+budget; a cursor guard replaces `commit`/`rollback` and refuses executed SQL
+(string, bytes or `SQL` object, comments stripped) that starts a statement with
+`COMMIT`, `END`, `ABORT`, `BEGIN`, `START TRANSACTION`, `PREPARE TRANSACTION`,
+`ROLLBACK` (not `ROLLBACK TO`), `RESET`, `DISCARD` or `SET [LOCAL|SESSION]
+statement_timeout|role|session authorization|transaction`, or calls
+`set_config`, `pg_sleep*`, `pg_cancel_backend`, `pg_terminate_backend`,
+`pg_advisory_lock*`, `pg_advisory_xact_lock*` or `dblink*`. A violation fails
+the run even if the script catches it. A watchdog thread raises a timeout in the
+script thread after the budget (repeating every second) and cancels a running
+statement of the script through the libpq connection. The guards are removed
+and the previous cursor attributes restored afterwards.
+
+Limits come from `odumcp.script_timeout_seconds` (default 20, clamped 1..600)
+and `odumcp.script_output_max_chars` (default 20000, clamped 1000..1000000);
+output past the limit is cut and `output_truncated` set; a JSON `result` longer
+than the output limit is replaced by a placeholder string.
+
+Run outcome (dry run and execution): `{state: ok|failed|timeout, output,
+output_truncated, error, traceback, result, duration_ms, blocked_connections,
+read_only}`.
+
+Preview: after the idempotency lookup (a replay returns the stored plan without
+a new dry run), the script runs in a separate registry cursor that is always
+rolled back and closed, so post-commit callbacks are dropped too. Outgoing
+IPv4/IPv6 `connect` calls of the script thread are refused and listed in
+`blocked_connections`. `read_only` is true only when the run succeeded,
+`pg_stat_xact_all_tables` shows no inserted, updated or deleted row, no
+sequence of the current schema advanced (`pg_sequences`), no connection was
+blocked and no post-commit callback was queued; it is informational. A dry run
+that is not `ok` raises `script_dry_run_failed` (422, `data.dry_run` holds the
+outcome) and creates no plan, unless `allow_failed_dry_run` is true. The plan
+has risk `critical`, summary `Run Python script: <description[:150]>`,
+`target_count` 0 and a one-entry diff `{description, code_sha256, code_lines,
+uses_sudo, dry_run}`.
+
+Execution: `_execute_action` handles `script.run` before re-preparing. It
+re-checks `allow_scripts`, refuses a `code` whose SHA-256 differs from the
+stored `code_sha256` (`integrity_error`, 409), and runs the script in the
+request transaction inside the savepoint of `_op_change_execute`. A run that is
+not `ok` raises `ScriptExecutionError` (`script_failed`, 422, `data` = state,
+output, traceback): the savepoint discards every change, the plan becomes
+`failed` and its `result_json` keeps the outcome. A successful run returns the
+outcome plus `model: "odumcp.script"`, stored as the plan result.
+
+Approval: `odumcp.group_mcp_script_approver` (**Approve Scripts**, implies
+`group_mcp_manager`, no default members). `action_approve` raises
+`AccessError` for a script plan unless the user has it. `_open_mass_wizard` in
+approve mode drops script plans for other managers and passes
+`default_skipped_script_count`; if only scripts were selected it raises the
+same `AccessError`. `_mass_moderate` skips script plans for users without the
+group. `odumcp.approval.mass` adds `skipped_script_count` (Integer) and
+`script_count` (computed from `approval_ids`). `_public_dict` reads the
+snapshots as sudo and its `next_step` for a pending script names the Approve
+Scripts group.
+
+Approval fields (computed, not stored): `script_description`,
+`script_code_sha256`, `script_uses_sudo`, `script_read_only`, `dry_run_state`
+(`ok`/`failed`/`timeout`) from `diff_json`; `script_code_html` from
+`payload_json`; `dry_run_output_html`, `dry_run_error_html` from the dry run and
+`script_output_html`, `script_error_html` from `result_json`, as escaped `<pre>`
+blocks. Code, output and error fields, and the raw `diff_json` and
+`result_json`, have `groups="odumcp.group_mcp_manager"`; for other users
+`diff_yaml` and `result_yaml` of a script plan replace `output`, `error`,
+`traceback`, `result` and `blocked_connections` with a hidden marker
+(`_compute_snapshot_yaml` depends on the user).
+
+Sidecar: `deploy/odumcp_server` (1.3.0) exposes `odoo_preview_script(code,
+description, idempotency_key, allow_failed_dry_run=False, batch_key=None)`; it
+validates with `PreviewScript` (code whitespace kept) and sends
+`changes.preview` with action `script.run`. Oduflow reaches the same action
+through its pass-through `production_odoo_preview_change`.
+
+UI: the approval form shows **Approve Script** (group Approve Scripts) instead
+of **Approve** for script plans and a **Script** page with the fields above;
+the mass wizard warns when scripts are included and when they were skipped; the
+profile form shows **Python Scripts** next to the other capabilities.
 
 ## Activity Access
 

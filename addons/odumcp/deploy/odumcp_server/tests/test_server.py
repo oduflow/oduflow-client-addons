@@ -196,6 +196,24 @@ TOOL_CASES = [
         },
     ),
     (
+        "odoo_preview_script",
+        {
+            "code": "  print(env.user.name)\n",
+            "description": "Show the connector user",
+            "idempotency_key": "script-01",
+        },
+        "changes.preview",
+        {
+            "action": "script.run",
+            "payload": {
+                "code": "  print(env.user.name)\n",
+                "description": "Show the connector user",
+                "allow_failed_dry_run": False,
+            },
+            "idempotency_key": "script-01",
+        },
+    ),
+    (
         "odoo_preview_post_message",
         {"model": "res.partner", "id": 1, "body": "Hello", "idempotency_key": "message-01"},
         "changes.preview",
@@ -357,7 +375,7 @@ async def test_registers_complete_but_bounded_contract() -> None:
     templates = await server.list_resource_templates()
     prompts = await server.list_prompts()
 
-    assert len(tools) == 24
+    assert len(tools) == 25
     assert {
         "odoo_search_records",
         "odoo_preview_update",

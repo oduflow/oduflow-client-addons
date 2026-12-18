@@ -113,6 +113,16 @@ The **Redacted Diff** and **Result** tabs show the plan as highlighted YAML:
 one line per key, records separated by a leading dash, and redacted values in
 red. The raw JSON behind it stays available in developer mode.
 
+### Python Scripts
+
+When the profile allows it, the agent can propose a Python script instead of
+individual record changes. The script runs once as a dry run that is rolled
+back, so the agent sees what it would do before anything is saved. The plan
+always waits for a person with the **Approve Scripts** role, even when the dry
+run changed nothing. After approval the agent executes it once: all of its
+changes are saved together, or none if it fails. Approval checks the exact code,
+so a changed script needs a new plan.
+
 ## Live Updates
 
 The client can subscribe to resource updates for your user. It requests a
